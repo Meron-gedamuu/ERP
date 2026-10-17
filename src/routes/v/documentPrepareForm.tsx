@@ -402,7 +402,10 @@ export interface PaymentRow {
   referenceNumber?: string;
   remark?: string,
   description: string
-  value?: string
+  value?: string;
+  isVerified?: boolean;
+  receiptUrl?: string;
+
 }
 export const documentExpirationValueFactorList = [
   {

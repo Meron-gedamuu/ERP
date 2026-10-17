@@ -1,5 +1,5 @@
 import {
-  Autocomplete, Box, Button, Checkbox, CircularProgress, createFilterOptions, Divider, Drawer, Fade, FormControl, Grid, IconButton, MenuItem, Modal, Paper, Popover, Select, SelectChangeEvent, Snackbar, Stack, Tab, Tabs, TextField, Tooltip, Typography, useMediaQuery,
+  Autocomplete, Box, Button, Checkbox, CircularProgress, Collapse, createFilterOptions, Divider, Drawer, Fade, FormControl, Grid, IconButton, MenuItem, Modal, Paper, Popover, Select, SelectChangeEvent, Snackbar, Stack, Tab, Tabs, TextField, Tooltip, Typography, useMediaQuery,
   useTheme
 } from '@mui/material';
 import Table from '@mui/material/Table';
@@ -50,12 +50,15 @@ import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import { darken } from '@mui/material/styles';
 import { documentExpirationValueFactorList, PaymentRow, StyledTableCell, StyledTableRow } from './documentPrepareForm';
 import { useDropzone } from 'react-dropzone';
-import { AttachFile, Delete, Remove, RemoveCircle, Upload } from '@mui/icons-material';
+import { AttachFile, CameraAlt, Delete, KeyboardArrowDown, Remove, RemoveCircle, Upload } from '@mui/icons-material';
 import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
 import getNonlineitemReferences from '../../api/document/getNonlineitemReferences';
 import { useReactToPrint } from 'react-to-print';
 import DocumentPreview3 from '../../components/V/preview/documentPreview3';
+import processReceipt from '../../api/document/processReceipt';
+import toast from 'react-hot-toast';
+import { formatNumber } from '../../Utils/formatNumber';
 dayjs.extend(utc)
 export const TableTextField = styled(TextField)(({ theme }) => ({
   '& .MuiInput-underline:after': {
@@ -166,7 +169,16 @@ export function PaperComponent(props: PaperProps) {
     </Draggable>
   );
 }
-
+const VisuallyHiddenInput = styled('input')({
+  clipPath: 'inset(50%)',
+  height: 1,
+  overflow: 'hidden',
+  position: 'absolute',
+  bottom: 0,
+  left: 0,
+  whiteSpace: 'nowrap',
+  width: 1,
+});
 interface serialData {
   code: string,
   serialDef?: string
@@ -203,6 +215,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
   const { mode, providedDocumentId, providedDocumentCode, providedDocumentTitle, onClose, customSuccessCallback, dialogDisplay, internalRefDocument, internalRefDocumentDef } = props
   const loggedinUserCode = localStorage.getItem('code')
   const { docTitle, code } = useParams()
+  const { smallScreen } = useSmallScreen();
   const title = providedDocumentTitle ? providedDocumentTitle : docTitle
   const documentCode = providedDocumentCode ? providedDocumentCode : code
   const [period, setPeriod] = React.useState('')
@@ -336,6 +349,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
   const paperSize = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Paper Size').currentValue as string
   const enableCreditAccount = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Credit Account').currentValue === 'True'
   const enableDocumentDateExpiry = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Barcode Scanning').currentValue === 'True'
+  const calculateTotalFromPaymentRowSums = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Print Catalogue Automatically')?.currentValue === 'True'
   const componentRef = React.useRef<null | HTMLElement>(null)
   const handlePrinting = useReactToPrint({
     content: () => componentRef.current,
@@ -350,7 +364,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
   const { data: dateExtns, } = useQuery({
     queryKey: ['dateExtns'],
     queryFn: () => getLookups('Document Date Extension', 'CoMP000000188'),
-    enabled: enableDocumentDateExpiry || enablePaymentOption,
+    enabled: enableDocumentDateExpiry,
   })
   const [paymentDate, setPaymentDate] = React.useState(dayjs())
   const [selectedPaymentMethod, setSelectedPaymentMethod] = React.useState<any>(null)
@@ -362,9 +376,13 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
       amount: '0',
       referenceNumber: '',
       remark: '',
-      description: ''
+      description: '',
     }
   ])
+  const [expandedPaymentRows, setExpandedPaymentRows] = React.useState<Record<string, boolean>>({});
+  const togglePaymentRow = (id: string) => {
+    setExpandedPaymentRows(prev => ({ ...prev, [id]: prev[id] !== false ? false : true }))
+  }
   console.log('paymentRows', paymentRows)
   const onlyOnePaymentRowLeft = paymentRows?.length === 1
   const handlePaymentRowRemove = (id: string) => {
@@ -486,7 +504,11 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
   const [documentNote, setDocumentNote] = React.useState('')
   const [attachmentFiles, setAttachmentFiles] = React.useState<File[]>([])
   const openAttachments = (acceptedImages: any) => {
-    const newFiles = acceptedImages.map((file: any, index: number) => file);
+    const newFiles = acceptedImages.map((file: any, index: number) => {
+      return {
+        file: file
+      }
+    });
     setAttachmentFiles((prevFiles: any) => [...prevFiles, ...newFiles]);
   };
   // remove selected images
@@ -496,7 +518,6 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
     if (remainingAttachments.length === 0) {
       handleAttachmentClose();
     }
-
   }
   const onDrop = (acceptedFiles: any) => {
     openAttachments(acceptedFiles);
@@ -519,6 +540,55 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
 
   const openAttachmentList = Boolean(attachmentAnchorEl);
   const attachmentId = openAttachmentList ? 'attachment-popover' : undefined;
+  const [currentOcrRowId, setCurrentOcrRowId] = React.useState<string | null>(null);
+  const [selectedOcrFile, setSelectedOcrFile] = React.useState<File | null>(null);
+  const [currentOcrProvider, setCurrentOcrProvider] = React.useState<string>('CBE');
+  const ocrFileUploadRef = React.useRef<HTMLInputElement | null>(null);
+  const ocrMutation = useMutation({
+    mutationFn: processReceipt,
+    onSuccess: (response) => {
+      const { amount, reference, } = response.data;
+      if (currentOcrRowId) {
+        setPaymentRowDetail(currentOcrRowId,
+          { name: 'amount', value: amount },
+          { name: 'referenceNumber', value: reference }
+        );
+        // Only add the image to attachments on success
+        if (selectedOcrFile) {
+          setAttachmentFiles((prevFiles) => [...prevFiles, selectedOcrFile]);
+          setSelectedOcrFile(null);
+        }
+        toast.success('Receipt processed successfully');
+      }
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to process receipt');
+    }
+  });
+
+  const handleOcrUpload = (rowId: string, provider?: string) => {
+    setCurrentOcrRowId(rowId);
+    if (provider) {
+      setCurrentOcrProvider(provider);
+    }
+    if (ocrFileUploadRef.current) {
+      ocrFileUploadRef.current.click();
+    }
+  };
+  const onOcrFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file && currentOcrRowId) {
+      const imageUrl = URL.createObjectURL(file);
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('provider', currentOcrProvider);
+      ocrMutation.mutate(formData);
+      setSelectedOcrFile(file);
+    }
+    if (event.target) {
+      event.target.value = '';
+    }
+  };
   const [sourceStore, setSourceStore] = React.useState<any>(null)
   const [destinationStore, setDestinationStore] = React.useState<any>(null)
   const [voucherExtenssions, setVoucherExtenssions] = React.useState<{ [key: string]: any | null } | any>(null)
@@ -542,7 +612,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
   const [documentExpirationTimeValue, setDocumentExpirationTimeValue] = React.useState('1')
   const [documentExpirationTimeFactor, setDocumentExpirationTimeFactor] = React.useState<'day' | 'week' | 'month' | 'year'>('week')
   const [amount, setAmount] = React.useState('0')
-  console.log(amount)
+  // console.log(amount)
   const [providedNonLineitemReference, setProvidedNonLineitemReference] = React.useState<{ id: string, code: string, paidAmount: number, totalAmount: number, name: string, selected: boolean }[]>([])
   const [maxReferedAmount, setMaxReferedAmount] = React.useState(-1)
   const documentName = title?.replace(/-/g, ' ')
@@ -1097,20 +1167,34 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
     }
   }, [documentsToReferLoading])
   React.useEffect(() => {
-    if (enablePaymentOption && mode === 'CREATE') {
-      const stateCopy = [...paymentRows]
-      const firstEl = stateCopy[0]
-      const updatedRow = { ...firstEl, amount: String(amount) }
-      stateCopy.splice(0, 1, updatedRow)
-      setPaymentRows(stateCopy)
+    if (!calculateTotalFromPaymentRowSums) {
+      if (enablePaymentOption && mode === 'CREATE') {
+        const stateCopy = [...paymentRows]
+        const firstEl = stateCopy[0]
+        const updatedRow = { ...firstEl, amount: String(amount) }
+        stateCopy.splice(0, 1, updatedRow)
+        setPaymentRows(stateCopy)
+      }
+      if (Number(amount) > 0) {
+        setZeroAmountError('')
+      }
+      else {
+        setZeroAmountError('Amount Can not be zero')
+      }
     }
-    if (Number(amount) > 0) {
-      setZeroAmountError('')
+  }, [amount, mode, calculateTotalFromPaymentRowSums])
+  React.useEffect(() => {
+    if (calculateTotalFromPaymentRowSums) {
+      const rowsWithValidAmount = paymentRows?.filter((row) => !Number.isNaN(Number(row?.amount)))
+      const sumOfValidAmounts = rowsWithValidAmount?.reduce((acc: any, cv: any) => acc + Number(cv?.amount), 0)
+      if (sumOfValidAmounts > 0) {
+        setAmount(String(sumOfValidAmounts))
+        setZeroAmountError('')
+      } else {
+        setZeroAmountError('Amount Can not be zero')
+      }
     }
-    else {
-      setZeroAmountError('Amount Can not be zero')
-    }
-  }, [amount, mode])
+  }, [calculateTotalFromPaymentRowSums, paymentRows])
   React.useEffect(() => {
     if (Array.isArray(documentsToRefer) && documentsToRefer.length > 0) {
       if (rowSelectionModel.length === 0) {
@@ -1867,6 +1951,24 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                                 />
                               </Stack>
                               {
+                                internalRefDocument && (
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant="body2">
+                                      Internal Ref.
+                                    </Typography>
+                                    <TextField
+                                      sx={{ width: '100%' }}
+                                      defaultValue={internalRefDocument}
+                                      InputProps={{
+                                        readOnly: true,
+                                      }}
+                                    />
+                                  </Stack>
+                                )
+                              }
+                              {
                                 enableCreditAccount && (
                                   <Stack
                                     spacing={.5}
@@ -2057,6 +2159,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                                   InputProps={{
                                     readOnly: mode === 'REFERENCE' || rowSelectionModel.length > 0
                                   }}
+                                  disabled={calculateTotalFromPaymentRowSums}
                                 />
                               </Stack>
                             </Box>
@@ -2066,7 +2169,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                           </Grid>
                         </Grid>
                         {
-                          Array.isArray(documentReferences) && documentReferences?.length > 0 && (
+                          Array.isArray(documentReferences) && documentReferences?.length > 0 && !internalRefDocument && (
                             <Box>
                               <Paper
                                 sx={{
@@ -2330,140 +2433,145 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                                       p: 1,
                                     }}
                                   >
-                                    <DatePicker
+                                    {/* <DatePicker
                                       label="Payment Date"
                                       sx={{
                                         width: 300,
                                       }}
                                       value={paymentDate}
                                       onChange={(newValue) => setPaymentDate(newValue as Dayjs)}
-                                    />
-                                    <TableContainer
-                                      sx={{
-                                        background: 'white'
-                                      }}
-                                    >
-                                      <Table>
-                                        <TableHead>
-                                          <StyledTableRow>
-                                            <StyledTableCell
-                                              sx={{ width: '35%' }}
-                                            >
-                                              Payment Method
-                                            </StyledTableCell>
-                                            <StyledTableCell
-                                              sx={{ width: '20%' }}
-                                            >
-                                              Amount
-                                            </StyledTableCell>
-                                            <StyledTableCell
-                                              sx={{ width: '30%' }}
-                                            >
-                                              Reference
-                                            </StyledTableCell>
-                                            <StyledTableCell
-                                              //  align="right"
-                                              sx={{ width: '15%' }}
-                                            >
-                                              Remark
-                                            </StyledTableCell>
-                                          </StyledTableRow>
-                                        </TableHead>
-                                        <TableBody>
-                                          {
-                                            paymentRows?.map((paymentRow) => (
-                                              <StyledTableRow key={paymentRow.id}>
-                                                <StyledTableCell>
-                                                  {
-                                                    paymentRow?.method ? (
+                                    /> */}
+                                    {smallScreen ? (
+                                      <Stack spacing={1}>
+                                        {paymentRows?.map((paymentRow) => (
+                                          <Box
+                                            key={paymentRow.id}
+                                            sx={{
+                                              border: '1px solid #e5e5e4',
+                                              borderRadius: 1,
+                                              p: 1.5,
+                                              backgroundColor: 'white'
+                                            }}
+                                          >
+                                            <Stack spacing={1}>
+                                              <Stack
+                                                direction={'row'}
+                                                alignItems={'center'}
+                                                justifyContent={'space-between'}
+                                                onClick={() => togglePaymentRow(paymentRow.id)}
+                                                sx={{ cursor: 'pointer' }}
+                                              >
+                                                <Stack>
+                                                  <Typography variant="body2" fontWeight={'bold'}>
+                                                    {paymentRow?.description || 'Select Method'}
+                                                  </Typography>
+                                                </Stack>
+                                                <Stack direction={'row'} alignItems={'center'} spacing={.5}>
+                                                  <Typography variant="body2" fontWeight={'600'}>
+                                                    {paymentRow?.amount || ''}
+                                                  </Typography>
+                                                  <KeyboardArrowDown
+                                                    sx={{
+                                                      transform: (expandedPaymentRows[paymentRow.id] !== false) ? 'rotate(180deg)' : 'rotate(0deg)',
+                                                      transition: 'transform 150ms ease'
+                                                    }}
+                                                  />
+                                                </Stack>
+                                              </Stack>
+                                              <Collapse in={expandedPaymentRows[paymentRow.id] !== false} timeout="auto" unmountOnExit>
+                                                <Stack spacing={1} sx={{ mt: .5 }}>
+                                                  <Stack spacing={.5}>
+                                                    <Typography variant="caption" color="text.secondary">Payment Method</Typography>
+                                                    {paymentRow?.method ? (
                                                       <Button
                                                         variant='text'
                                                         onClick={() => handlePaymentRowChange(paymentRow.id, 'method', '')}
+                                                        sx={{ justifyContent: 'flex-start', px: 0 }}
                                                       >
-                                                        {
-                                                          paymentRow?.description
-                                                        }
+                                                        {paymentRow?.description}
                                                       </Button>
-                                                    ) :
-                                                      (
-                                                        <Autocomplete
-                                                          value={selectedPaymentMethod}
-                                                          inputValue={paymentMethodInputValue}
-                                                          onInputChange={(e: any, newValue: any) => setPaymentMethodInputValue(newValue)}
-                                                          onChange={(event: any, value: any) => {
-                                                            setSelectedPaymentMethod(value)
-                                                            setPaymentRowDetail(paymentRow.id,
-                                                              {
-                                                                name: 'method',
-                                                                value: value?.code,
-                                                              },
-                                                              {
-                                                                name: 'description',
-                                                                value: value?.description
-                                                              }
-                                                            )
-                                                          }}
-                                                          options={paymentMethods || []}
-                                                          getOptionLabel={(option: any) => option?.description}
-                                                          // isOptionEqualToValue={(option, value) => option.code === value.code}
-                                                          renderInput={(params) => <TextField {...params} size='small' />}
-                                                          sx={{
-                                                            width: '100%'
-                                                          }}
-                                                        />
-                                                      )
-                                                  }
-                                                </StyledTableCell>
-                                                <StyledTableCell>
-                                                  <TableTextField
-                                                    fullWidth
-                                                    value={paymentRow.amount}
-                                                    onChange={(e) => {
-                                                      const value = e.target.value
-                                                      const sanitizedValue = value.replace(/[^0-9.]/g, '');
-                                                      handlePaymentRowChange(paymentRow.id, 'amount', sanitizedValue)
-                                                    }}
-                                                    name="amount"
-                                                    placeholder='Amount'
-                                                  />
-                                                </StyledTableCell>
-                                                <StyledTableCell>
-                                                  <TableTextField
-                                                    value={paymentRow.referenceNumber}
-                                                    onChange={(e) => handlePaymentRowChange(paymentRow.id, 'referenceNumber', e.target.value)}
-                                                    disabled={paymentRow.method === 'LKUP000000508'}
-                                                    fullWidth
-                                                    placeholder="Reference Number"
-                                                    name="referenceNumber"
-                                                  />
-                                                </StyledTableCell>
-                                                <StyledTableCell>
-                                                  <TableTextField
-                                                    value={paymentRow.remark}
-                                                    onChange={(e) => handlePaymentRowChange(paymentRow.id, 'remark', e.target.value)}
-                                                    placeholder="Remark"
-                                                    name="remark"
-                                                  />
-                                                </StyledTableCell>
-                                                <TableCell>
-                                                  <Stack spacing={.5} direction={'row'} alignItems={'center'}>
+                                                    ) : (
+                                                      <Autocomplete
+                                                        value={selectedPaymentMethod}
+                                                        inputValue={paymentMethodInputValue}
+                                                        onInputChange={(e: any, newValue: any) => setPaymentMethodInputValue(newValue)}
+                                                        onChange={(event: any, value: any) => {
+                                                          setSelectedPaymentMethod(value)
+                                                          setPaymentRowDetail(paymentRow.id,
+                                                            {
+                                                              name: 'method',
+                                                              value: value?.code,
+                                                            },
+                                                            {
+                                                              name: 'description',
+                                                              value: value?.description
+                                                            }
+                                                          )
+                                                        }}
+                                                        options={paymentMethods || []}
+                                                        getOptionLabel={(option: any) => option?.description}
+                                                        renderInput={(params) => <TextField {...params} size='small' placeholder="Select Payment Method" />}
+                                                        sx={{
+                                                          width: '100%'
+                                                        }}
+                                                      />
+                                                    )}
+                                                  </Stack>
+                                                  <Stack spacing={.5}>
+                                                    <Typography variant="caption" color="text.secondary">Amount</Typography>
+                                                    <TableTextField
+                                                      fullWidth
+                                                      value={paymentRow.amount}
+                                                      onChange={(e) => {
+                                                        const value = e.target.value
+                                                        const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                                        handlePaymentRowChange(paymentRow.id, 'amount', sanitizedValue)
+                                                      }}
+                                                      name="amount"
+                                                      placeholder='Amount'
+                                                    />
+                                                  </Stack>
+                                                  <Stack spacing={.5}>
+                                                    <Typography variant="caption" color="text.secondary">Reference</Typography>
+                                                    <TableTextField
+                                                      value={paymentRow.referenceNumber}
+                                                      onChange={(e) => handlePaymentRowChange(paymentRow.id, 'referenceNumber', e.target.value)}
+                                                      disabled={paymentRow.method === 'LKUP000000508'}
+                                                      fullWidth
+                                                      placeholder="Reference Number"
+                                                      name="referenceNumber"
+                                                    />
+                                                  </Stack>
+                                                  <Stack spacing={.5}>
+                                                    <Typography variant="caption" color="text.secondary">Remark</Typography>
+                                                    <TableTextField
+                                                      value={paymentRow.remark}
+                                                      onChange={(e) => handlePaymentRowChange(paymentRow.id, 'remark', e.target.value)}
+                                                      placeholder="Remark"
+                                                      name="remark"
+                                                    />
+                                                  </Stack>
+                                                  <Stack spacing={.5} direction={'row'} alignItems={'center'} sx={{ pt: 0.5 }}>
                                                     <Tooltip
                                                       title={onlyOnePaymentRowLeft ? "" : "Remove"}
                                                       arrow={false}
-                                                      placement="right-end"
+                                                      placement="bottom"
                                                     >
-                                                      <IconButton
-                                                        onClick={() => {
-                                                          handlePaymentRowRemove(paymentRow?.id)
-                                                        }}
-                                                      >
-                                                        <DoDisturbOnOutlinedIcon sx={{ fontSize: '1rem' }} color="error" fontSize="small" />
-                                                      </IconButton>
+                                                      <span>
+                                                        <IconButton
+                                                          onClick={() => {
+                                                            handlePaymentRowRemove(paymentRow?.id)
+                                                          }}
+                                                          disabled={onlyOnePaymentRowLeft}
+                                                        >
+                                                          <DoDisturbOnOutlinedIcon sx={{ fontSize: '1rem' }} color={onlyOnePaymentRowLeft ? "disabled" : "error"} fontSize="small" />
+                                                        </IconButton>
+                                                      </span>
                                                     </Tooltip>
                                                     <Tooltip
                                                       title={"Clear"}
                                                       arrow={false}
-                                                      placement="right-end"
+                                                      placement="bottom"
                                                     >
                                                       <IconButton
                                                         onClick={() => {
@@ -2473,37 +2581,222 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                                                         <HighlightOffOutlinedIcon sx={{ fontSize: '1rem' }} color="error" fontSize="small" />
                                                       </IconButton>
                                                     </Tooltip>
+                                                    <Tooltip
+                                                      title={"Payment Row Attachment"}
+                                                      arrow={false}
+                                                      placement="bottom"
+                                                    >
+                                                      <IconButton
+                                                        onClick={() => {
+                                                          const provider = paymentRow?.description?.includes('Tele Birr') ? 'Tele Birr' : 'CBE';
+                                                          handleOcrUpload(paymentRow.id, provider);
+                                                        }}
+                                                        disabled={ocrMutation.isPending}
+                                                      >
+                                                        {ocrMutation.isPending && currentOcrRowId === paymentRow.id ? <CircularProgress size={20} /> : <CameraAlt color="primary" />}
+                                                      </IconButton>
+                                                    </Tooltip>
                                                   </Stack>
-                                                </TableCell>
-                                              </StyledTableRow>
-                                            ))
-                                          }
-                                        </TableBody>
-                                      </Table>
-                                    </TableContainer>
+                                                </Stack>
+                                              </Collapse>
+                                            </Stack>
+                                          </Box>
+                                        ))}
+                                      </Stack>
+                                    ) : (
+                                      <TableContainer
+                                        sx={{
+                                          background: 'white'
+                                        }}
+                                      >
+                                        <Table>
+                                          <TableHead>
+                                            <StyledTableRow>
+                                              <StyledTableCell
+                                                sx={{ width: '35%' }}
+                                              >
+                                                Payment Method
+                                              </StyledTableCell>
+                                              <StyledTableCell
+                                                sx={{ width: '20%' }}
+                                              >
+                                                Amount
+                                              </StyledTableCell>
+                                              <StyledTableCell
+                                                sx={{ width: '30%' }}
+                                              >
+                                                Reference
+                                              </StyledTableCell>
+                                              <StyledTableCell
+                                                //  align="right"
+                                                sx={{ width: '15%' }}
+                                              >
+                                                Remark
+                                              </StyledTableCell>
+                                            </StyledTableRow>
+                                          </TableHead>
+                                          <TableBody>
+                                            {
+                                              paymentRows?.map((paymentRow) => (
+                                                <StyledTableRow key={paymentRow.id}>
+                                                  <StyledTableCell>
+                                                    {
+                                                      paymentRow?.method ? (
+                                                        <Button
+                                                          variant='text'
+                                                          onClick={() => handlePaymentRowChange(paymentRow.id, 'method', '')}
+                                                        >
+                                                          {
+                                                            paymentRow?.description
+                                                          }
+                                                        </Button>
+                                                      ) :
+                                                        (
+                                                          <Autocomplete
+                                                            value={selectedPaymentMethod}
+                                                            inputValue={paymentMethodInputValue}
+                                                            onInputChange={(e: any, newValue: any) => setPaymentMethodInputValue(newValue)}
+                                                            onChange={(event: any, value: any) => {
+                                                              setSelectedPaymentMethod(value)
+                                                              setPaymentRowDetail(paymentRow.id,
+                                                                {
+                                                                  name: 'method',
+                                                                  value: value?.code,
+                                                                },
+                                                                {
+                                                                  name: 'description',
+                                                                  value: value?.description
+                                                                }
+                                                              )
+                                                            }}
+                                                            options={paymentMethods || []}
+                                                            getOptionLabel={(option: any) => option?.description}
+                                                            // isOptionEqualToValue={(option, value) => option.code === value.code}
+                                                            renderInput={(params) => <TextField {...params} size='small' />}
+                                                            sx={{
+                                                              width: '100%'
+                                                            }}
+                                                          />
+                                                        )
+                                                    }
+                                                  </StyledTableCell>
+                                                  <StyledTableCell>
+                                                    <TableTextField
+                                                      fullWidth
+                                                      value={paymentRow.amount}
+                                                      onChange={(e) => {
+                                                        const value = e.target.value
+                                                        const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                                        handlePaymentRowChange(paymentRow.id, 'amount', sanitizedValue)
+                                                      }}
+                                                      name="amount"
+                                                      placeholder='Amount'
+                                                    />
+                                                  </StyledTableCell>
+                                                  <StyledTableCell>
+                                                    <TableTextField
+                                                      value={paymentRow.referenceNumber}
+                                                      onChange={(e) => handlePaymentRowChange(paymentRow.id, 'referenceNumber', e.target.value)}
+                                                      disabled={paymentRow.method === 'LKUP000000508'}
+                                                      fullWidth
+                                                      placeholder="Reference Number"
+                                                      name="referenceNumber"
+                                                    />
+                                                  </StyledTableCell>
+                                                  <StyledTableCell>
+                                                    <TableTextField
+                                                      value={paymentRow.remark}
+                                                      onChange={(e) => handlePaymentRowChange(paymentRow.id, 'remark', e.target.value)}
+                                                      placeholder="Remark"
+                                                      name="remark"
+                                                    />
+                                                  </StyledTableCell>
+                                                  <TableCell>
+                                                    <Stack spacing={.5} direction={'row'} alignItems={'center'}>
+                                                      <Tooltip
+                                                        title={onlyOnePaymentRowLeft ? "" : "Remove"}
+                                                        arrow={false}
+                                                        placement="right-end"
+                                                      >
+                                                        <IconButton
+                                                          onClick={() => {
+                                                            handlePaymentRowRemove(paymentRow?.id)
+                                                          }}
+                                                        >
+                                                          <DoDisturbOnOutlinedIcon sx={{ fontSize: '1rem' }} color="error" fontSize="small" />
+                                                        </IconButton>
+                                                      </Tooltip>
+                                                      <Tooltip
+                                                        title={"Clear"}
+                                                        arrow={false}
+                                                        placement="right-end"
+                                                      >
+                                                        <IconButton
+                                                          onClick={() => {
+                                                            resetPaymentRow(paymentRow?.id)
+                                                          }}
+                                                        >
+                                                          <HighlightOffOutlinedIcon sx={{ fontSize: '1rem' }} color="error" fontSize="small" />
+                                                        </IconButton>
+                                                      </Tooltip>
+                                                      <Tooltip
+                                                        title={"Payment Row Attachment"}
+                                                        arrow={false}
+                                                        placement="right-end"
+                                                      >
+                                                        <IconButton
+                                                          onClick={() => {
+                                                            const provider = paymentRow?.description?.includes('Tele Birr') ? 'Tele Birr' : 'CBE';
+                                                            handleOcrUpload(paymentRow.id, provider);
+                                                          }}
+                                                          disabled={ocrMutation.isPending}
+                                                        >
+                                                          {ocrMutation.isPending && currentOcrRowId === paymentRow.id ? <CircularProgress size={20} /> : <CameraAlt color="primary" />}
+                                                        </IconButton>
+                                                      </Tooltip>
+                                                    </Stack>
+                                                  </TableCell>
+                                                </StyledTableRow>
+                                              ))
+                                            }
+                                          </TableBody>
+                                        </Table>
+                                      </TableContainer>
+                                    )}
 
-                                    <Button
-                                      size="small"
-                                      disableRipple
-                                      onClick={handlePaymentRowAdd}
-                                      sx={{
-                                        backgroundColor: '#f9f9fb',
-                                        color: '#212529',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: .5,
-                                        alignSelf: 'flex-start',
-                                        '&:hover': {
+                                    <Stack direction="row" alignItems="center" spacing={2}>
+                                      <Button
+                                        size="small"
+                                        disableRipple
+                                        onClick={handlePaymentRowAdd}
+                                        sx={{
                                           backgroundColor: '#f9f9fb',
                                           color: '#212529',
-                                        }
-                                      }}
-                                    >
-                                      <AddIcon color="primary" fontSize="small" />
-                                      <Typography variant="body2">
-                                        Add
-                                      </Typography>
-                                    </Button>
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          gap: .5,
+                                          alignSelf: 'flex-start',
+                                          '&:hover': {
+                                            backgroundColor: '#f9f9fb',
+                                            color: '#212529',
+                                          }
+                                        }}
+                                      >
+                                        <AddIcon color="primary" fontSize="small" />
+                                        <Typography variant="body2">
+                                          Add
+                                        </Typography>
+                                      </Button>
+                                      {
+                                        paymentRows.filter((pRow) => Number(pRow.amount) > 0).length > 1 && (
+                                          <Typography variant='body2'>
+                                            {
+                                              `Sum - ${paymentRows.reduce((acc, cv) => acc + Number(cv?.amount), 0).toFixed(3)}`
+                                            }
+                                          </Typography>
+                                        )
+                                      }
+                                    </Stack>
                                   </Stack>
                                   <Divider />
 
@@ -2931,7 +3224,11 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                           Cancel
                         </Button>
                       </Stack>
-
+                      <Typography variant={smallScreen ? 'body2' : 'body1'}>
+                        {
+                          `Total: ${formatNumber(Number(amount || 0))}`
+                        }
+                      </Typography>
                     </Stack>
                   </Paper>
                 </Fade>
@@ -3060,80 +3357,14 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
           )
         }
       </Drawer>
-      {/* {
-      showAttachment && (
-        <Drawer
-          open={showAttachment}
-          anchor='right'
-          onClose={()=>{
-            setShowAttachment(false)
-            setDocumentToPreview('')
-            if(mode !== 'CREATE'){
-              navigate(-1)
-            }
-          }}
-        >
-          <DrawerHeader/>
-          <Stack
-            sx={{
-              width:mediumScreen ? '100vw' : 800,
-              minHeight:'calc(100vh-56px)',
-             
-            }}
-          >
-       <Stack
-         direction={'row'}
-         alignItems={'center'}
-         spacing={1}
-         sx={{
-          alignSelf:'flex-end'
-         }}
-       >
-         {
-          generatingPdf ? (
-            <CircularProgress/>
-          ):
-          (
-            <IconButton
-            onClick={handlePrinting}
-         >
-           <PrintIcon
-             color='primary'
-           />
-         </IconButton>
-          )
-         }
-        <IconButton
-          onClick={()=>{
-            setShowAttachment(false)
-            if(mode !== 'CREATE'){
-              navigate(-1)
-            }
-          }}
-        >
-          <CloseIcon 
-          color='error'/>
-        </IconButton>
-       </Stack>
-        <Box
-         sx={{
-          p:1,
-         }}
-         ref={componentRef}
-        >
-          <NonLineitemPreview
-            handlePreviewClose={()=>setShowAttachment(false)}
-            origin='documentCreation'
-          />
-        </Box>
-           {
-     pdfUrl && (
-        <PdfModal pdfUrl={pdfUrl} onClose={closeModal} />)
-        }
-        </Stack>
-        </Drawer>
-      )
-     } */}
+      <input
+        type="file"
+        ref={ocrFileUploadRef}
+        style={{ display: 'none' }}
+        accept="image/*,application/pdf"
+        capture="environment"
+        onChange={onOcrFileChange}
+      />
       {
         documentToPreview && (
           <Drawer

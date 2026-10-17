@@ -2467,6 +2467,9 @@ const DocumentPreview3 = (props: previewProps) => {
                               onClose={handleDocumentFormClose}
                               customSuccessCallback={handleDocumentDetailInvalidation}
                               dialogDisplay
+                              internalRefDocument={documentCode}
+                              internalRefDocumentDef={dId}
+
                             />
                           )
                       }

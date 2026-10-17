@@ -4,6 +4,13 @@ import BASE_URL from '../apiConfig'
 interface IProcessReceiptResponse {
     amount: string;
     reference: string;
+    success: boolean;
+    verified: boolean;
+    provider: boolean;
+    hasAnomaly: boolean;
+    anomaly: any;
+    qrUsed: boolean;
+    receiptUrl?: string;
 }
 
 async function processReceipt(receiptData: FormData) {
