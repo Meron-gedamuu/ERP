@@ -32,6 +32,7 @@ import {
 } from '@mui/material';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
+import SubdirectoryArrowRightIcon from '@mui/icons-material/SubdirectoryArrowRight';
 import { DatePicker } from '@mui/x-date-pickers';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
@@ -71,6 +72,30 @@ interface VanOption {
     [key: string]: unknown;
 }
 
+interface UnderOverTransaction {
+    code: string;
+    voucherCode: string;
+    voucherDefinition?: string | number;
+    issuedDate: string;
+    quantity: number;
+    balance: number;
+    balanceType: string;
+    type: string;
+}
+
+interface UnderOverItemSummary {
+    code: string;
+    name: string;
+    over: number;
+    under: number;
+    balance: number;
+}
+
+interface UnderOverLineItem {
+    summary: UnderOverItemSummary;
+    transactions: UnderOverTransaction[];
+}
+
 interface UnderOverItem {
     Category: string;
     SubCategory: string;
@@ -78,10 +103,12 @@ interface UnderOverItem {
     AverageAmount: number;
     TotalAmount: number;
     code?: string;
+    name?: string;
     voucherCode?: string;
     voucherDefinition?: string | number;
     issuedDate?: string;
     type?: string;
+    balanceType?: string;
     over?: number;
     under?: number;
     balance?: number;
@@ -105,6 +132,7 @@ interface UnderOverCategory {
     vanCode?: string;
     consignee?: string;
     consigneeName?: string;
+    lineItems: UnderOverLineItem[];
     items: UnderOverItem[];
     total: UnderOverCategoryTotal;
     isOverUnderFormat?: boolean;
@@ -118,6 +146,12 @@ function formatAmount(num: number | undefined | null): string {
 function formatQty(num: number | undefined | null): string {
     if (num === null || num === undefined || isNaN(num)) return '-';
     return formatNumber(num, { maximumFractionDigits: 2 });
+}
+
+function formatDate(dateStr: string | undefined): string {
+    if (!dateStr) return '—';
+    const parsed = dayjs(dateStr);
+    return parsed.isValid() ? parsed.format('YYYY-MM-DD') : dateStr;
 }
 
 /**
@@ -258,25 +292,37 @@ function extractCategories(data: unknown): UnderOverCategory[] {
     const resObj = data as Record<string, unknown>;
 
     // 1. Check for Real Under/Over format with lineItems:
-    // Data can be directly an array, or wrapped in `resObj.data` or `resObj.result`
-    const potentialArray = Array.isArray(data)
-        ? data
-        : Array.isArray(resObj.data)
-            ? resObj.data
-            : Array.isArray(resObj.result)
-                ? resObj.result
-                : undefined;
+    // Supports single summary object { van, lineItems: [...] }, an array of objects [{ van, lineItems: [...] }],
+    // or wrapped in resObj.data / resObj.result.
+    let potentialArray: unknown[] = [];
+    if (Array.isArray(data)) {
+        potentialArray = data;
+    } else if (Array.isArray(resObj.lineItems)) {
+        potentialArray = [resObj];
+    } else if (Array.isArray(resObj.data)) {
+        potentialArray = resObj.data;
+    } else if (resObj.data && typeof resObj.data === 'object' && Array.isArray((resObj.data as Record<string, unknown>).lineItems)) {
+        potentialArray = [resObj.data];
+    } else if (Array.isArray(resObj.result)) {
+        potentialArray = resObj.result;
+    } else if (resObj.result && typeof resObj.result === 'object' && Array.isArray((resObj.result as Record<string, unknown>).lineItems)) {
+        potentialArray = [resObj.result];
+    } else if (resObj.van || resObj.consignee) {
+        potentialArray = [resObj];
+    }
 
     const hasLineItems =
-        Array.isArray(potentialArray) &&
+        potentialArray.length > 0 &&
         potentialArray.some(
             (entry) =>
                 entry &&
                 typeof entry === 'object' &&
-                Array.isArray((entry as Record<string, unknown>).lineItems)
+                (Array.isArray((entry as Record<string, unknown>).lineItems) ||
+                    Boolean((entry as Record<string, unknown>).summary) ||
+                    Boolean((entry as Record<string, unknown>).van))
         );
 
-    if (hasLineItems && potentialArray) {
+    if (hasLineItems && potentialArray.length > 0) {
         const groupMap = new Map<
             string,
             {
@@ -286,6 +332,7 @@ function extractCategories(data: unknown): UnderOverCategory[] {
                 consignee: string;
                 consigneeName: string;
                 categoryName: string;
+                lineItems: UnderOverLineItem[];
                 items: UnderOverItem[];
                 groupOver: number;
                 groupUnder: number;
@@ -317,6 +364,7 @@ function extractCategories(data: unknown): UnderOverCategory[] {
                     consignee,
                     consigneeName,
                     categoryName,
+                    lineItems: [],
                     items: [],
                     groupOver: 0,
                     groupUnder: 0,
@@ -332,11 +380,13 @@ function extractCategories(data: unknown): UnderOverCategory[] {
                 const lineObj = line as Record<string, unknown>;
                 const summary = (lineObj.summary && typeof lineObj.summary === 'object'
                     ? lineObj.summary
-                    : {}) as Record<string, unknown>;
+                    : lineObj) as Record<string, unknown>;
 
                 const itemCode = String(summary.code ?? lineObj.code ?? '').trim();
+                const itemName = String(summary.name ?? summary.itemName ?? lineObj.name ?? itemCode).trim();
                 const itemOver = (parseNum(summary.over, 0) as number);
                 const itemUnder = (parseNum(summary.under, 0) as number);
+                const itemBalance = (parseNum(summary.balance, itemOver - itemUnder) as number);
 
                 // Calculate summary totals from lineItems[].summary to avoid double-counting transactions
                 existingGroup.groupOver += itemOver;
@@ -348,30 +398,47 @@ function extractCategories(data: unknown): UnderOverCategory[] {
                         ? lineObj.transactions
                         : [];
 
+                const parsedTransactions: UnderOverTransaction[] = [];
+
                 if (transactions.length > 0) {
                     for (const tx of transactions) {
                         if (!tx || typeof tx !== 'object') continue;
                         const txObj = tx as Record<string, unknown>;
-                        const txQty = (parseNum(txObj.quantity, 0) as number);
+                        const txQty = (parseNum(txObj.quantity ?? txObj.qty, 0) as number);
                         // Use backend-provided balance for transaction rows
                         const txBal = (parseNum(txObj.balance, 0) as number);
                         // Preserve the API's actual type and balanceType values without silently changing classifications
-                        const txType = String(
-                            txObj.type ?? txObj.balanceType ?? (txBal >= 0 ? 'Over' : 'Under')
+                        const txBalType = String(
+                            txObj.balanceType ?? (txBal >= 0 ? 'Over' : 'Under')
                         ).trim();
+                        const txType = String(
+                            txObj.type ?? txBalType
+                        ).trim();
+                        const txVoucher = String(txObj.voucherCode ?? txObj.voucherNo ?? '').trim();
+                        const txDate = txObj.issuedDate ? String(txObj.issuedDate).trim() : '';
+                        const txDef = (txObj.voucherDefinition ?? txObj.voucherDef ?? txObj.documentDef ?? documentDefnCode) as string | number;
+
+                        parsedTransactions.push({
+                            code: String(txObj.code ?? itemCode).trim() || itemCode,
+                            voucherCode: txVoucher,
+                            voucherDefinition: txDef,
+                            issuedDate: txDate,
+                            quantity: txQty,
+                            balance: txBal,
+                            balanceType: txBalType,
+                            type: txType,
+                        });
 
                         existingGroup.items.push({
                             Category: existingGroup.categoryName,
-                            SubCategory: itemCode || 'Item',
+                            SubCategory: itemName || itemCode || 'Item',
                             code: String(txObj.code ?? itemCode).trim() || itemCode,
-                            voucherCode: String(txObj.voucherCode ?? txObj.voucherNo ?? '').trim(),
-                            voucherDefinition: (txObj.voucherDefinition ?? txObj.voucherDef ?? txObj.documentDef ?? documentDefnCode) as string | number,
-                            issuedDate: txObj.issuedDate
-                                ? dayjs(String(txObj.issuedDate)).isValid()
-                                    ? dayjs(String(txObj.issuedDate)).format('YYYY-MM-DD')
-                                    : String(txObj.issuedDate)
-                                : '',
+                            name: itemName,
+                            voucherCode: txVoucher,
+                            voucherDefinition: txDef,
+                            issuedDate: txDate,
                             type: txType,
+                            balanceType: txBalType,
                             Quantity: txQty,
                             AverageAmount: 0,
                             TotalAmount: txBal,
@@ -382,14 +449,15 @@ function extractCategories(data: unknown): UnderOverCategory[] {
                     }
                 } else {
                     // Keep summary line item if no transaction breakdown
-                    const itemBalance = (parseNum(summary.balance, itemOver - itemUnder) as number);
                     existingGroup.items.push({
                         Category: existingGroup.categoryName,
-                        SubCategory: itemCode || 'Item',
+                        SubCategory: itemName || itemCode || 'Item',
                         code: itemCode,
+                        name: itemName,
                         voucherCode: 'Summary',
                         issuedDate: '',
                         type: itemBalance >= 0 ? 'Over' : 'Under',
+                        balanceType: itemBalance >= 0 ? 'Over' : 'Under',
                         Quantity: itemOver + itemUnder,
                         AverageAmount: 0,
                         TotalAmount: itemBalance,
@@ -398,6 +466,17 @@ function extractCategories(data: unknown): UnderOverCategory[] {
                         balance: itemBalance,
                     });
                 }
+
+                existingGroup.lineItems.push({
+                    summary: {
+                        code: itemCode,
+                        name: itemName || itemCode || 'Item',
+                        over: itemOver,
+                        under: itemUnder,
+                        balance: itemBalance,
+                    },
+                    transactions: parsedTransactions,
+                });
             }
         }
 
@@ -406,7 +485,7 @@ function extractCategories(data: unknown): UnderOverCategory[] {
             // Calculate Net Balance as Total Over minus Total Under
             const groupBalance = group.groupOver - group.groupUnder;
 
-            if (group.items.length === 0 && group.groupOver === 0 && group.groupUnder === 0 && groupBalance === 0) {
+            if (group.lineItems.length === 0 && group.groupOver === 0 && group.groupUnder === 0 && groupBalance === 0) {
                 continue;
             }
 
@@ -417,6 +496,7 @@ function extractCategories(data: unknown): UnderOverCategory[] {
                 vanCode: group.vanCode,
                 consignee: group.consignee,
                 consigneeName: group.consigneeName,
+                lineItems: group.lineItems,
                 items: group.items,
                 total: {
                     Category: group.categoryName,
@@ -663,6 +743,16 @@ function extractCategories(data: unknown): UnderOverCategory[] {
         result.push({
             id: categoryName,
             Category: categoryName,
+            lineItems: items.map((it) => ({
+                summary: {
+                    code: it.code || it.SubCategory || '',
+                    name: it.name || it.SubCategory || it.Category || 'Item',
+                    over: it.Quantity,
+                    under: 0,
+                    balance: it.TotalAmount,
+                },
+                transactions: [],
+            })),
             items,
             total: finalTotal,
             isOverUnderFormat: false,
@@ -730,6 +820,257 @@ const vanFilterOptions = createFilterOptions<VanOption>({
     stringify: (option) => `${option.description} ${option.code}`,
 });
 
+// ─── ItemRow: level-2 row (item summary) → expands to level-3 transactions ───
+interface ItemRowProps {
+    lineItem: UnderOverLineItem;
+    colSpan: number;
+    onItemClick?: (item: UnderOverItem) => void;
+}
+
+function ItemRow({ lineItem, colSpan, onItemClick }: ItemRowProps) {
+    const [open, setOpen] = useState(false);
+    const { summary, transactions } = lineItem;
+    const balanceColor = (summary.balance ?? 0) < 0 ? '#d32f2f' : '#87d6ad';
+
+    return (
+        <>
+            {/* Level 2: item summary row */}
+            <TableRow
+                hover
+                sx={{
+                    cursor: 'pointer',
+                    backgroundColor: open
+                        ? (t) => (t.palette.mode === 'dark' ? 'rgba(25, 118, 210, 0.15)' : 'rgba(25, 118, 210, 0.06)')
+                        : 'inherit',
+                    transition: 'background-color 0.15s ease',
+                }}
+                onClick={() => setOpen((o) => !o)}
+            >
+                <TableCell align="center" sx={{ width: 48, minWidth: 48, maxWidth: 48, py: 0.5, px: 0 }}>
+                    <IconButton
+                        size="small"
+                        color={open ? 'primary' : 'default'}
+                        onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}
+                        aria-label={`toggle transactions for ${summary.name}`}
+                    >
+                        {open ? <KeyboardArrowUpIcon fontSize="small" /> : <KeyboardArrowDownIcon fontSize="small" />}
+                    </IconButton>
+                </TableCell>
+                <TableCell sx={{ width: 140, minWidth: 140, maxWidth: 160, fontFamily: 'monospace' }}>
+                    <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
+                        {summary.code || '—'}
+                    </Typography>
+                </TableCell>
+                <TableCell sx={{ minWidth: 200 }}>
+                    <Typography variant="body2" noWrap title={summary.name}>
+                        {summary.name || summary.code || '—'}
+                    </Typography>
+                </TableCell>
+                <TableCell align="right" sx={{ width: 110, minWidth: 110 }}>
+                    <Typography variant="body2" sx={{ color: summary.over > 0 ? '#87d6ad' : 'inherit' }}>
+                        {formatQty(summary.over)}
+                    </Typography>
+                </TableCell>
+                <TableCell align="right" sx={{ width: 110, minWidth: 110 }}>
+                    <Typography variant="body2" sx={{ color: (summary.under ?? 0) > 0 ? '#d32f2f' : '#87d6ad' }}>
+                        {formatQty(summary.under)}
+                    </Typography>
+                </TableCell>
+                <TableCell align="right" sx={{ width: 120, minWidth: 120 }}>
+                    <Typography variant="body2" sx={{ color: balanceColor }}>
+                        {formatQty(summary.balance)}
+                    </Typography>
+                </TableCell>
+            </TableRow>
+
+            {/* Level 3: transaction rows */}
+            {transactions.length > 0 && (
+                <TableRow>
+                    <TableCell
+                        colSpan={colSpan}
+                        sx={{
+                            py: 0,
+                            px: 0,
+                            borderBottom: open ? undefined : 'none',
+                            backgroundColor: (t) => (t.palette.mode === 'dark' ? 'rgba(0,0,0,0.2)' : '#f8fafc'),
+                        }}
+                    >
+                        <Collapse in={open} timeout="auto" unmountOnExit>
+                            <Box
+                                sx={{
+                                    width: '100%',
+                                    py: 1.5,
+                                    pl: { xs: 1.5, md: 5 },
+                                    pr: { xs: 1.5, md: 2.5 },
+                                    boxSizing: 'border-box',
+                                }}
+                            >
+                                {/* Level-3 guide rail */}
+                                <Box
+                                    sx={{
+                                        borderLeft: (t) =>
+                                            `2px dashed ${t.palette.mode === 'dark' ? 'rgba(255,255,255,0.2)' : '#cbd5e1'}`,
+                                        pl: { xs: 1.5, md: 2 },
+                                    }}
+                                >
+                                    <Box sx={{ pb: 1, display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                                        <SubdirectoryArrowRightIcon sx={{ fontSize: 18, color: 'primary.main' }} />
+                                        <Chip
+                                            label={`TRANSACTIONS (${transactions.length})`}
+                                            size="small"
+                                            sx={{
+                                                fontWeight: 600,
+                                                fontSize: '0.68rem',
+                                                height: 20,
+                                                backgroundColor: (t) =>
+                                                    t.palette.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e2e8f0',
+                                                color: 'text.secondary',
+                                            }}
+                                        />
+                                        <Typography variant="caption" color="text.secondary">
+                                            Vouchers for <strong>{summary.name || summary.code}</strong>
+                                        </Typography>
+                                    </Box>
+
+                                    <TableContainer
+                                        component={Paper}
+                                        elevation={1}
+                                        sx={{
+                                            width: '100%',
+                                            borderRadius: 1.5,
+                                            border: (t) => `1px solid ${t.palette.divider}`,
+                                            backgroundColor: 'background.paper',
+                                            overflow: 'hidden',
+                                        }}
+                                    >
+                                        <Table size="small" sx={{ width: '100%', tableLayout: 'fixed' }}>
+                                            <TableHead>
+                                                <TableRow
+                                                    sx={{
+                                                        backgroundColor: (t) =>
+                                                            t.palette.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#f8fafc',
+                                                        borderBottom: (t) => `1px solid ${t.palette.divider}`,
+                                                        '& > th': {
+                                                            fontSize: '0.74rem',
+                                                            fontWeight: 600,
+                                                            color: 'text.secondary',
+                                                            textTransform: 'uppercase',
+                                                            letterSpacing: '0.3px',
+                                                        },
+                                                    }}
+                                                >
+                                                    <TableCell sx={{ width: '26%', textAlign: 'left' }}>Voucher Code</TableCell>
+                                                    <TableCell sx={{ width: '20%', textAlign: 'left' }}>Issued Date</TableCell>
+                                                    <TableCell align="right" sx={{ width: '14%', textAlign: 'right' }}>Quantity</TableCell>
+                                                    <TableCell align="right" sx={{ width: '14%', textAlign: 'right' }}>Balance</TableCell>
+                                                    <TableCell align="center" sx={{ width: '13%', textAlign: 'center' }}>Balance Type</TableCell>
+                                                    <TableCell align="center" sx={{ width: '13%', textAlign: 'center' }}>Type</TableCell>
+                                                </TableRow>
+                                            </TableHead>
+                                            <TableBody>
+                                                {transactions.map((tx, txIdx) => {
+                                                    const txIsUnder = tx.type?.toLowerCase() === 'under';
+                                                    const txBalNeg = tx.balance < 0;
+                                                    const txItem: UnderOverItem = {
+                                                        Category: summary.name,
+                                                        SubCategory: summary.name,
+                                                        Quantity: tx.quantity,
+                                                        AverageAmount: 0,
+                                                        TotalAmount: tx.balance,
+                                                        code: tx.code,
+                                                        voucherCode: tx.voucherCode,
+                                                        voucherDefinition: tx.voucherDefinition,
+                                                        issuedDate: tx.issuedDate,
+                                                        type: tx.type,
+                                                        balanceType: tx.balanceType,
+                                                        balance: tx.balance,
+                                                    };
+                                                    return (
+                                                        <TableRow
+                                                            key={`${tx.voucherCode}-${txIdx}`}
+                                                            hover
+                                                            sx={{
+                                                                cursor: tx.voucherCode ? 'pointer' : 'default',
+                                                                backgroundColor: 'background.paper',
+                                                            }}
+                                                            onClick={() => {
+                                                                if (onItemClick && tx.voucherCode) onItemClick(txItem);
+                                                            }}
+                                                        >
+                                                            <TableCell
+                                                                sx={{
+                                                                    width: '26%',
+                                                                    textAlign: 'left',
+                                                                    overflow: 'hidden',
+                                                                    textOverflow: 'ellipsis',
+                                                                    whiteSpace: 'nowrap',
+                                                                }}
+                                                            >
+                                                                <Typography
+                                                                    variant="body2"
+                                                                    sx={{
+                                                                        fontSize: '0.8rem',
+                                                                        fontWeight: 500,
+                                                                        color: tx.voucherCode ? 'primary.main' : 'inherit',
+                                                                    }}
+                                                                >
+                                                                    {tx.voucherCode || '—'}
+                                                                </Typography>
+                                                            </TableCell>
+                                                            <TableCell sx={{ width: '20%', textAlign: 'left', fontSize: '0.8rem' }}>
+                                                                {formatDate(tx.issuedDate)}
+                                                            </TableCell>
+                                                            <TableCell align="right" sx={{ width: '14%', textAlign: 'right', fontSize: '0.8rem', color: txIsUnder ? '#d32f2f' : '#87d6ad' }}>
+                                                                {formatQty(tx.quantity)}
+                                                            </TableCell>
+                                                            <TableCell align="right" sx={{ width: '14%', textAlign: 'right', fontSize: '0.8rem', color: txBalNeg ? '#d32f2f' : '#87d6ad' }}>
+                                                                {formatQty(tx.balance)}
+                                                            </TableCell>
+                                                            <TableCell align="center" sx={{ width: '13%', textAlign: 'center' }}>
+                                                                <Chip
+                                                                    label={tx.balanceType || '—'}
+                                                                    size="small"
+                                                                    variant="outlined"
+                                                                    sx={{
+                                                                        fontSize: '0.68rem',
+                                                                        height: 20,
+                                                                        color: tx.balanceType?.toLowerCase() === 'under' ? '#d32f2f' : '#87d6ad',
+                                                                        borderColor: tx.balanceType?.toLowerCase() === 'under' ? '#d32f2f' : '#87d6ad',
+                                                                        backgroundColor: tx.balanceType?.toLowerCase() === 'under' ? 'rgba(211,47,47,0.08)' : 'rgba(135,214,173,0.12)',
+                                                                    }}
+                                                                />
+                                                            </TableCell>
+                                                            <TableCell align="center" sx={{ width: '13%', textAlign: 'center' }}>
+                                                                <Chip
+                                                                    label={tx.type || '—'}
+                                                                    size="small"
+                                                                    variant="outlined"
+                                                                    sx={{
+                                                                        fontSize: '0.68rem',
+                                                                        height: 20,
+                                                                        color: tx.type?.toLowerCase() === 'under' ? '#d32f2f' : '#87d6ad',
+                                                                        borderColor: tx.type?.toLowerCase() === 'under' ? '#d32f2f' : '#87d6ad',
+                                                                        backgroundColor: tx.type?.toLowerCase() === 'under' ? 'rgba(211,47,47,0.08)' : 'rgba(135,214,173,0.12)',
+                                                                    }}
+                                                                />
+                                                            </TableCell>
+                                                        </TableRow>
+                                                    );
+                                                })}
+                                            </TableBody>
+                                        </Table>
+                                    </TableContainer>
+                                </Box>
+                            </Box>
+                        </Collapse>
+                    </TableCell>
+                </TableRow>
+            )}
+        </>
+    );
+}
+
+// ─── CategoryRow: level-1 row (van/consignee summary) → expands to items ─────
 interface CategoryRowProps {
     category: UnderOverCategory;
     isOpen: boolean;
@@ -739,34 +1080,22 @@ interface CategoryRowProps {
 
 function CategoryRow({ category, isOpen, onToggle, onItemClick }: CategoryRowProps) {
     const isOverUnder = Boolean(category.isOverUnderFormat);
+    // colSpan for the full-width collapse cell: 1 toggle + columns
+    const totalCols = isOverUnder ? 6 : 5;
 
     return (
         <>
-            {/* Category Summary Row */}
+            {/* Level 1: van/consignee summary row */}
             <TableRow
                 hover
-                sx={{
-                    backgroundColor: isOpen ? 'action.hover' : 'inherit',
-                    cursor: 'pointer',
-                }}
+                sx={{ backgroundColor: isOpen ? 'action.hover' : 'inherit', cursor: 'pointer' }}
                 onClick={onToggle}
             >
-                <TableCell
-                    width={50}
-                    align="center"
-                    sx={{ py: 0.5 }}
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        onToggle();
-                    }}
-                >
+                <TableCell width={50} align="center" sx={{ py: 0.5 }}>
                     <IconButton
                         size="small"
                         aria-label={`toggle ${category.van || category.Category}`}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onToggle();
-                        }}
+                        onClick={(e) => { e.stopPropagation(); onToggle(); }}
                     >
                         {isOpen ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
                     </IconButton>
@@ -774,231 +1103,205 @@ function CategoryRow({ category, isOpen, onToggle, onItemClick }: CategoryRowPro
                 {isOverUnder ? (
                     <>
                         <TableCell component="th" scope="row">
-                            <Typography variant="body2">
-                                {category.van || '—'}
-                            </Typography>
+                            <Typography variant="body2">{category.van || '—'}</Typography>
                         </TableCell>
                         <TableCell>
-                            <Typography variant="body2">
-                                {category.consigneeName || category.consignee || '—'}
+                            <Typography variant="body2">{category.consigneeName || category.consignee || '—'}</Typography>
+                        </TableCell>
+                        <TableCell align="right" sx={{ width: 140 }}>
+                            <Typography variant="body2" sx={{ color: '#87d6ad' }}>
+                                {formatQty(category.total?.over)}
+                            </Typography>
+                        </TableCell>
+                        <TableCell align="right" sx={{ width: 140 }}>
+                            <Typography variant="body2" sx={{ color: (category.total?.under ?? 0) > 0 ? '#d32f2f' : '#87d6ad' }}>
+                                {formatQty(category.total?.under)}
+                            </Typography>
+                        </TableCell>
+                        <TableCell align="right" sx={{ width: 150 }}>
+                            <Typography variant="body2" sx={{ color: (category.total?.balance ?? 0) < 0 ? '#d32f2f' : '#87d6ad' }}>
+                                {formatQty(category.total?.balance)}
                             </Typography>
                         </TableCell>
                     </>
                 ) : (
                     <TableCell component="th" scope="row">
-                        <Typography variant="body2">
-                            {category.Category}
-                        </Typography>
+                        <Typography variant="body2">{category.Category}</Typography>
                     </TableCell>
                 )}
-                <TableCell align="right">
-                    <Typography
-                        variant="body2"
-                        sx={{
-                            color: isOverUnder
-                                ? '#87d6ad'
-                                : 'inherit',
-                        }}
-                    >
-                        {formatQty(isOverUnder ? category.total?.over : category.total?.Quantity)}
-                    </Typography>
-                </TableCell>
-                <TableCell align="right">
-                    <Typography
-                        variant="body2"
-                        sx={{
-                            color: isOverUnder
-                                ? (category.total?.under ?? 0) > 0
-                                ? '#d32f2f'
-                                    : '#87d6ad'
-                                : 'inherit',
-                        }}
-                    >
-                        {isOverUnder ? formatQty(category.total?.under) : formatAmount(category.total?.AverageAmount)}
-                    </Typography>
-                </TableCell>
-                <TableCell align="right">
-                    <Typography
-                        variant="body2"
-                        sx={{
-                            color: isOverUnder
-                                ? (category.total?.balance ?? 0) < 0
-                                    ? '#d32f2f'
-                                    : '#87d6ad'
-                                : 'primary.main',
-                        }}
-                    >
-                        {isOverUnder ? formatQty(category.total?.balance) : formatAmount(category.total?.TotalAmount)}
-                    </Typography>
-                </TableCell>
+                {!isOverUnder && (
+                    <>
+                        <TableCell align="right">
+                            <Typography variant="body2">{formatQty(category.total?.Quantity)}</Typography>
+                        </TableCell>
+                        <TableCell align="right">
+                            <Typography variant="body2">{formatAmount(category.total?.AverageAmount)}</Typography>
+                        </TableCell>
+                        <TableCell align="right">
+                            <Typography variant="body2" sx={{ color: 'primary.main' }}>{formatAmount(category.total?.TotalAmount)}</Typography>
+                        </TableCell>
+                    </>
+                )}
             </TableRow>
 
-            {/* Expandable Transaction Details Table */}
+            {/* Level 2 + 3: items and their transactions */}
             <TableRow>
-                <TableCell colSpan={isOverUnder ? 6 : 5} sx={{ py: 0, px: 3, borderBottom: isOpen ? undefined : 'none' }}>
+                <TableCell colSpan={totalCols} sx={{ py: 0, px: 0, borderBottom: isOpen ? undefined : 'none', backgroundColor: 'action.hover' }}>
                     <Collapse in={isOpen} timeout="auto" unmountOnExit>
-                        <Box sx={{ my: 2 }}>
-                            <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
-                                Transaction Details — {category.Category}
-                            </Typography>
-                            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 1 }}>
-                                <Table size="small" aria-label={`details for ${category.Category}`}>
-                                    <TableHead>
-                                        {isOverUnder ? (
-                                            <TableRow sx={{ backgroundColor: 'action.selected' }}>
-                                                <TableCell sx={{ fontWeight: 'bold' }}>Item Code</TableCell>
-                                                <TableCell sx={{ fontWeight: 'bold' }}>Voucher No</TableCell>
-                                                <TableCell sx={{ fontWeight: 'bold' }}>Issued Date</TableCell>
-                                                <TableCell align="center" sx={{ fontWeight: 'bold' }}>Type</TableCell>
-                                                <TableCell align="right" sx={{ fontWeight: 'bold' }}>Quantity</TableCell>
-                                                <TableCell align="right" sx={{ fontWeight: 'bold' }}>Balance</TableCell>
-                                            </TableRow>
-                                        ) : (
+                        <Box sx={{ width: '100%', py: 1.5, pl: { xs: 1, md: 3 }, pr: { xs: 1, md: 2 }, boxSizing: 'border-box' }}>
+                            {isOverUnder ? (
+                                <Box
+                                    sx={{
+                                        borderLeft: (t) => `3px solid ${t.palette.primary.main}`,
+                                        pl: { xs: 1, md: 2 },
+                                    }}
+                                >
+                                    {/* Items sub-header */}
+                                    <Box sx={{ pb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+                                        <Chip
+                                            label={`ITEMS (${category.lineItems.length})`}
+                                            size="small"
+                                            color="primary"
+                                            variant="outlined"
+                                            sx={{ fontWeight: 'bold', fontSize: '0.72rem', height: 22 }}
+                                        />
+                                        <Typography variant="caption" color="text.secondary">
+                                            Products for {category.van || category.Category}
+                                        </Typography>
+                                    </Box>
+                                    <TableContainer
+                                        component={Paper}
+                                        variant="outlined"
+                                        sx={{
+                                            width: '100%',
+                                            borderRadius: 1.5,
+                                            overflow: 'hidden',
+                                            backgroundColor: 'background.paper',
+                                        }}
+                                    >
+                                        <Table size="small" aria-label={`items for ${category.Category}`} sx={{ width: '100%', tableLayout: 'fixed' }}>
+                                            <TableHead>
+                                                <TableRow
+                                                    sx={{
+                                                        backgroundColor: (t) =>
+                                                            t.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f0f4f8',
+                                                        '& > th': {
+                                                            fontWeight: 'bold',
+                                                            fontSize: '0.78rem',
+                                                            letterSpacing: '0.3px',
+                                                            color: 'text.primary',
+                                                        },
+                                                    }}
+                                                >
+                                                    <TableCell align="center" sx={{ width: 48, minWidth: 48, maxWidth: 48, px: 0 }} />
+                                                    <TableCell sx={{ fontWeight: 'bold', width: 140, minWidth: 140, maxWidth: 160 }}>Item Code</TableCell>
+                                                    <TableCell sx={{ fontWeight: 'bold', minWidth: 200 }}>Item Name</TableCell>
+                                                    <TableCell align="right" sx={{ fontWeight: 'bold', width: 110, minWidth: 110 }}>Over</TableCell>
+                                                    <TableCell align="right" sx={{ fontWeight: 'bold', width: 110, minWidth: 110 }}>Under</TableCell>
+                                                    <TableCell align="right" sx={{ fontWeight: 'bold', width: 120, minWidth: 120 }}>Balance</TableCell>
+                                                </TableRow>
+                                            </TableHead>
+                                            <TableBody>
+                                                {category.lineItems.length === 0 ? (
+                                                    <TableRow>
+                                                        <TableCell colSpan={6} align="center" sx={{ py: 2, color: 'text.secondary' }}>
+                                                            No items found
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ) : (
+                                                    category.lineItems.map((li, liIdx) => (
+                                                        <ItemRow
+                                                            key={`${li.summary.code}-${liIdx}`}
+                                                            lineItem={li}
+                                                            colSpan={6}
+                                                            onItemClick={onItemClick}
+                                                        />
+                                                    ))
+                                                )}
+                                                {/* Items subtotal row */}
+                                                {category.total && (
+                                                    <TableRow
+                                                        sx={{
+                                                            backgroundColor: (t) =>
+                                                                t.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f1f5f9',
+                                                            borderTop: (t) => `2px solid ${t.palette.divider}`,
+                                                        }}
+                                                    >
+                                                        <TableCell colSpan={3} sx={{ pl: 2, fontWeight: 'bold', fontSize: '0.82rem' }}>
+                                                            Items Subtotal
+                                                        </TableCell>
+                                                        <TableCell align="right" sx={{ width: 110, minWidth: 110, fontWeight: 'bold', color: '#87d6ad' }}>
+                                                            {formatQty(category.total.over)}
+                                                        </TableCell>
+                                                        <TableCell
+                                                            align="right"
+                                                            sx={{
+                                                                width: 110,
+                                                                minWidth: 110,
+                                                                fontWeight: 'bold',
+                                                                color: (category.total.under ?? 0) > 0 ? '#d32f2f' : '#87d6ad',
+                                                            }}
+                                                        >
+                                                            {formatQty(category.total.under)}
+                                                        </TableCell>
+                                                        <TableCell
+                                                            align="right"
+                                                            sx={{
+                                                                width: 120,
+                                                                minWidth: 120,
+                                                                fontWeight: 'bold',
+                                                                color: (category.total.balance ?? 0) < 0 ? '#d32f2f' : '#87d6ad',
+                                                            }}
+                                                        >
+                                                            {formatQty(category.total.balance)}
+                                                        </TableCell>
+                                                    </TableRow>
+                                                )}
+                                            </TableBody>
+                                        </Table>
+                                    </TableContainer>
+                                </Box>
+                            ) : (
+                                // Non-over-under format: flat item list
+                                <TableContainer component={Paper} variant="outlined" sx={{ width: '100%', borderRadius: 0, borderLeft: 'none', borderRight: 'none' }}>
+                                    <Table size="small" aria-label={`details for ${category.Category}`}>
+                                        <TableHead>
                                             <TableRow sx={{ backgroundColor: 'action.selected' }}>
                                                 <TableCell sx={{ fontWeight: 'bold' }}>Sub Category</TableCell>
                                                 <TableCell align="right" sx={{ fontWeight: 'bold' }}>Quantity</TableCell>
                                                 <TableCell align="right" sx={{ fontWeight: 'bold' }}>Average Amount</TableCell>
                                                 <TableCell align="right" sx={{ fontWeight: 'bold' }}>Total Amount</TableCell>
                                             </TableRow>
-                                        )}
-                                    </TableHead>
-                                    <TableBody>
-                                        {category.items.length === 0 ? (
-                                            <TableRow>
-                                                <TableCell colSpan={isOverUnder ? 6 : 4} align="center" sx={{ py: 2, color: 'text.secondary' }}>
-                                                    No transactions found
-                                                </TableCell>
-                                            </TableRow>
-                                        ) : isOverUnder ? (
-                                            category.items.map((item, index) => {
-                                                const isUnder = item.type?.toLowerCase() === 'under';
-                                                const balanceVal = item.balance ?? 0;
-                                                const isNegative = balanceVal < 0;
-
-                                                return (
-                                                    <TableRow
-                                                        key={`${item.code}-${item.voucherCode}-${index}`}
-                                                        hover
-                                                        sx={{ cursor: item.voucherCode || item.code ? 'pointer' : 'default' }}
-                                                        onClick={() => {
-                                                            if (onItemClick && (item.voucherCode || item.code)) {
-                                                                onItemClick(item);
-                                                            }
-                                                        }}
-                                                    >
-                                                        <TableCell sx={{ fontFamily: 'monospace' }}>
-                                                            {item.code || item.SubCategory || '—'}
-                                                        </TableCell>
-                                                        <TableCell>{item.voucherCode || '—'}</TableCell>
-                                                        <TableCell>{item.issuedDate || '—'}</TableCell>
-                                                        <TableCell align="center">
-                                                            <Chip
-                                                                label={item.type || 'N/A'}
-                                                                size="small"
-                                                                sx={{
-                                                                    fontSize: '0.75rem',
-                                                                    height: 22,
-                                                                    color: isUnder ? '#d32f2f' : '#87d6ad',
-                                                                    borderColor: isUnder ? '#d32f2f' : '#87d6ad',
-                                                                    backgroundColor: isUnder ? 'rgba(211, 47, 47, 0.08)' : 'rgba(135, 214, 173, 0.12)',
-                                                                }}
-                                                                variant="outlined"
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell
-                                                            align="right"
-                                                            sx={{
-                                                                color: isUnder ? '#d32f2f' : '#87d6ad',
-                                                            }}
-                                                        >
-                                                            {formatQty(item.Quantity)}
-                                                        </TableCell>
-                                                        <TableCell
-                                                            align="right"
-                                                            sx={{
-                                                                color: isNegative ? '#d32f2f' : '#87d6ad',
-                                                            }}
-                                                        >
-                                                            {formatQty(balanceVal)}
-                                                        </TableCell>
-                                                    </TableRow>
-                                                );
-                                            })
-                                        ) : (
-                                            category.items.map((item, index) => (
-                                                <TableRow
-                                                    key={`${item.SubCategory}-${index}`}
-                                                    hover
-                                                    sx={{ cursor: item.voucherCode || item.code ? 'pointer' : 'default' }}
-                                                    onClick={() => {
-                                                        if (onItemClick && (item.voucherCode || item.code)) {
-                                                            onItemClick(item);
-                                                        }
-                                                    }}
-                                                >
-                                                    <TableCell>{item.SubCategory}</TableCell>
-                                                    <TableCell align="right">{formatQty(item.Quantity)}</TableCell>
-                                                    <TableCell align="right">{formatAmount(item.AverageAmount)}</TableCell>
-                                                    <TableCell align="right">{formatAmount(item.TotalAmount)}</TableCell>
+                                        </TableHead>
+                                        <TableBody>
+                                            {category.items.length === 0 ? (
+                                                <TableRow>
+                                                    <TableCell colSpan={4} align="center" sx={{ py: 2, color: 'text.secondary' }}>
+                                                        No items found
+                                                    </TableCell>
                                                 </TableRow>
-                                            ))
-                                        )}
-                                        {/* Category Subtotal Row */}
-                                        {category.total && (
-                                            <TableRow sx={{ backgroundColor: 'action.hover' }}>
-                                                {isOverUnder ? (
-                                                    <>
-                                                        <TableCell colSpan={3}>
-                                                            Subtotal ({category.van ? `${category.van} — ${category.consigneeName || category.consignee}` : category.Category})
-                                                        </TableCell>
-                                                        <TableCell align="right">
-                                                            <Box component="span" sx={{ color: '#87d6ad' }}>
-                                                                Over: {formatQty(category.total.over)}
-                                                            </Box>
-                                                        </TableCell>
-                                                        <TableCell align="right">
-                                                            <Box
-                                                                component="span"
-                                                                sx={{
-                                                                    color: (category.total.under ?? 0) > 0 ? '#d32f2f' : '#87d6ad',
-                                                                }}
-                                                            >
-                                                                Under: {formatQty(category.total.under)}
-                                                            </Box>
-                                                        </TableCell>
-                                                        <TableCell
-                                                            align="right"
-                                                            sx={{
-                                                                color:
-                                                                    (category.total.balance ?? 0) < 0
-                                                                        ? '#d32f2f'
-                                                                        : '#87d6ad',
-                                                            }}
-                                                        >
-                                                            Net Balance: {formatQty(category.total.balance)}
-                                                        </TableCell>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <TableCell>
-                                                            {category.total.SubCategory || `${category.Category} Subtotal`}
-                                                        </TableCell>
-                                                        <TableCell align="right">
-                                                            {formatQty(category.total.Quantity)}
-                                                        </TableCell>
-                                                        <TableCell align="right">
-                                                            {formatAmount(category.total.AverageAmount)}
-                                                        </TableCell>
-                                                        <TableCell align="right" sx={{ color: 'primary.main' }}>
-                                                            {formatAmount(category.total.TotalAmount)}
-                                                        </TableCell>
-                                                    </>
-                                                )}
-                                            </TableRow>
-                                        )}
-                                    </TableBody>
-                                </Table>
-                            </TableContainer>
+                                            ) : (
+                                                category.items.map((item, index) => (
+                                                    <TableRow key={`${item.SubCategory}-${index}`} hover>
+                                                        <TableCell>{item.SubCategory}</TableCell>
+                                                        <TableCell align="right">{formatQty(item.Quantity)}</TableCell>
+                                                        <TableCell align="right">{formatAmount(item.AverageAmount)}</TableCell>
+                                                        <TableCell align="right">{formatAmount(item.TotalAmount)}</TableCell>
+                                                    </TableRow>
+                                                ))
+                                            )}
+                                            {category.total && (
+                                                <TableRow sx={{ backgroundColor: 'action.hover' }}>
+                                                    <TableCell>{category.total.SubCategory || `${category.Category} Subtotal`}</TableCell>
+                                                    <TableCell align="right">{formatQty(category.total.Quantity)}</TableCell>
+                                                    <TableCell align="right">{formatAmount(category.total.AverageAmount)}</TableCell>
+                                                    <TableCell align="right" sx={{ color: 'primary.main' }}>{formatAmount(category.total.TotalAmount)}</TableCell>
+                                                </TableRow>
+                                            )}
+                                        </TableBody>
+                                    </Table>
+                                </TableContainer>
+                            )}
                         </Box>
                     </Collapse>
                 </TableCell>
@@ -1007,6 +1310,117 @@ function CategoryRow({ category, isOpen, onToggle, onItemClick }: CategoryRowPro
     );
 }
 
+// ─── ItemCard: mobile level-2 card (item summary) → expands to transactions ──
+interface ItemCardProps {
+    lineItem: UnderOverLineItem;
+    onItemClick?: (item: UnderOverItem) => void;
+}
+
+function ItemCard({ lineItem, onItemClick }: ItemCardProps) {
+    const [open, setOpen] = useState(false);
+    const { summary, transactions } = lineItem;
+    const balColor = (summary.balance ?? 0) < 0 ? '#d32f2f' : '#87d6ad';
+
+    return (
+        <Paper variant="outlined" sx={{ borderRadius: 1, overflow: 'hidden' }}>
+            <Box
+                sx={{ p: 1.25, cursor: 'pointer', '&:hover': { backgroundColor: 'action.hover' }, backgroundColor: open ? 'action.hover' : 'inherit' }}
+                onClick={() => setOpen((o) => !o)}
+            >
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <Box sx={{ flexGrow: 1, pr: 1, minWidth: 0 }}>
+                        {summary.code && (
+                            <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', display: 'block' }}>
+                                {summary.code}
+                            </Typography>
+                        )}
+                        <Typography variant="body2" fontWeight={500} noWrap title={summary.name}>
+                            {summary.name || summary.code || '—'}
+                        </Typography>
+                    </Box>
+                    <IconButton size="small" sx={{ p: 0.25 }} onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}>
+                        {open ? <KeyboardArrowUpIcon fontSize="small" /> : <KeyboardArrowDownIcon fontSize="small" />}
+                    </IconButton>
+                </Box>
+                <Grid container spacing={1} sx={{ mt: 0.25 }}>
+                    <Grid item xs={4}>
+                        <Typography variant="caption" color="text.secondary" display="block">Over</Typography>
+                        <Typography variant="body2" sx={{ color: summary.over > 0 ? '#87d6ad' : 'text.secondary' }}>
+                            {formatQty(summary.over)}
+                        </Typography>
+                    </Grid>
+                    <Grid item xs={4}>
+                        <Typography variant="caption" color="text.secondary" display="block">Under</Typography>
+                        <Typography variant="body2" sx={{ color: (summary.under ?? 0) > 0 ? '#d32f2f' : '#87d6ad' }}>
+                            {formatQty(summary.under)}
+                        </Typography>
+                    </Grid>
+                    <Grid item xs={4}>
+                        <Typography variant="caption" color="text.secondary" display="block">Balance</Typography>
+                        <Typography variant="body2" sx={{ color: balColor, fontWeight: 500 }}>
+                            {formatQty(summary.balance)}
+                        </Typography>
+                    </Grid>
+                </Grid>
+            </Box>
+            {transactions.length > 0 && (
+                <Collapse in={open} timeout="auto" unmountOnExit>
+                    <Divider />
+                    <Box sx={{ p: 1, backgroundColor: 'action.selected' }}>
+                        <Typography variant="caption" color="text.secondary" fontWeight="bold" display="block" sx={{ mb: 0.75 }}>
+                            Transactions ({transactions.length})
+                        </Typography>
+                        <Stack spacing={0.75}>
+                            {transactions.map((tx, txIdx) => {
+                                const txIsUnder = tx.type?.toLowerCase() === 'under';
+                                const txBalNeg = tx.balance < 0;
+                                const txItem: UnderOverItem = {
+                                    Category: summary.name,
+                                    SubCategory: summary.name,
+                                    Quantity: tx.quantity,
+                                    AverageAmount: 0,
+                                    TotalAmount: tx.balance,
+                                    code: tx.code,
+                                    voucherCode: tx.voucherCode,
+                                    voucherDefinition: tx.voucherDefinition,
+                                    issuedDate: tx.issuedDate,
+                                    type: tx.type,
+                                    balanceType: tx.balanceType,
+                                    balance: tx.balance,
+                                };
+                                return (
+                                    <Paper
+                                        key={`${tx.voucherCode}-${txIdx}`}
+                                        variant="outlined"
+                                        sx={{ p: 1, borderRadius: 1, cursor: tx.voucherCode ? 'pointer' : 'default', '&:hover': { borderColor: 'primary.main' }, backgroundColor: 'background.paper' }}
+                                        onClick={() => { if (onItemClick && tx.voucherCode) onItemClick(txItem); }}
+                                    >
+                                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                                            <Typography variant="body2" fontWeight={500}>{tx.voucherCode || '—'}</Typography>
+                                            <Box sx={{ display: 'flex', gap: 0.5 }}>
+                                                <Chip label={tx.balanceType || '—'} size="small" variant="outlined" sx={{ fontSize: '0.65rem', height: 18, color: tx.balanceType?.toLowerCase() === 'under' ? '#d32f2f' : '#87d6ad', borderColor: tx.balanceType?.toLowerCase() === 'under' ? '#d32f2f' : '#87d6ad', backgroundColor: tx.balanceType?.toLowerCase() === 'under' ? 'rgba(211,47,47,0.08)' : 'rgba(135,214,173,0.12)' }} />
+                                                <Chip label={tx.type || '—'} size="small" variant="outlined" sx={{ fontSize: '0.65rem', height: 18, color: tx.type?.toLowerCase() === 'under' ? '#d32f2f' : '#87d6ad', borderColor: tx.type?.toLowerCase() === 'under' ? '#d32f2f' : '#87d6ad', backgroundColor: tx.type?.toLowerCase() === 'under' ? 'rgba(211,47,47,0.08)' : 'rgba(135,214,173,0.12)' }} />
+                                            </Box>
+                                        </Box>
+                                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <Typography variant="caption" color="text.secondary">{formatDate(tx.issuedDate)}</Typography>
+                                            <Box sx={{ display: 'flex', gap: 2 }}>
+                                                <Typography variant="caption" color="text.secondary">Qty: <Box component="span" sx={{ color: txIsUnder ? '#d32f2f' : '#87d6ad' }}>{formatQty(tx.quantity)}</Box></Typography>
+                                                <Typography variant="caption" sx={{ color: txBalNeg ? '#d32f2f' : '#87d6ad', fontWeight: 500 }}>Bal: {formatQty(tx.balance)}</Typography>
+                                            </Box>
+                                        </Box>
+                                    </Paper>
+                                );
+                            })}
+                        </Stack>
+                    </Box>
+                </Collapse>
+            )}
+        </Paper>
+    );
+}
+
+// ─── CategoryCard: mobile level-1 card (van/consignee) → expands to items ────
 interface CategoryCardProps {
     category: UnderOverCategory;
     isOpen: boolean;
@@ -1022,249 +1436,121 @@ function CategoryCard({ category, isOpen, onToggle, onItemClick }: CategoryCardP
 
     return (
         <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden' }}>
-            {/* Category Card Header & Summary */}
+            {/* Level 1: van/consignee card header */}
             <Box
-                sx={{
-                    p: 1.5,
-                    cursor: 'pointer',
-                    backgroundColor: isOpen ? 'action.hover' : 'inherit',
-                    '&:hover': { backgroundColor: 'action.hover' },
-                }}
+                sx={{ p: 1.5, cursor: 'pointer', backgroundColor: isOpen ? 'action.hover' : 'inherit', '&:hover': { backgroundColor: 'action.hover' } }}
                 onClick={onToggle}
             >
                 <Stack spacing={1}>
-                    {/* Title & Chevron */}
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                         <Box sx={{ minWidth: 0, flexGrow: 1, pr: 1 }}>
                             {isOverUnder ? (
                                 <>
-                                    <Typography variant="subtitle2" fontWeight="bold" noWrap>
-                                        {category.van || '—'}
-                                    </Typography>
-                                    <Typography variant="body2" color="text.secondary" noWrap>
-                                        {category.consigneeName || category.consignee || '—'}
-                                    </Typography>
+                                    <Typography variant="subtitle2" fontWeight="bold" noWrap>{category.van || '—'}</Typography>
+                                    <Typography variant="body2" color="text.secondary" noWrap>{category.consigneeName || category.consignee || '—'}</Typography>
                                 </>
                             ) : (
-                                <Typography variant="subtitle2" fontWeight="bold">
-                                    {category.Category}
-                                </Typography>
+                                <Typography variant="subtitle2" fontWeight="bold">{category.Category}</Typography>
                             )}
                         </Box>
-                        <IconButton
-                            size="small"
-                            aria-label={`toggle ${category.van || category.Category}`}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onToggle();
-                            }}
-                            sx={{ p: 0.5 }}
-                        >
+                        <IconButton size="small" sx={{ p: 0.5 }} onClick={(e) => { e.stopPropagation(); onToggle(); }} aria-label={`toggle ${category.van || category.Category}`}>
                             {isOpen ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
                         </IconButton>
                     </Box>
-
-                    {/* Summary Metrics */}
                     {isOverUnder ? (
                         <Grid container spacing={1} sx={{ pt: 0.5 }}>
                             <Grid item xs={4}>
-                                <Typography variant="caption" color="text.secondary" display="block">
-                                    Total Over
-                                </Typography>
-                                <Typography variant="body2" sx={{ color: '#87d6ad', fontWeight: 500 }}>
-                                    {formatQty(totalOver)}
-                                </Typography>
+                                <Typography variant="caption" color="text.secondary" display="block">Total Over</Typography>
+                                <Typography variant="body2" sx={{ color: '#87d6ad', fontWeight: 500 }}>{formatQty(totalOver)}</Typography>
                             </Grid>
                             <Grid item xs={4}>
-                                <Typography variant="caption" color="text.secondary" display="block">
-                                    Total Under
-                                </Typography>
-                                <Typography
-                                    variant="body2"
-                                    sx={{
-                                        color: (totalUnder ?? 0) > 0 ? '#d32f2f' : '#87d6ad',
-                                        fontWeight: 500,
-                                    }}
-                                >
-                                    {formatQty(totalUnder)}
-                                </Typography>
+                                <Typography variant="caption" color="text.secondary" display="block">Total Under</Typography>
+                                <Typography variant="body2" sx={{ color: (totalUnder ?? 0) > 0 ? '#d32f2f' : '#87d6ad', fontWeight: 500 }}>{formatQty(totalUnder)}</Typography>
                             </Grid>
                             <Grid item xs={4}>
-                                <Typography variant="caption" color="text.secondary" display="block">
-                                    Net Balance
-                                </Typography>
-                                <Typography
-                                    variant="body2"
-                                    sx={{
-                                        color: (netBalance ?? 0) < 0 ? '#d32f2f' : '#87d6ad',
-                                        fontWeight: 500,
-                                    }}
-                                >
-                                    {formatQty(netBalance)}
-                                </Typography>
+                                <Typography variant="caption" color="text.secondary" display="block">Net Balance</Typography>
+                                <Typography variant="body2" sx={{ color: (netBalance ?? 0) < 0 ? '#d32f2f' : '#87d6ad', fontWeight: 500 }}>{formatQty(netBalance)}</Typography>
                             </Grid>
                         </Grid>
                     ) : (
                         <Grid container spacing={1} sx={{ pt: 0.5 }}>
                             <Grid item xs={4}>
-                                <Typography variant="caption" color="text.secondary" display="block">
-                                    Quantity
-                                </Typography>
-                                <Typography variant="body2">
-                                    {formatQty(category.total?.Quantity)}
-                                </Typography>
+                                <Typography variant="caption" color="text.secondary" display="block">Quantity</Typography>
+                                <Typography variant="body2">{formatQty(category.total?.Quantity)}</Typography>
                             </Grid>
                             <Grid item xs={4}>
-                                <Typography variant="caption" color="text.secondary" display="block">
-                                    Avg Amount
-                                </Typography>
-                                <Typography variant="body2">
-                                    {formatAmount(category.total?.AverageAmount)}
-                                </Typography>
+                                <Typography variant="caption" color="text.secondary" display="block">Avg Amount</Typography>
+                                <Typography variant="body2">{formatAmount(category.total?.AverageAmount)}</Typography>
                             </Grid>
                             <Grid item xs={4}>
-                                <Typography variant="caption" color="text.secondary" display="block">
-                                    Total Amount
-                                </Typography>
-                                <Typography variant="body2" sx={{ color: 'primary.main', fontWeight: 500 }}>
-                                    {formatAmount(category.total?.TotalAmount)}
-                                </Typography>
+                                <Typography variant="caption" color="text.secondary" display="block">Total Amount</Typography>
+                                <Typography variant="body2" sx={{ color: 'primary.main', fontWeight: 500 }}>{formatAmount(category.total?.TotalAmount)}</Typography>
                             </Grid>
                         </Grid>
                     )}
                 </Stack>
             </Box>
 
-            {/* Expandable Transaction Details as Responsive Cards */}
+            {/* Level 2: items (and their transactions) */}
             <Collapse in={isOpen} timeout="auto" unmountOnExit>
                 <Divider />
-                <Box sx={{ p: 1.5, backgroundColor: 'action.selected' }}>
-                    <Typography variant="caption" color="text.secondary" fontWeight="bold" sx={{ mb: 1, display: 'block' }}>
-                        Transactions ({category.items.length})
-                    </Typography>
-
-                    {category.items.length === 0 ? (
-                        <Typography variant="body2" color="text.secondary" textAlign="center" sx={{ py: 2 }}>
-                            No transactions found
-                        </Typography>
-                    ) : (
-                        <Stack spacing={1}>
-                            {category.items.map((item, index) => {
-                                const isUnder = item.type?.toLowerCase() === 'under';
-                                const balanceVal = item.balance ?? 0;
-                                const isNegative = balanceVal < 0;
-
-                                return (
-                                    <Paper
-                                        key={`${item.code}-${item.voucherCode}-${index}`}
-                                        variant="outlined"
-                                        sx={{
-                                            p: 1.25,
-                                            backgroundColor: 'background.paper',
-                                            cursor: item.voucherCode || item.code ? 'pointer' : 'default',
-                                            borderRadius: 1,
-                                            '&:hover': { borderColor: 'primary.main' },
-                                        }}
-                                        onClick={() => {
-                                            if (onItemClick && (item.voucherCode || item.code)) {
-                                                onItemClick(item);
-                                            }
-                                        }}
-                                    >
-                                        {isOverUnder ? (
-                                            <Stack spacing={0.75}>
-                                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                    <Typography variant="body2" sx={{ fontFamily: 'monospace', fontWeight: 600 }}>
-                                                        {item.code || item.SubCategory || '—'}
-                                                    </Typography>
-                                                    <Chip
-                                                        label={item.type || 'N/A'}
-                                                        size="small"
-                                                        sx={{
-                                                            fontSize: '0.7rem',
-                                                            height: 20,
-                                                            color: isUnder ? '#d32f2f' : '#87d6ad',
-                                                            borderColor: isUnder ? '#d32f2f' : '#87d6ad',
-                                                            backgroundColor: isUnder ? 'rgba(211, 47, 47, 0.08)' : 'rgba(135, 214, 173, 0.12)',
-                                                        }}
-                                                        variant="outlined"
-                                                    />
-                                                </Box>
-
-                                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                    <Typography variant="caption" color="text.secondary">
-                                                        Voucher: {item.voucherCode || '—'}
-                                                    </Typography>
-                                                    <Typography variant="caption" color="text.secondary">
-                                                        {item.issuedDate || '—'}
-                                                    </Typography>
-                                                </Box>
-
-                                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 0.25 }}>
-                                                    <Typography variant="caption" color="text.secondary">
-                                                        Qty: <Box component="span" sx={{ color: isUnder ? '#d32f2f' : '#87d6ad' }}>{formatQty(item.Quantity)}</Box>
-                                                    </Typography>
-                                                    <Typography variant="body2" sx={{ color: isNegative ? '#d32f2f' : '#87d6ad', fontWeight: 500 }}>
-                                                        Bal: {formatQty(balanceVal)}
-                                                    </Typography>
-                                                </Box>
-                                            </Stack>
-                                        ) : (
-                                            <Stack spacing={0.5}>
-                                                <Typography variant="body2" fontWeight={500}>
-                                                    {item.SubCategory}
-                                                </Typography>
-                                                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                                                    <Typography variant="caption" color="text.secondary">
-                                                        Qty: {formatQty(item.Quantity)}
-                                                    </Typography>
-                                                    <Typography variant="caption" color="text.secondary">
-                                                        Avg: {formatAmount(item.AverageAmount)}
-                                                    </Typography>
-                                                    <Typography variant="body2" sx={{ color: 'primary.main' }}>
-                                                        {formatAmount(item.TotalAmount)}
-                                                    </Typography>
-                                                </Box>
-                                            </Stack>
-                                        )}
-                                    </Paper>
-                                );
-                            })}
-                        </Stack>
-                    )}
-
-                    {/* Subtotal Box */}
-                    {category.total && (
-                        <Box sx={{ mt: 1.5, p: 1, backgroundColor: 'background.paper', borderRadius: 1, border: '1px dashed', borderColor: 'divider' }}>
-                            <Typography variant="caption" color="text.secondary" fontWeight="bold" display="block">
-                                Subtotal ({category.van ? `${category.van} — ${category.consigneeName || category.consignee}` : category.Category})
+                <Box sx={{ p: 1.25, backgroundColor: 'action.selected' }}>
+                    {isOverUnder ? (
+                        <>
+                            <Typography variant="caption" color="text.secondary" fontWeight="bold" display="block" sx={{ mb: 0.75 }}>
+                                Items ({category.lineItems.length})
                             </Typography>
-                            {isOverUnder ? (
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5 }}>
-                                    <Typography variant="caption" sx={{ color: '#87d6ad' }}>
-                                        Over: {formatQty(category.total.over)}
-                                    </Typography>
-                                    <Typography variant="caption" sx={{ color: (category.total.under ?? 0) > 0 ? '#d32f2f' : '#87d6ad' }}>
-                                        Under: {formatQty(category.total.under)}
-                                    </Typography>
-                                    <Typography variant="caption" sx={{ color: (category.total.balance ?? 0) < 0 ? '#d32f2f' : '#87d6ad', fontWeight: 600 }}>
-                                        Net: {formatQty(category.total.balance)}
-                                    </Typography>
-                                </Box>
+                            {category.lineItems.length === 0 ? (
+                                <Typography variant="body2" color="text.secondary" textAlign="center" sx={{ py: 1.5 }}>No items found</Typography>
                             ) : (
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5 }}>
-                                    <Typography variant="caption">
-                                        Qty: {formatQty(category.total.Quantity)}
-                                    </Typography>
-                                    <Typography variant="caption">
-                                        Avg: {formatAmount(category.total.AverageAmount)}
-                                    </Typography>
-                                    <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 600 }}>
-                                        Total: {formatAmount(category.total.TotalAmount)}
-                                    </Typography>
+                                <Stack spacing={0.75}>
+                                    {category.lineItems.map((li, liIdx) => (
+                                        <ItemCard key={`${li.summary.code}-${liIdx}`} lineItem={li} onItemClick={onItemClick} />
+                                    ))}
+                                </Stack>
+                            )}
+                            {category.total && (
+                                <Box sx={{ mt: 1.25, p: 1, backgroundColor: 'background.paper', borderRadius: 1, border: '1px dashed', borderColor: 'divider' }}>
+                                    <Typography variant="caption" color="text.secondary" fontWeight="bold" display="block">Subtotal</Typography>
+                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5 }}>
+                                        <Typography variant="caption" sx={{ color: '#87d6ad' }}>Over: {formatQty(category.total.over)}</Typography>
+                                        <Typography variant="caption" sx={{ color: (category.total.under ?? 0) > 0 ? '#d32f2f' : '#87d6ad' }}>Under: {formatQty(category.total.under)}</Typography>
+                                        <Typography variant="caption" sx={{ color: (category.total.balance ?? 0) < 0 ? '#d32f2f' : '#87d6ad', fontWeight: 600 }}>Net: {formatQty(category.total.balance)}</Typography>
+                                    </Box>
                                 </Box>
                             )}
-                        </Box>
+                        </>
+                    ) : (
+                        <>
+                            <Typography variant="caption" color="text.secondary" fontWeight="bold" display="block" sx={{ mb: 0.75 }}>
+                                Items ({category.items.length})
+                            </Typography>
+                            {category.items.length === 0 ? (
+                                <Typography variant="body2" color="text.secondary" textAlign="center" sx={{ py: 1.5 }}>No items found</Typography>
+                            ) : (
+                                <Stack spacing={0.75}>
+                                    {category.items.map((item, index) => (
+                                        <Paper key={`${item.SubCategory}-${index}`} variant="outlined" sx={{ p: 1, borderRadius: 1, backgroundColor: 'background.paper' }}>
+                                            <Typography variant="body2" fontWeight={500}>{item.SubCategory}</Typography>
+                                            <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.25 }}>
+                                                <Typography variant="caption" color="text.secondary">Qty: {formatQty(item.Quantity)}</Typography>
+                                                <Typography variant="caption" color="text.secondary">Avg: {formatAmount(item.AverageAmount)}</Typography>
+                                                <Typography variant="body2" sx={{ color: 'primary.main' }}>{formatAmount(item.TotalAmount)}</Typography>
+                                            </Box>
+                                        </Paper>
+                                    ))}
+                                </Stack>
+                            )}
+                            {category.total && (
+                                <Box sx={{ mt: 1.25, p: 1, backgroundColor: 'background.paper', borderRadius: 1, border: '1px dashed', borderColor: 'divider' }}>
+                                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                                        <Typography variant="caption">Qty: {formatQty(category.total.Quantity)}</Typography>
+                                        <Typography variant="caption">Avg: {formatAmount(category.total.AverageAmount)}</Typography>
+                                        <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 600 }}>Total: {formatAmount(category.total.TotalAmount)}</Typography>
+                                    </Box>
+                                </Box>
+                            )}
+                        </>
                     )}
                 </Box>
             </Collapse>
@@ -2193,9 +2479,9 @@ export default function UnderOverReport() {
                                                     <>
                                                         <TableCell sx={{ fontWeight: 'bold' }}>Van</TableCell>
                                                         <TableCell sx={{ fontWeight: 'bold' }}>Consignee</TableCell>
-                                                        <TableCell align="right" sx={{ fontWeight: 'bold' }}>Total Over</TableCell>
-                                                        <TableCell align="right" sx={{ fontWeight: 'bold' }}>Total Under</TableCell>
-                                                        <TableCell align="right" sx={{ fontWeight: 'bold' }}>Net Balance</TableCell>
+                                                        <TableCell align="right" sx={{ fontWeight: 'bold', width: 140 }}>Total Over</TableCell>
+                                                        <TableCell align="right" sx={{ fontWeight: 'bold', width: 140 }}>Total Under</TableCell>
+                                                        <TableCell align="right" sx={{ fontWeight: 'bold', width: 150 }}>Net Balance</TableCell>
                                                     </>
                                                 ) : (
                                                     <>
@@ -2234,12 +2520,13 @@ export default function UnderOverReport() {
                                                 <TableCell colSpan={isOverUnder ? 3 : 2}>
                                                     Grand Total
                                                 </TableCell>
-                                                <TableCell align="right" sx={{ color: isOverUnder ? '#87d6ad' : 'inherit' }}>
+                                                <TableCell align="right" sx={{ width: isOverUnder ? 140 : undefined, color: isOverUnder ? '#87d6ad' : 'inherit' }}>
                                                     {isOverUnder ? formatQty(grandTotalOver) : formatQty(overallQuantity)}
                                                 </TableCell>
                                                 <TableCell
                                                     align="right"
                                                     sx={{
+                                                        width: isOverUnder ? 140 : undefined,
                                                         color: isOverUnder
                                                             ? grandTotalUnder > 0
                                                                 ? '#d32f2f'
@@ -2252,6 +2539,7 @@ export default function UnderOverReport() {
                                                 <TableCell
                                                     align="right"
                                                     sx={{
+                                                        width: isOverUnder ? 150 : undefined,
                                                         fontSize: '1.05rem',
                                                         color: isOverUnder
                                                             ? grandTotalBalance < 0
