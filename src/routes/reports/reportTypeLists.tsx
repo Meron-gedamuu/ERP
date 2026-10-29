@@ -16,6 +16,7 @@ import PriceOverrideReport from "./generalReports/priceOverrideReport"
 import PaymentReport from "./generalReports/paymentReport"
 import PaymentTrackingReport from "./paymentReports/paymentTrackingReport"
 import PaymentStatusReport from "./paymentReports/paymentStatusReport"
+import UnderOverReport from "./stockReport/reports/underOverReport"
 function groupReport(inputData: any) {
     const outputArr: any = []
     inputData?.forEach((data: any) => {
@@ -116,6 +117,14 @@ export const reportTypes: ReportTypeList[] = [
         createdBy: 'System Generated',
         reportPath: '/stockBalance',
         reportUi: () => <StockBalanceReport />
+    },
+    {
+        id: 66,
+        name: 'Under Over Report',
+        type: 'Stock Report',
+        createdBy: 'System Generated',
+        reportPath: '/underover',
+        reportUi: () => <UnderOverReport />
     },
     {
         id: 7,
