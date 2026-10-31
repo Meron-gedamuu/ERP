@@ -90,6 +90,9 @@ export default function DocumentReportFilter(props: any) {
     setUseTime,
     fsFilter,
     handleFsFilterChange,
+    errors = {},
+    setErrors,
+    clearError,
   } = props
   const [branchSelectionOff, setBranchSelectionOff] = useState(true)
   const { activeBranch, userDetail } = useContext(BranchContext)
@@ -178,12 +181,26 @@ export default function DocumentReportFilter(props: any) {
       }
     }
   }, [reportSetting])
+  const fieldHelperTextSx = {
+    position: 'absolute' as const,
+    top: '100%',
+    left: 0,
+    m: 0,
+    mt: '3px',
+    fontSize: '0.75rem',
+    lineHeight: 1.2,
+    zIndex: 2,
+    pointerEvents: 'none' as const,
+    whiteSpace: 'normal' as const,
+  };
+
   return (
     <Stack
       spacing={1}
       sx={{
         background: 'white',
         p: 1,
+        pb: errors && Object.keys(errors).length > 0 ? 3 : 1,
       }}
     >
       <Grid
@@ -199,13 +216,28 @@ export default function DocumentReportFilter(props: any) {
           <Autocomplete
             options={userDocuments ? userDocuments.sort((a: any, b: any) => -b.moduleDescription.localeCompare(a.moduleDescription)) : []}
             groupBy={(option) => option?.moduleDescription}
-            renderInput={(params) => <TextField {...params}
-              label={`Document`} />}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label="Document"
+                required
+                error={Boolean(errors?.document)}
+                helperText={errors?.document}
+                FormHelperTextProps={{
+                  sx: fieldHelperTextSx,
+                }}
+              />
+            )}
             multiple
             value={documentDef}
             inputValue={documentDefInputValue}
             onInputChange={handleDocumentDefInputChange}
-            onChange={handleDocumentDefChange}
+            onChange={(e: any, newval: any) => {
+              handleDocumentDefChange(e, newval);
+              if (newval && newval.length > 0 && clearError) {
+                clearError('document');
+              }
+            }}
             getOptionLabel={(option: any) => `${option.name}`}
             renderGroup={(params) => (
               <div key={params.key} style={{ marginLeft: '8px' }}>
@@ -270,7 +302,16 @@ export default function DocumentReportFilter(props: any) {
             <Stack direction={'row'} spacing={1} flexWrap='wrap'>
               <DatePicker
                 disableFuture
-                slotProps={{ textField: { size: 'small', sx: { minWidth: 150 } } }}
+                slotProps={{
+                  textField: {
+                    size: 'small',
+                    sx: { minWidth: 150 },
+                    required: true,
+                    error: Boolean(errors?.fromDate),
+                    helperText: errors?.fromDate,
+                    FormHelperTextProps: { sx: fieldHelperTextSx },
+                  }
+                }}
                 label="Date"
                 value={fromDate}
                 onChange={(newValue) => {
@@ -279,30 +320,55 @@ export default function DocumentReportFilter(props: any) {
                   const newTo = useTime ? base.add(1, 'day').hour(5).minute(59).second(59) : base.hour(6).minute(0).second(0)
                   handleFromDate(newFrom)
                   handleToDate(newTo)
+                  if (clearError && newValue && dayjs(newValue).isValid()) {
+                    clearError('fromDate')
+                  }
                 }}
               />
               {useTime && (
                 <>
                   <TimePicker
                     ampm={false}
-                    slotProps={{ textField: { size: 'small', sx: { minWidth: 130 } } }}
+                    slotProps={{
+                      textField: {
+                        size: 'small',
+                        sx: { minWidth: 130 },
+                        error: Boolean(errors?.fromTime),
+                        helperText: errors?.fromTime,
+                        FormHelperTextProps: { sx: fieldHelperTextSx },
+                      }
+                    }}
                     label="From Time"
                     value={fromDate}
                     onChange={(newValue) => {
                       const updated = dayjs(fromDate).hour(dayjs(newValue).hour()).minute(dayjs(newValue).minute()).second(0)
                       handleFromDate(updated)
+                      if (clearError && newValue && dayjs(newValue).isValid()) {
+                        clearError('fromTime')
+                      }
                     }}
                     disabled={!fromDate}
                   />
                   <TimePicker
                     ampm={false}
-                    slotProps={{ textField: { size: 'small', sx: { minWidth: 130 } } }}
+                    slotProps={{
+                      textField: {
+                        size: 'small',
+                        sx: { minWidth: 130 },
+                        error: Boolean(errors?.toTime),
+                        helperText: errors?.toTime,
+                        FormHelperTextProps: { sx: fieldHelperTextSx },
+                      }
+                    }}
                     label="To Time"
                     value={toDate}
                     onChange={(newValue) => {
                       const base = fromDate ?? dayjs()
                       const updated = dayjs(base).hour(dayjs(newValue).hour()).minute(dayjs(newValue).minute()).second(0)
                       handleToDate(updated)
+                      if (clearError && newValue && dayjs(newValue).isValid()) {
+                        clearError('toTime')
+                      }
                     }}
                     disabled={!fromDate}
                   />
@@ -316,19 +382,47 @@ export default function DocumentReportFilter(props: any) {
                   <DateTimePicker
                     ampm={false}
                     disableFuture
-                    slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                    slotProps={{
+                      textField: {
+                        size: 'small',
+                        fullWidth: true,
+                        required: dateCriterion === 'cr',
+                        error: Boolean(errors?.fromDate),
+                        helperText: errors?.fromDate,
+                        FormHelperTextProps: { sx: fieldHelperTextSx },
+                      }
+                    }}
                     label="From"
                     value={fromDate}
-                    onChange={newValue => handleFromDate(newValue)}
+                    onChange={newValue => {
+                      handleFromDate(newValue)
+                      if (clearError && newValue && dayjs(newValue).isValid()) {
+                        clearError('fromDate')
+                      }
+                    }}
                     disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
                   />
                   <DateTimePicker
                     ampm={false}
                     disableFuture
-                    slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                    slotProps={{
+                      textField: {
+                        size: 'small',
+                        fullWidth: true,
+                        required: dateCriterion === 'cr',
+                        error: Boolean(errors?.toDate),
+                        helperText: errors?.toDate,
+                        FormHelperTextProps: { sx: fieldHelperTextSx },
+                      }
+                    }}
                     label="To"
                     value={toDate}
-                    onChange={newValue => handleToDate(newValue)}
+                    onChange={newValue => {
+                      handleToDate(newValue)
+                      if (clearError && newValue && dayjs(newValue).isValid()) {
+                        clearError('toDate')
+                      }
+                    }}
                     disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
                   />
                 </>
@@ -336,18 +430,46 @@ export default function DocumentReportFilter(props: any) {
                 <>
                   <DatePicker
                     disableFuture
-                    slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                    slotProps={{
+                      textField: {
+                        size: 'small',
+                        fullWidth: true,
+                        required: dateCriterion === 'cr',
+                        error: Boolean(errors?.fromDate),
+                        helperText: errors?.fromDate,
+                        FormHelperTextProps: { sx: fieldHelperTextSx },
+                      }
+                    }}
                     label="From"
                     value={fromDate}
-                    onChange={newValue => handleFromDate(newValue)}
+                    onChange={newValue => {
+                      handleFromDate(newValue)
+                      if (clearError && newValue && dayjs(newValue).isValid()) {
+                        clearError('fromDate')
+                      }
+                    }}
                     disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
                   />
                   <DatePicker
                     disableFuture
-                    slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                    slotProps={{
+                      textField: {
+                        size: 'small',
+                        fullWidth: true,
+                        required: dateCriterion === 'cr',
+                        error: Boolean(errors?.toDate),
+                        helperText: errors?.toDate,
+                        FormHelperTextProps: { sx: fieldHelperTextSx },
+                      }
+                    }}
                     label="To"
                     value={toDate}
-                    onChange={newValue => handleToDate(newValue)}
+                    onChange={newValue => {
+                      handleToDate(newValue)
+                      if (clearError && newValue && dayjs(newValue).isValid()) {
+                        clearError('toDate')
+                      }
+                    }}
                     disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
                   />
                 </>
@@ -359,6 +481,12 @@ export default function DocumentReportFilter(props: any) {
           item
           xs={12}
           sm={3}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            mt: errors && Object.keys(errors).length > 0 ? 2 : 0.5,
+            transition: 'margin-top 0.15s ease',
+          }}
         >
           <Stack
             spacing={1}

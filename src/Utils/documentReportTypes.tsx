@@ -6,6 +6,8 @@ import CategorizedByConsigneeAndSummerizedByItem from "../routes/reports/documen
 import RemovedItemsReport from "../routes/reports/documentReport/reportTypes/removedItemsReport"
 import SummerizedByPaymentMethod from "../routes/reports/documentReport/reportTypes/summerizedByPaymentMethod"
 import CategorizedByDocumentSummerizedByItem from "../routes/reports/documentReport/reportTypes/categorizedByDocumentSummerizedByItem"
+import ParentAndSubcategorySummary from "../routes/reports/documentReport/reportTypes/ParentAndSubcategorySummary"
+
 const documentReportTypes = [
   {
     id: 1,
@@ -62,6 +64,13 @@ const documentReportTypes = [
     name: 'Categorized by Document summerized by Item',
     key: 'categorizedByDocumentSummerizedByItem',
     reportComponent: (data: any, tableId: string) => <CategorizedByDocumentSummerizedByItem data={data} tableId={tableId} />
+  },
+  {
+    id: 9,
+    apiPath: 'summeryByCategory',
+    name: 'Parent and Subcategory Summary',
+    key: 'parentAndSubcategorySummary',
+    reportComponent: (data: any, tableId: string, additionalInfo: any) => <ParentAndSubcategorySummary data={data} tableId={tableId} additionalInfo={additionalInfo} />
   },
 ]
 export default documentReportTypes

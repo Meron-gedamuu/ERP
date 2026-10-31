@@ -32,6 +32,10 @@ export default function NewDocumentReport() {
   } = useDate(dateCriterion, useTime)
   const handleDateCriterialChange = (e: SelectChangeEvent) => {
     setDateCriterion(e.target.value)
+    setFilterErrors((prev) => {
+      const { fromDate, toDate, fromTime, toTime, ...rest } = prev
+      return rest
+    })
   }
   const [item, setItem] = React.useState<any>([])
   const [itemInputValue, setItemInputValue] = React.useState('')
@@ -77,6 +81,9 @@ export default function NewDocumentReport() {
   const [documentDefInputValue, setDocumentDefInputValue] = React.useState('')
   const handleDocumentDefChange = (e: any, newvalue: any) => {
     setDocumentDef(newvalue)
+    if (newvalue && newvalue.length > 0) {
+      clearError('document')
+    }
   }
   const handleDocumentDefInputChange = (e: any, newvalue: any) => {
     setDocumentDefInputValue(newvalue)
@@ -204,8 +211,12 @@ export default function NewDocumentReport() {
         }
       });
 
+      const effectiveVoucherDef = (documentDef && documentDef.length > 0)
+        ? documentDef?.map((def: any) => def?.voucherDefinition)?.join(',')
+        : (selectedReportType?.key === 'parentAndSubcategorySummary' ? '106' : undefined);
+
       return getDocumentReports({
-        voucherDefinition: documentDef?.map((def: any) => def?.voucherDefinition)?.join(','),
+        voucherDefinition: effectiveVoucherDef || '',
         path: selectedReportType?.apiPath as string,
         user: user?.map((user: any) => `${user?.usercode}`)?.join(','),
         item: item?.map((item: any) => `${item?.ArticleCode}`)?.join(','),
@@ -229,10 +240,70 @@ export default function NewDocumentReport() {
     },
     enabled: false,
   })
-  const handleRefetch = () => {
-    if (documentDef && documentDef?.length > 0) {
-      refetch();
+  const [filterErrors, setFilterErrors] = React.useState<{ [key: string]: string }>({});
+
+  const clearError = (key: string) => {
+    setFilterErrors((prev) => {
+      if (!prev[key]) return prev;
+      const copy = { ...prev };
+      delete copy[key];
+      return copy;
+    });
+  };
+
+  const validateFilters = () => {
+    const newErrors: { [key: string]: string } = {};
+
+    // 1. Document validation: Document is required for all document reports
+    if (!documentDef || !Array.isArray(documentDef) || documentDef.length === 0) {
+      newErrors.document = 'Document is required. Please select at least one document.';
     }
+
+    // 2. Date criteria validation
+    if (dateCriterion === 'atdo') {
+      if (!fromDate || !dayjs(fromDate).isValid()) {
+        newErrors.fromDate = 'Date is required. Please select a date.';
+      }
+      if (useTime) {
+        if (!fromDate || !dayjs(fromDate).isValid()) {
+          newErrors.fromTime = 'From time is required.';
+        }
+        if (!toDate || !dayjs(toDate).isValid()) {
+          newErrors.toTime = 'To time is required.';
+        } else if (fromDate && dayjs(fromDate).isValid() && dayjs(fromDate).isAfter(dayjs(toDate))) {
+          newErrors.toTime = 'To time must be after From time.';
+        }
+      }
+    } else if (dateCriterion === 'cr') {
+      if (!fromDate || !dayjs(fromDate).isValid()) {
+        newErrors.fromDate = 'From date is required. Please select a start date.';
+      }
+      if (!toDate || !dayjs(toDate).isValid()) {
+        newErrors.toDate = 'To date is required. Please select an end date.';
+      } else if (fromDate && dayjs(fromDate).isValid() && dayjs(fromDate).isAfter(dayjs(toDate))) {
+        newErrors.toDate = 'To date cannot be earlier than From date.';
+      }
+    } else if (dateCriterion !== 'showall') {
+      if (!fromDate || !dayjs(fromDate).isValid()) {
+        newErrors.fromDate = 'Valid start date is required.';
+      }
+      if (!toDate || !dayjs(toDate).isValid()) {
+        newErrors.toDate = 'Valid end date is required.';
+      } else if (fromDate && dayjs(fromDate).isValid() && dayjs(fromDate).isAfter(dayjs(toDate))) {
+        newErrors.toDate = 'To date cannot be earlier than From date.';
+      }
+    }
+
+    setFilterErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleRefetch = () => {
+    const isValid = validateFilters();
+    if (!isValid) {
+      return;
+    }
+    refetch();
   }
   // console.log(reportData,isError,error)
   React.useEffect(() => {
@@ -255,11 +326,21 @@ export default function NewDocumentReport() {
     }
   }, [reportData])
   React.useEffect(() => {
-    if (Array.isArray(userDocuments) && userDocuments.length === 1) {
-      const firstDocument = userDocuments[0]
-      setDocumentDef([firstDocument])
+    setFilterErrors({})
+  }, [reportType])
+  React.useEffect(() => {
+    if (Array.isArray(userDocuments) && userDocuments.length > 0) {
+      if (userDocuments.length === 1) {
+        const firstDocument = userDocuments[0]
+        setDocumentDef([firstDocument])
+      } else if (selectedReportType?.key === 'parentAndSubcategorySummary' && (!documentDef || documentDef.length === 0)) {
+        const defaultDoc = userDocuments.find((d: any) => String(d?.voucherDefinition) === '106') || userDocuments[0];
+        if (defaultDoc) {
+          setDocumentDef([defaultDoc]);
+        }
+      }
     }
-  }, [userDocuments])
+  }, [userDocuments, selectedReportType])
   return (
     <Stack
       spacing={1}
@@ -327,6 +408,9 @@ export default function NewDocumentReport() {
         setUseTime={setUseTime}
         fsFilter={fsFilter}
         handleFsFilterChange={handleFsFilterChange}
+        errors={filterErrors}
+        setErrors={setFilterErrors}
+        clearError={clearError}
       />
       <Box
         sx={{
@@ -351,7 +435,15 @@ export default function NewDocumentReport() {
               <>
                 {
                   (
-                    selectedReportType?.key === 'summerizedByPaymentMethod' || selectedReportType?.key === 'categorizedByDocumentSummerizedByItem' ? Array.isArray(reportData) && reportData?.length > 0 :
+                    selectedReportType?.key === 'summerizedByPaymentMethod' || selectedReportType?.key === 'categorizedByDocumentSummerizedByItem' || selectedReportType?.key === 'parentAndSubcategorySummary' || selectedReportType?.key === 'categorizedAndSummerizedByItem' ? 
+                      Boolean(
+                        (Array.isArray(reportData) && reportData.length > 0) ||
+                        reportData?.Categories?.length ||
+                        reportData?.data?.Categories?.length ||
+                        reportData?.result?.Categories?.length ||
+                        (Array.isArray(reportData?.result) && reportData?.result?.length > 0) ||
+                        (Array.isArray(reportData?.data) && reportData?.data?.length > 0)
+                      ) :
                       Array.isArray(reportData?.result) && reportData?.result?.length > 0
                   ) ? (
                     // Array.isArray(reportData) && reportData?.length > 0  ? (
@@ -442,7 +534,13 @@ export default function NewDocumentReport() {
                           }
                         </Stack>
                         {
-                          selectedReportType?.reportComponent((selectedReportType.key === "summerizedByPaymentMethod" || selectedReportType.key === "categorizedByDocumentSummerizedByItem") ? reportData : reportData?.result, selectedReportType?.key, reportData?.additionalInfo)
+                          selectedReportType?.reportComponent(
+                            (selectedReportType.key === "summerizedByPaymentMethod" || selectedReportType.key === "categorizedByDocumentSummerizedByItem" || selectedReportType.key === "parentAndSubcategorySummary" || selectedReportType.key === "categorizedAndSummerizedByItem") 
+                              ? (reportData?.data || reportData?.result || reportData) 
+                              : reportData?.result, 
+                            selectedReportType?.key, 
+                            reportData?.additionalInfo
+                          )
                         }
 
                       </Box>

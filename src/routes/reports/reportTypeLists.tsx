@@ -111,6 +111,14 @@ export const reportTypes: ReportTypeList[] = [
         reportUi: () => <NewDocumentReport />
     },
     {
+        id: 25,
+        name: 'Parent and Subcategory Summary',
+        type: 'Document Report',
+        createdBy: 'System Generated',
+        reportPath: '/parentAndSubcategorySummary',
+        reportUi: () => <NewDocumentReport />
+    },
+    {
         id: 6,
         name: 'Stock Balance Report',
         type: 'Stock Report',
