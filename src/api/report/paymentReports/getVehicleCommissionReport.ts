@@ -25,90 +25,75 @@ export interface VehicleCommissionQueryParams {
     period?: EthiopianMonth | string;
     startDate?: string;
     endDate?: string;
-    paymentStatus?: PaymentStatusFilter | string;
     detail?: boolean;
-    student?: string;
-    studentCode?: string;
-    grade?: string;
-    section?: string;
+    paymentStatus?: PaymentStatusFilter | string;
+    searchText?: string;
+    [key: string]: unknown;
 }
 
 export interface VehicleCommissionTransaction {
     documentCode: string;
-    date?: string | null;
+    voucherDefinition?: number | string | null;
+    definitionName?: string | null;
+    documentType?: string | null;
+    studentCode?: string | null;
+    studentName?: string | null;
     amount?: number | null;
-    paymentMethod?: string | null;
-    reference?: string | null;
+    date?: string | null;
     isIssued?: boolean;
     isApproved?: boolean;
-    parentPaymentCode?: string | null;
     parentReceiptCode?: string | null;
     parentReceiptIssued?: boolean;
-    voucherDefinition?: number | string | null;
-    voucherDefinitionCode?: number | string | null;
+    reference?: string | null;
     [key: string]: unknown;
 }
 
 export interface VehicleCommissionMonthInfo {
-    payment: string;
+    month?: string;
+    payment?: string;
     nameAm?: string;
-    expectedAmount: number;
-    paidAmount: number;
-    approvedAmount?: number;
-    left: number;
-    commissioned?: boolean;
+    period?: string;
+    totalAmountPaidForVehicle?: number;
+    approvedAmountPaidForVehicle?: number;
     commissionAmount?: number;
-    status: 'PAID' | 'UNPAID' | 'PARTIAL' | string;
+    approvedCommissionAmount?: number;
+    totalAmount?: number;
+    totalApprovedAmount?: number;
+    studentCount?: number;
     transactions?: VehicleCommissionTransaction[];
 }
 
 export interface VehicleCommissionRecord {
-    personCode?: string | null;
-    studentCode?: string | null;
-    code?: string | null;
-    id?: string | number | null;
-    fullName?: string | null;
-    studentName?: string | null;
-    name?: string | null;
-    firstName?: string | null;
-    middleName?: string | null;
-    lastName?: string | null;
-    grade?: string | null;
-    class?: string | null;
-    studentClass?: string | null;
-    section?: string | null;
-    studentSection?: string | null;
-    month?: string | null;
-    period?: string | null;
-    vehicleCode?: string | null;
-    vehicleName?: string | null;
+    vehicleCode: string;
+    vehicleName: string;
     vehicleTarga?: string | null;
-    vehicle?: string | null;
     driverName?: string | null;
-    distanceKm?: number | null;
-    monthlyPrice?: number | null;
-    paymentStatus?: string | null;
-    totalExpected?: number | null;
-    totalPaid?: number | null;
-    totalApproved?: number | null;
-    totalLeft?: number | null;
-    netBalance?: number | null;
+    schoolCommissionRate?: number | null;
+    totalAmountPaidForVehicle?: number | null;
+    approvedAmountPaidForVehicle?: number | null;
     commissionAmount?: number | null;
-    totalCommission?: number | null;
+    totalCommissionAmount?: number | null;
+    approvedCommissionAmount?: number | null;
+    totalApprovedCommissionAmount?: number | null;
+    totalAmount?: number | null;
+    totalApprovedAmount?: number | null;
+    studentCount?: number | null;
     paymentInfo?: VehicleCommissionMonthInfo[];
+    transactions?: VehicleCommissionTransaction[];
     [key: string]: unknown;
 }
 
 export interface VehicleCommissionSummary {
-    totalStudents?: number;
-    totalExpected?: number;
-    totalPaid?: number;
-    totalApproved?: number;
-    totalLeft?: number;
-    netBalance?: number;
-    totalCommission?: number;
     totalVehicles?: number;
-    commissionedMonths?: number;
+    activeVehiclesWithTransactions?: number;
+    totalVehicleAmount?: number;
+    totalApprovedVehicleAmount?: number;
+    totalCommissionAmount?: number;
+    totalApprovedCommissionAmount?: number;
+    totalAmount?: number;
+    totalApprovedAmount?: number;
+    recordCount?: number;
+    [key: string]: unknown;
 }
 
 export interface VehicleCommissionResponse {
@@ -126,33 +111,8 @@ export interface VehicleOption {
 }
 
 /**
- * Predefined list of known school vehicles.
- * Any additional vehicles returned by the backend are automatically merged and deduplicated.
- */
-export const DEFAULT_VEHICLES: VehicleOption[] = [
-    {
-        code: 'ART-VEH-001',
-        name: 'School Bus #1 (Toyota Coaster)',
-        targa: '3-A99887',
-        driver: 'Driver #1',
-    },
-    {
-        code: 'CAR-001',
-        name: 'ORO-3-18491 - Abera Tadese Dejene',
-        targa: 'ORO-3-18491',
-        driver: 'Abera Tadese',
-    },
-    {
-        code: 'CAR-058',
-        name: 'ORO-3-15737 - Semaw Bekele',
-        targa: 'ORO-3-15737',
-        driver: 'Semaw Bekele',
-    },
-];
-
-/**
  * Fetches the Vehicle Commission Report from the backend API.
- * Endpoint: `GET /api/voucher/report/person/payment`
+ * Endpoint: `GET /api/voucher/report/transport/vehicle-commission`
  * Supports: `vehicleCode`, `month`/`period`, `startDate`, `endDate`, and `detail=true`
  * (including transactions for document definitions 342 and 343).
  */
@@ -166,15 +126,11 @@ export async function getVehicleCommissionReport(
         period,
         startDate,
         endDate,
-        paymentStatus,
         detail = true,
-        student,
-        studentCode,
-        grade,
-        section,
+        paymentStatus,
     } = params;
 
-    let url = `${BASE_URL}voucher/report/person/payment?detail=${Boolean(detail)}`;
+    let url = `${BASE_URL}voucher/report/transport/vehicle-commission?detail=${Boolean(detail)}`;
 
     const vCode = vehicleCode || vehicle;
     if (vCode && String(vCode).trim() && vCode !== 'ALL') {
@@ -199,22 +155,8 @@ export async function getVehicleCommissionReport(
         url += `&paymentStatus=${encodeURIComponent(paymentStatus)}`;
     }
 
-    const sCode = studentCode || student;
-    if (sCode && String(sCode).trim()) {
-        const trimmedStudent = String(sCode).trim();
-        url += `&studentCode=${encodeURIComponent(trimmedStudent)}&student=${encodeURIComponent(trimmedStudent)}`;
-    }
-
-    if (grade && String(grade).trim()) {
-        url += `&grade=${encodeURIComponent(String(grade).trim())}`;
-    }
-
-    if (section && String(section).trim()) {
-        url += `&section=${encodeURIComponent(String(section).trim())}`;
-    }
-
     try {
-        const { data } = await axios.get(url);
+        const { data } = await axios.get(url, { withCredentials: true });
         return data;
     } catch (error: unknown) {
         console.error('Error fetching vehicle commission report:', error);
@@ -229,4 +171,3 @@ export async function getVehicleCommissionReport(
 }
 
 export default getVehicleCommissionReport;
-

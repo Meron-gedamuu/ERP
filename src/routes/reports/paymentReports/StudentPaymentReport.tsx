@@ -1,4 +1,4 @@
-import React, { useContext, useMemo, useRef, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
     Autocomplete,
     Box,
@@ -6,7 +6,6 @@ import {
     Chip,
     CircularProgress,
     Collapse,
-    createFilterOptions,
     Divider,
     FormControl,
     Grid,
@@ -274,6 +273,8 @@ function parseStudentConsignees(data: unknown): StudentOption[] {
             rawList = dataObj.consignee;
         } else if (Array.isArray(dataObj.data)) {
             rawList = dataObj.data;
+        } else if (Array.isArray(dataObj.students)) {
+            rawList = dataObj.students;
         }
     }
 
@@ -283,21 +284,46 @@ function parseStudentConsignees(data: unknown): StudentOption[] {
         const itemObj = item as Record<string, unknown>;
 
         const code = String(
-            itemObj.code ?? itemObj.consigneeCode ?? itemObj.studentCode ?? itemObj.id ?? itemObj.consignee ?? ""
+            itemObj.code ??
+            itemObj.studentCode ??
+            itemObj.consigneeCode ??
+            itemObj.personCode ??
+            itemObj.OrganizationCode ??
+            itemObj.id ??
+            itemObj.consignee ??
+            ""
         ).trim();
 
-        const name = String(
-            itemObj.name ?? itemObj.consigneeName ?? itemObj.studentName ?? itemObj.description ?? itemObj.label ?? code
+        if (!code || code === "0" || code.toLowerCase().startsWith("total")) continue;
+
+        let name = String(
+            itemObj.name ??
+            itemObj.studentName ??
+            itemObj.fullName ??
+            itemObj.consigneeName ??
+            itemObj.description ??
+            itemObj.label ??
+            ""
         ).trim();
 
-        if (!code && !name) continue;
+        if (!name || name === "0") {
+            const parts = [itemObj.firstName, itemObj.middleName, itemObj.lastName].filter(
+                (p) => p && p !== "0" && typeof p === "string"
+            );
+            if (parts.length > 0) {
+                name = parts.join(" ").trim();
+            }
+        }
 
-        const key = code || name;
-        if (!map.has(key)) {
-            map.set(key, {
+        if (!name || name === "0") {
+            name = code;
+        }
+
+        if (!map.has(code)) {
+            map.set(code, {
                 ...itemObj,
-                code: code || name,
-                name: name || code,
+                code,
+                name,
             });
         }
     }
@@ -305,25 +331,98 @@ function parseStudentConsignees(data: unknown): StudentOption[] {
     return Array.from(map.values());
 }
 
-const studentFilterOptions = createFilterOptions<StudentOption>({
-    stringify: (option) => `${option.name} ${option.code}`,
-});
+function parseStudentFromRecord(record: StudentPaymentRecord): StudentOption | null {
+    if (!record || typeof record !== "object") return null;
+    const code = getRecordStudentCode(record);
+    if (!code || code === "-" || code === "0" || code.toLowerCase().startsWith("total")) {
+        return null;
+    }
+    const name = getRecordStudentName(record);
+    return {
+        ...record,
+        code,
+        name: name && name !== "-" ? name : code,
+    };
+}
+
+// Retrieves all pages of consignees if the API is paginated or limited
+async function fetchAllConsigneesOfDocumentDef(
+    documentDefnCode: number,
+    branch?: string
+): Promise<StudentOption[]> {
+    // 1. Request with pagination parameters (pageSize: 10000, limit: 10000, all: true)
+    try {
+        const initial = await getConsigneeOfDocumentDef(documentDefnCode, branch, {
+            pageSize: 10000,
+            limit: 10000,
+            all: true,
+            page: 1,
+        });
+        const parsed = parseStudentConsignees(initial);
+        if (parsed.length > 0) {
+            const cast = initial as Record<string, any>;
+            const totalPages = Number(
+                cast?.totalPages || cast?.totalPage || cast?.pagination?.totalPages || 0
+            );
+            if (totalPages > 1) {
+                const allItems = [...parsed];
+                for (let p = 2; p <= Math.min(totalPages, 50); p++) {
+                    try {
+                        const nextPage = await getConsigneeOfDocumentDef(documentDefnCode, branch, {
+                            page: p,
+                            pageSize: 10000,
+                            limit: 10000,
+                        });
+                        const nextParsed = parseStudentConsignees(nextPage);
+                        if (nextParsed.length === 0) break;
+                        allItems.push(...nextParsed);
+                    } catch {
+                        break;
+                    }
+                }
+                return allItems;
+            }
+            return parsed;
+        }
+    } catch (e) {
+        console.warn("[StudentPaymentReport] Paginated consignee fetch fallback:", e);
+    }
+
+    // 2. Standard getConsigneeOfDocumentDef fallback
+    try {
+        const std = await getConsigneeOfDocumentDef(documentDefnCode, branch);
+        return parseStudentConsignees(std);
+    } catch {
+        return [];
+    }
+}
+
+// Searches across the entire dataset without limiting to first page or current table page
+const studentFilterOptions = (options: StudentOption[], state: { inputValue: string }): StudentOption[] => {
+    const q = state.inputValue.trim().toLowerCase();
+    if (!q) {
+        // Dropdown opens immediately: show top 100 students for instant rendering
+        return options.slice(0, 100);
+    }
+    // Search across ALL 2,000+ students across name, code, studentCode, and fullName
+    const filtered = options.filter((option) => {
+        const name = (option.name || "").toLowerCase();
+        const code = (option.code || "").toLowerCase();
+        const sCode = String(option.studentCode || "").toLowerCase();
+        const fName = String(option.fullName || "").toLowerCase();
+        return name.includes(q) || code.includes(q) || sCode.includes(q) || fName.includes(q);
+    });
+    return filtered.slice(0, 100);
+};
 
 export default function StudentPaymentReport() {
     const theme = useTheme();
     const componentRef = useRef<HTMLDivElement | null>(null);
     const { activeBranch } = useContext(BranchContext);
 
-    // Fetch student consignees using existing getConsigneeOfDocumentDef(136, branch)
-    const { data: consigneesData, isLoading: consigneesLoading } = useQuery({
-        queryKey: ["header_reference_consignee", 136],
-        queryFn: () => getConsigneeOfDocumentDef(136),
-        staleTime: 1000 * 60 * 10, // Cache for 10 minutes to avoid refetching on every keystroke
-    });
-
-    const studentList = useMemo(() => {
-        return parseStudentConsignees(consigneesData);
-    }, [consigneesData]);
+    // Persistent student cache so options remain complete even when filtering by single student
+    const allStudentsMapRef = useRef<Map<string, StudentOption>>(new Map());
+    const [studentsVersion, setStudentsVersion] = useState<number>(0);
 
     // Filter states
     const [month, setMonth] = useState<string>("ALL");
@@ -373,7 +472,7 @@ export default function StudentPaymentReport() {
         };
     }, [month, startDate, endDate, effectiveStudentCode, grade, section, vehicleCode, paymentStatus, detail]);
 
-    // Query fetch
+    // Query report data
     const {
         data: rawData,
         isFetching,
@@ -406,6 +505,195 @@ export default function StudentPaymentReport() {
         // Include all records from backend response
         return items.filter(Boolean);
     }, [rawData]);
+
+    // Debounce student input for server-side search
+    const [debouncedSearch, setDebouncedSearch] = useState<string>("");
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(studentInputValue.trim());
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [studentInputValue]);
+
+    // 1. Call getConsigneeOfDocumentDef(136) with pagination support
+    const { data: consigneesData, isLoading: consigneesLoading } = useQuery({
+        queryKey: ["header_reference_consignee", 136, activeBranch],
+        queryFn: () => fetchAllConsigneesOfDocumentDef(136, activeBranch || undefined),
+        staleTime: 1000 * 60 * 10, // Cache for 10 minutes
+    });
+
+    // 2. Load entire student catalog across dataset (detail=false for fast response)
+    const { data: fullStudentCatalog = [], isLoading: isCatalogLoading } = useQuery({
+        queryKey: ["all_student_catalog_2000", activeBranch],
+        queryFn: async () => {
+            const map = new Map<string, StudentOption>();
+
+            // Include all consignees from document definition 136
+            try {
+                const consignees = await fetchAllConsigneesOfDocumentDef(136, activeBranch || undefined);
+                for (const s of consignees) {
+                    if (s.code && !map.has(s.code)) {
+                        map.set(s.code, s);
+                    }
+                }
+            } catch (err) {
+                console.warn("[StudentPaymentReport] Consignee directory fetch error:", err);
+            }
+
+            // Include full student records across the entire dataset (2,000+ records)
+            try {
+                const reportCatalog = await getStudentPaymentReport({
+                    detail: false,
+                    pageSize: 10000,
+                    limit: 10000,
+                });
+                let items: any[] = [];
+                if (Array.isArray(reportCatalog)) {
+                    items = reportCatalog;
+                } else if (typeof reportCatalog === "object" && reportCatalog !== null) {
+                    const cast = reportCatalog as Record<string, any>;
+                    if (Array.isArray(cast.data)) items = cast.data;
+                    else if (Array.isArray(cast.items)) items = cast.items;
+                    else if (Array.isArray(cast.students)) items = cast.students;
+                    else if (Array.isArray(cast.records)) items = cast.records;
+                }
+                for (const r of items) {
+                    const s = parseStudentFromRecord(r);
+                    if (s && !map.has(s.code)) {
+                        map.set(s.code, s);
+                    }
+                }
+            } catch (err) {
+                console.warn("[StudentPaymentReport] Full report catalog fetch error:", err);
+            }
+
+            return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+        },
+        staleTime: 1000 * 60 * 30, // Cache for 30 minutes
+    });
+
+    // 3. Server-side search on typing as fallback/augmentation for complete coverage
+    const { data: serverSearchResults = [], isFetching: isServerSearching } = useQuery({
+        queryKey: ["student_server_search", debouncedSearch, activeBranch],
+        queryFn: async () => {
+            if (!debouncedSearch || debouncedSearch.length < 2) return [];
+            const map = new Map<string, StudentOption>();
+
+            // Query report API with student/searchText
+            try {
+                const res = await getStudentPaymentReport({
+                    student: debouncedSearch,
+                    searchText: debouncedSearch,
+                    studentCode: debouncedSearch,
+                    detail: false,
+                });
+                let items: any[] = [];
+                if (Array.isArray(res)) items = res;
+                else if (typeof res === "object" && res !== null) {
+                    const cast = res as Record<string, any>;
+                    if (Array.isArray(cast.data)) items = cast.data;
+                    else if (Array.isArray(cast.items)) items = cast.items;
+                    else if (Array.isArray(cast.students)) items = cast.students;
+                    else if (Array.isArray(cast.records)) items = cast.records;
+                }
+                for (const r of items) {
+                    const s = parseStudentFromRecord(r);
+                    if (s && !map.has(s.code)) map.set(s.code, s);
+                }
+            } catch (e) {
+                console.warn("[StudentPaymentReport] Server search error:", e);
+            }
+
+            // Query consignee endpoint with search
+            try {
+                const cons = await getConsigneeOfDocumentDef(136, activeBranch || undefined, {
+                    search: debouncedSearch,
+                    searchText: debouncedSearch,
+                    name: debouncedSearch,
+                    code: debouncedSearch,
+                });
+                const parsed = parseStudentConsignees(cons);
+                for (const s of parsed) {
+                    if (s.code && !map.has(s.code)) map.set(s.code, s);
+                }
+            } catch {}
+
+            return Array.from(map.values());
+        },
+        enabled: Boolean(debouncedSearch && debouncedSearch.length >= 2),
+        staleTime: 1000 * 60 * 10,
+    });
+
+    // Populate students from full catalog (all 2,000+ students)
+    useEffect(() => {
+        if (Array.isArray(fullStudentCatalog) && fullStudentCatalog.length > 0) {
+            let changed = false;
+            for (const s of fullStudentCatalog) {
+                if (!allStudentsMapRef.current.has(s.code)) {
+                    allStudentsMapRef.current.set(s.code, s);
+                    changed = true;
+                }
+            }
+            if (changed) {
+                setStudentsVersion((v) => v + 1);
+            }
+        }
+    }, [fullStudentCatalog]);
+
+    // Populate students from consigneesData
+    useEffect(() => {
+        if (Array.isArray(consigneesData) && consigneesData.length > 0) {
+            let changed = false;
+            for (const s of consigneesData) {
+                if (!allStudentsMapRef.current.has(s.code)) {
+                    allStudentsMapRef.current.set(s.code, s);
+                    changed = true;
+                }
+            }
+            if (changed) {
+                setStudentsVersion((v) => v + 1);
+            }
+        }
+    }, [consigneesData]);
+
+    // Populate students from server search results
+    useEffect(() => {
+        if (Array.isArray(serverSearchResults) && serverSearchResults.length > 0) {
+            let changed = false;
+            for (const s of serverSearchResults) {
+                if (!allStudentsMapRef.current.has(s.code)) {
+                    allStudentsMapRef.current.set(s.code, s);
+                    changed = true;
+                }
+            }
+            if (changed) {
+                setStudentsVersion((v) => v + 1);
+            }
+        }
+    }, [serverSearchResults]);
+
+    // Populate students from actual API report records (e.g. all 2,928 students)
+    useEffect(() => {
+        if (Array.isArray(studentRecords) && studentRecords.length > 0) {
+            let changed = false;
+            for (const record of studentRecords) {
+                const s = parseStudentFromRecord(record);
+                if (s && !allStudentsMapRef.current.has(s.code)) {
+                    allStudentsMapRef.current.set(s.code, s);
+                    changed = true;
+                }
+            }
+            if (changed) {
+                setStudentsVersion((v) => v + 1);
+            }
+        }
+    }, [studentRecords]);
+
+    // Populate Autocomplete options with all returned students, alphabetically sorted
+    const studentList = useMemo(() => {
+        const list = Array.from(allStudentsMapRef.current.values());
+        return list.sort((a, b) => a.name.localeCompare(b.name));
+    }, [studentsVersion]);
 
     // Calculate aggregated metrics (utilizing backend summary if present)
     const summary = useMemo(() => {
@@ -618,6 +906,7 @@ export default function StudentPaymentReport() {
                             size="small"
                             fullWidth
                             openOnFocus
+                            selectOnFocus
                             options={studentList}
                             value={selectedStudent}
                             onChange={(_event, newValue: StudentOption | null) => {
@@ -625,9 +914,9 @@ export default function StudentPaymentReport() {
                                 setPage(0);
                             }}
                             inputValue={studentInputValue}
-                            onInputChange={(_event, newInputValue) => {
+                            onInputChange={(_event, newInputValue, reason) => {
                                 setStudentInputValue(newInputValue);
-                                if (!newInputValue) {
+                                if (!newInputValue && (reason === "clear" || reason === "input")) {
                                     setSelectedStudent(null);
                                 }
                             }}
@@ -635,11 +924,23 @@ export default function StudentPaymentReport() {
                                 if (!option) return "";
                                 return option.name ? `${option.name} (${option.code})` : option.code || "";
                             }}
-                            isOptionEqualToValue={(option, val) => option.code === val.code}
+                            isOptionEqualToValue={(option, val) => option.code === val?.code}
                             filterOptions={studentFilterOptions}
-                            loading={consigneesLoading}
+                            loading={
+                                isCatalogLoading ||
+                                isServerSearching ||
+                                consigneesLoading ||
+                                (isFetching && studentList.length === 0)
+                            }
                             loadingText="Loading students..."
-                            noOptionsText={consigneesLoading ? "Loading students..." : "No students found"}
+                            noOptionsText={
+                                isCatalogLoading ||
+                                isServerSearching ||
+                                consigneesLoading ||
+                                (isFetching && studentList.length === 0)
+                                    ? "Loading students..."
+                                    : "No students found"
+                            }
                             renderInput={(params) => (
                                 <TextField
                                     {...params}
@@ -658,7 +959,10 @@ export default function StudentPaymentReport() {
                                         ),
                                         endAdornment: (
                                             <>
-                                                {consigneesLoading ? (
+                                                {isCatalogLoading ||
+                                                isServerSearching ||
+                                                consigneesLoading ||
+                                                (isFetching && studentList.length === 0) ? (
                                                     <CircularProgress size={16} color="inherit" />
                                                 ) : null}
                                                 {params.InputProps.endAdornment}
