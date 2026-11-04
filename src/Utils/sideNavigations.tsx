@@ -15,6 +15,7 @@ import GradingIcon from '@mui/icons-material/GradingOutlined';
 import CategoryIcon from '@mui/icons-material/Category';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import FastfoodIcon from '@mui/icons-material/Fastfood';
+import ScheduleIcon from '@mui/icons-material/Schedule';
 import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Newspaper, Receipt, LocalShipping, Fingerprint, Scale, Summarize, Public, MoreTime, AlarmOn, WorkHistory, AddTask, GroupWork, WavingHand, Article, Diversity3, Factory, Tv, LocationCity, Domain, DomainAdd, AddHomeWork } from '@mui/icons-material';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc: any) => acc.description === 'Stock Management Report')
@@ -52,6 +53,8 @@ const canMantainProperty = access?.find((acc: any) => acc.description === 'New P
 const hasPropertyAccess = access?.find((acc: any) => acc.description === 'Property Access')
 const canMantainPropertyCategory = access?.find((acc: any) => acc.description === 'Property Category')
 const canMantainTenant = access?.find((acc: any) => acc.description === 'New Tenant')
+const hasScheduleAccess = access?.find((acc: any) => acc.description === 'Service General Tab')
+
 const sideNavs = [
     {
         description: "Dashboard",
@@ -527,7 +530,16 @@ const sideNavs = [
         name: 'count',
         hidden: !hasCountPrevilage,
         dataToPass: null,
-    }
+    },
+    {
+        description: "Production Schedule",
+        icon: <Tooltip placement='right' title="Production Schedule"><ScheduleIcon fontSize='small' color='inherit' /></Tooltip>,
+        path: '/schedule',
+        children: [],
+        name: 'schedule',
+        hidden: !hasScheduleAccess,
+        dataToPass: null,
+    },
 ]
 export const userAcceses = {
     hasItemGeneralTab,

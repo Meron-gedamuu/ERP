@@ -77,6 +77,7 @@ const OvertTimeReport = React.lazy(() => import('./routes/hr/attendanceSheet/ot/
 const OTApproval = React.lazy(() => import('./routes/hr/attendanceSheet/ot/otApproval'))
 const LeaveDefinitionForm = React.lazy(() => import('./routes/hr/attendanceSheet/leave/leaveDefinitionForm'))
 const HrItemsList = React.lazy(() => import('./routes/hr/hrItems'))
+// const Schedule = React.lazy(() => import('./routes/schedule'))
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
