@@ -13,9 +13,10 @@ import AgingSummaryReport from "./receivableReports/receivableAgingSummary"
 import ReceivableDetailReport from "./receivableReports/receivableDetail"
 import CreditAndCollectionAgingReport from "./receivableReports/creditAndCollectionAgingReport"
 import PriceOverrideReport from "./generalReports/priceOverrideReport"
-import PaymentReport from "./generalReports/paymentReport"
 import PaymentTrackingReport from "./paymentReports/paymentTrackingReport"
 import PaymentStatusReport from "./paymentReports/paymentStatusReport"
+import StudentPaymentReport from "./paymentReports/StudentPaymentReport"
+import VehicleCommissionReport from "./paymentReports/vehicleCommissionReport"
 import UnderOverReport from "./stockReport/reports/underOverReport"
 function groupReport(inputData: any) {
     const outputArr: any = []
@@ -119,6 +120,14 @@ export const reportTypes: ReportTypeList[] = [
         reportUi: () => <NewDocumentReport />
     },
     {
+        id: 26,
+        name: 'Daily Sales Report',
+        type: 'Document Report',
+        createdBy: 'System Generated',
+        reportPath: '/dailySalesReport',
+        reportUi: () => <NewDocumentReport />
+    },
+    {
         id: 6,
         name: 'Stock Balance Report',
         type: 'Stock Report',
@@ -213,6 +222,22 @@ export const reportTypes: ReportTypeList[] = [
         createdBy: 'System Generated',
         reportPath: '/paymentStatus',
         reportUi: () => <PaymentStatusReport />
+    },
+    {
+        id: 27,
+        name: 'Student Payment Report',
+        type: 'Payment Report',
+        createdBy: 'System Generated',
+        reportPath: '/studentPaymentReport',
+        reportUi: () => <StudentPaymentReport />
+    },
+    {
+        id: 28,
+        name: 'Vehicle Commission Report',
+        type: 'Payment Report',
+        createdBy: 'System Generated',
+        reportPath: '/vehicleCommissionReport',
+        reportUi: () => <VehicleCommissionReport />
     },
     {
         id: 14,

@@ -451,12 +451,12 @@ export default function ParentAndSubcategorySummary({
                             {categories.map((cat, catIdx) => (
                                 <React.Fragment key={`${cat.parentCategory}-${catIdx}`}>
                                     {/* 1. Parent Category Row (#A3E4D7 teal) */}
-                                    <NotBoldRow sx={{ backgroundColor: '#A3E4D7' }}>
-                                        <StyledTableCell sx={{ border: '1px solid #99c9bf', fontWeight: 'bold' }}>{cat.parentCategory}</StyledTableCell>
-                                        <TableCell sx={{ border: '1px solid #99c9bf', backgroundColor: '#A3E4D7' }}></TableCell>
-                                        <TableCell sx={{ border: '1px solid #99c9bf', backgroundColor: '#A3E4D7' }}></TableCell>
-                                        <TableCell sx={{ border: '1px solid #99c9bf', backgroundColor: '#A3E4D7' }}></TableCell>
-                                        <TableCell sx={{ border: '1px solid #99c9bf', backgroundColor: '#A3E4D7' }}></TableCell>
+                                    <NotBoldRow sx={{ backgroundColor: '#989898ff' }}>
+                                        <StyledTableCell sx={{ border: '1px solid #989898ff', fontWeight: 'bold' }}>{cat.parentCategory}</StyledTableCell>
+                                        <TableCell sx={{ border: '1px solid #989898ff', backgroundColor: '#989898ff' }}></TableCell>
+                                        <TableCell sx={{ border: '1px solid #989898ff', backgroundColor: '#989898ff' }}></TableCell>
+                                        <TableCell sx={{ border: '1px solid #989898ff', backgroundColor: '#989898ff' }}></TableCell>
+                                        <TableCell sx={{ border: '1px solid #989898ff', backgroundColor: '#989898ff' }}></TableCell>
                                     </NotBoldRow>
 
                                     {/* 2. Compact Subcategory Rows (Alternating light gray and white with light green hover effect) */}

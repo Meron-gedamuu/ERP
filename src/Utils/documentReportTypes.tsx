@@ -7,6 +7,8 @@ import RemovedItemsReport from "../routes/reports/documentReport/reportTypes/rem
 import SummerizedByPaymentMethod from "../routes/reports/documentReport/reportTypes/summerizedByPaymentMethod"
 import CategorizedByDocumentSummerizedByItem from "../routes/reports/documentReport/reportTypes/categorizedByDocumentSummerizedByItem"
 import ParentAndSubcategorySummary from "../routes/reports/documentReport/reportTypes/ParentAndSubcategorySummary"
+import DailySalesReport from "../routes/reports/documentReport/reportTypes/dailySalesReport"
+import StudentPaymentReport from "../routes/reports/paymentReports/StudentPaymentReport"
 
 const documentReportTypes = [
   {
@@ -71,6 +73,20 @@ const documentReportTypes = [
     name: 'Parent and Subcategory Summary',
     key: 'parentAndSubcategorySummary',
     reportComponent: (data: any, tableId: string, additionalInfo: any) => <ParentAndSubcategorySummary data={data} tableId={tableId} additionalInfo={additionalInfo} />
+  },
+  {
+    id: 10,
+    apiPath: 'getDocumentReport',
+    name: 'Daily Sales Report',
+    key: 'dailySalesReport',
+    reportComponent: (data: any, tableId: string, additionalInfo: any) => <DailySalesReport data={data} tableId={tableId} additionalInfo={additionalInfo} />
+  },
+  {
+    id: 11,
+    apiPath: 'personPayment',
+    name: 'Student Payment Report',
+    key: 'studentPaymentReport',
+    reportComponent: () => <StudentPaymentReport />
   },
 ]
 export default documentReportTypes
