@@ -17,6 +17,8 @@ import ScheduleFilters from "./filterSchedule";
 import OrderMgmt from "./orderMgmt";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 import { useNavigate } from "react-router-dom";
+import getConfiguration from "../../api/common/getConfigurationSetting";
+import MainDocumentForm from "../v/documentPrepareForm";
 export const Transition = React.forwardRef(function Transition(
   props: TransitionProps & {
     children: React.ReactElement<unknown>;
@@ -31,16 +33,25 @@ interface IScheduleProps {
 export default function Schedule(props: IScheduleProps) {
   const { showHeader } = props
   const { smallScreen } = useSmallScreen()
+  const [createScheduleFromDocumentForm, setCreateScheduleFromDocumentForm] = React.useState(false);
+  const [openDocumentForm, setOpenDocumentForm] = React.useState(false)
   const [openScheduleForm, setOpenScheduleForm] = React.useState(false)
   const handleClickOpen = () => {
+    if (createScheduleFromDocumentForm) {
+      setOpenDocumentForm(true);
+      return;
+    }
     setOpenScheduleForm(true);
   };
   const handleClose = () => {
+    if (createScheduleFromDocumentForm) {
+      setOpenDocumentForm(false)
+      return;
+    }
     setOpenScheduleForm(false);
   };
   const navigate = useNavigate()
   const [openFilter, setOpenFilter] = React.useState(false)
-  const [openOrderMgmt, setOrderMgmt] = React.useState(false)
   const [product, setProduct] = React.useState<any>(null)
   const [proudctInputValue, setProductInputValue] = React.useState('')
   const [user, setUser] = React.useState<any>(null)
@@ -102,6 +113,21 @@ export default function Schedule(props: IScheduleProps) {
     refetchSchedule();
     //  }
   }
+  const { data: scheduleSetting, isFetching: settingFetching } = useQuery({
+    queryKey: ['create_schedule_from_document_form'],
+    queryFn: () => getConfiguration({ reference: '341', attribute: 'ENABLE_SCHEDULE_CREATION' }),
+  })
+  React.useEffect(() => {
+    if (Array.isArray(scheduleSetting) && scheduleSetting.length > 0) {
+      const setting = scheduleSetting[0]
+      if (setting?.currentValue === 'True') {
+        setCreateScheduleFromDocumentForm(true)
+      }
+      else {
+        setCreateScheduleFromDocumentForm(false)
+      }
+    }
+  }, [scheduleSetting])
   return (
     <>
       <Stack spacing={1} sx={{ padding: 1 }}>
@@ -153,6 +179,7 @@ export default function Schedule(props: IScheduleProps) {
                   }}
                   size='small'
                   onClick={handleClickOpen}
+                  disabled={settingFetching}
                 >
                   <Add fontSize='small' />
                   <Typography variant='body2'>
@@ -196,6 +223,18 @@ export default function Schedule(props: IScheduleProps) {
       >
         <ScheduleForm
           handleClose={handleClose}
+        />
+      </Dialog>
+      <Dialog
+        open={openDocumentForm}
+        TransitionComponent={Transition}
+        fullScreen
+        onClose={() => setOpenDocumentForm(false)}
+      >
+        <MainDocumentForm
+          providedDocumentId={'341'}
+          mode='CREATE'
+          onClose={() => setOpenDocumentForm(false)}
         />
       </Dialog>
       <Modal

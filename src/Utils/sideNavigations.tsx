@@ -562,5 +562,7 @@ export const userAcceses = {
     hasHrSessionAccess,
     hasHrShiftAccess,
     hasRestaurantTableMgmtAccess,
+    hasScheduleAccess
+
 }
 export default sideNavs
