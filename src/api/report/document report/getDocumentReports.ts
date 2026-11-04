@@ -21,16 +21,20 @@ interface queryDataType {
     referenced?: string,
     otherConsignee?: string,
     otherConsigneeType?: string,
-    fsFilter?: 'nonreciept' | 'reciept' | 'all'
+    fsFilter?: 'nonreciept' | 'reciept' | 'all',
+    gslType?: string | number,
+    store?: string
 }
 async function getDocumentReports(queryData: queryDataType) {
     const {
         voucherDefinition, path, startDateTime,
         endDateTime, user, item, consignee, voidState,
         category, itemState, sourceStore, destinationStore, priceType, branch, lastState, paymentMethod, parentCategory, referenced,
-        otherConsignee, otherConsigneeType, fsFilter
+        otherConsignee, otherConsigneeType, fsFilter, gslType, store
     } = queryData
-    let url = `${BASE_URL}voucher/report/${path}/?voucherDefinition=${voucherDefinition}`
+    const cleanPath = path ? path.replace(/\/+$/, '') : ''
+    const endpointPath = cleanPath === 'getDocumentReport' ? 'getDocumentReport' : `${cleanPath}/`
+    let url = `${BASE_URL}voucher/report/${endpointPath}?voucherDefinition=${voucherDefinition}`
     if (startDateTime && endDateTime) url = `${url}&startDateTime=${startDateTime}&endDateTime=${endDateTime}`
     if (startDateTime && !endDateTime) url = `${url}&startDateTime=${startDateTime}&endDateTime=${startDateTime}`
     if (user) url = `${url}&userCode=${user}`
@@ -57,14 +61,18 @@ async function getDocumentReports(queryData: queryDataType) {
     }
     if (referenced) url = `${url}&referenced=${referenced}`
     if (fsFilter) url = `${url}&fsFilter=${fsFilter}`
+    if (gslType) url = `${url}&gslType=${gslType}`
+    if (store) url = `${url}&store=${store}`
+    console.log('[getDocumentReports] Request URL:', url);
     try {
         const { data } = await axios.get(
             url
         )
+        console.log('[getDocumentReports] Response data for:', path, data);
         return data
     } catch (error: any) {
-        console.log(error)
-        throw new Error(error?.response.data.message)
+        console.error('[getDocumentReports] Error fetching:', url, error);
+        throw new Error(error?.response?.data?.message || error?.message || 'Error fetching report')
     }
 }
 export default getDocumentReports
