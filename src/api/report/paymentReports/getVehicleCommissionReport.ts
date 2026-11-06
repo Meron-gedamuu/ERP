@@ -53,6 +53,7 @@ export interface VehicleCommissionMonthInfo {
     payment?: string;
     nameAm?: string;
     period?: string;
+    totalExpectedCommissionAmount?: number;
     totalAmountPaidForVehicle?: number;
     approvedAmountPaidForVehicle?: number;
     commissionAmount?: number;
@@ -60,6 +61,7 @@ export interface VehicleCommissionMonthInfo {
     totalAmount?: number;
     totalApprovedAmount?: number;
     studentCount?: number;
+    paidStudentCount?: number;
     transactions?: VehicleCommissionTransaction[];
 }
 
@@ -68,16 +70,19 @@ export interface VehicleCommissionRecord {
     vehicleName: string;
     vehicleTarga?: string | null;
     driverName?: string | null;
+    totalExpectedCommissionAmount?: number | null;
     schoolCommissionRate?: number | null;
     totalAmountPaidForVehicle?: number | null;
     approvedAmountPaidForVehicle?: number | null;
     commissionAmount?: number | null;
     totalCommissionAmount?: number | null;
+    totalRemainingCommission?: number | null;
     approvedCommissionAmount?: number | null;
     totalApprovedCommissionAmount?: number | null;
     totalAmount?: number | null;
     totalApprovedAmount?: number | null;
     studentCount?: number | null;
+    paidStudentCount?: number | null;
     paymentInfo?: VehicleCommissionMonthInfo[];
     transactions?: VehicleCommissionTransaction[];
     [key: string]: unknown;
@@ -86,6 +91,8 @@ export interface VehicleCommissionRecord {
 export interface VehicleCommissionSummary {
     totalVehicles?: number;
     activeVehiclesWithTransactions?: number;
+    totalStudents?: number;
+    totalExpectedCommissionAmount?: number;
     totalVehicleAmount?: number;
     totalApprovedVehicleAmount?: number;
     totalCommissionAmount?: number;
