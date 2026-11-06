@@ -13,7 +13,7 @@ import { createEventsServicePlugin } from '@schedule-x/events-service'
 import '@schedule-x/theme-default/dist/index.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarMonthOutlined, Check, Close, ContentCut, Delete, Edit, EventAvailable, List, NoteAdd, SwapVert, Visibility } from "@mui/icons-material";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FadingBalls } from "react-cssfx-loading";
 import dayjs, { Dayjs } from "dayjs";
 import { createCurrentTimePlugin } from '@schedule-x/current-time'
@@ -29,6 +29,7 @@ import updateSchedule from "../../api/schedule/updateSchedule";
 import React from "react";
 import { DrawerHeader } from "../root";
 import DocumentPreview3 from "../../components/V/preview/documentPreview3";
+import getFieldFormat from "../../api/consignees/getFieldFormat";
 const productionDocumentCode = '147'
 const sample = sampleDocuments?.find((sample: any) => sample?.voucherDef === productionDocumentCode)
 export interface IScheduleToEdit {
@@ -122,19 +123,10 @@ export default function ScheduleList(props: IScheduleListProps) {
     }
     updateScheduleMutation.mutate(payload)
   }
-
-  const handleContextMenu = (event: React.MouseEvent) => {
-    // if(selectedDocument?.LastObjectState === 'OSD000000044'){
-    //   return 
-    // }
-    event.preventDefault();
-    setSelectedRow(String(event.currentTarget.getAttribute('data-id')));
-    setContextMenu(
-      contextMenu === null
-        ? { mouseX: event.clientX - 2, mouseY: event.clientY - 4 }
-        : null,
-    );
-  };
+  const { data: fieldFormat, isLoading: fieldFormatLoading } = useQuery({
+    queryKey: ['get_fieldFormat'],
+    queryFn: () => getFieldFormat('schedule'),
+  })
 
   const handleContextMenuClose = () => {
     setContextMenu(null);
@@ -575,7 +567,7 @@ export default function ScheduleList(props: IScheduleListProps) {
         }}
       >
         {
-          schedulesLoading ? (
+          (schedulesLoading || fieldFormatLoading) ? (
             <Box
               sx={{
                 alignSelf: 'center'
@@ -591,9 +583,10 @@ export default function ScheduleList(props: IScheduleListProps) {
                   alignItems={'center'}
                   justifyContent={'space-between'}
                 >
-                  <Button size="small" variant="contained" disabled={rowSelectionModel.length <= 1}>
+                  {/* <Button size="small" variant="contained" disabled={rowSelectionModel.length <= 1}>
                     Merge Schedules
-                  </Button>
+                  </Button> */}
+                  <div></div>
                   <Stack
                     direction={'row'}
                     alignItems={'center'}

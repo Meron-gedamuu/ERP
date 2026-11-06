@@ -72,7 +72,7 @@ import AttachFileIcon from '@mui/icons-material/AttachFile';
 import DeleteIcon from '@mui/icons-material/Delete'
 import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
-import { Add, ArrowBack, CalendarMonth, AccessTime, CameraAlt, Close, GroupWork, KeyboardArrowDown, LocalShipping, PriceCheckOutlined, Remove, SwapVerticalCircle, Mode } from '@mui/icons-material';
+import { Add, ArrowBack, CalendarMonth, AccessTime, CameraAlt, Close, GroupWork, KeyboardArrowDown, LocalShipping, PriceCheckOutlined, Remove, SwapVerticalCircle, Mode, FormatLineSpacingOutlined, FormatListBulletedSharp } from '@mui/icons-material';
 import processReceipt from '../../api/document/processReceipt';
 import verifyPaymentAmount from '../../api/document/verifyPaymentAmount';
 import toast, { Toaster } from 'react-hot-toast';
@@ -90,6 +90,7 @@ import { formatNumber } from '../../Utils/formatNumber';
 import getQtySumByUom from '../../Utils/getQtySumByUom';
 import DateExtn, { createDateExtnValue, createEmptyDateExtnValue, DateExtnValue, findExistingDateExtension, getEmptyDateExtnValues } from './DateExtn';
 import getConsigneeInfo from '../../api/consignees/getConsigneeInfo';
+import LineitemFormulationForm from './LineitemFormulationForm';
 dayjs.extend(utc)
 export interface SerialData {
   id: string,
@@ -141,6 +142,25 @@ export interface IUomQty {
   uomDesc: string,
   quantity: number
 }
+export interface IFormulationItems {
+  code: string,
+  article: string,
+  articleName: string,
+  quantity: number
+  unitCost?: number
+  totalCost?: number
+  uom: string,
+  uomDescription: string
+}
+export interface IProductFormulation {
+  code: string,
+  description: string,
+  portion?: number,
+  plant?: number,
+  mixTime?: number
+  totalCost?: number,
+  consumptions: IFormulationItems[]
+}
 export interface ROW {
   id: string
   description: string,
@@ -173,7 +193,6 @@ export interface ROW {
   taxDescription?: string
   source?: 'reference' | 'bulk' | 'fromItems' | 'newRow',
   lineitemCodeToEdit?: string,
-  // defaultValue?: number
   articleType?: number
   setInfo?: LineitemSet
   itemSubs?: Substitutes[]
@@ -186,7 +205,9 @@ export interface ROW {
   previousReading?: number | string,
   previousReadingDate?: string,
   currentReading?: number | string,
-  serialDefs?: any[]
+  serialDefs?: any[],
+  productBaseFormulation?: IProductFormulation,
+  adjustedFormulationItems?: IFormulationItems,
 }
 export interface BatchRow {
   id: string;
@@ -197,7 +218,6 @@ export interface BatchRow {
   remark?: string;
   productionDate?: string;
   expairyDate?: string;
-  // lineItemRowId:string;
 }
 export interface ItemStockBalanceDetail {
   article: string
@@ -557,6 +577,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const disableQtyReductionOnReference = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Print Barcode on Document')?.currentValue === 'True'
   const useSourceDocumentDateOnReference = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Enable Mobile Transaction')?.currentValue === 'True'
   const userHasNotConsigneeSlectionPermission = documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'YOURS ONLY')
+  const maxNoOfLineitem = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Max Line Item')
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     '72.62.21.78', '153.92.209.128', 'app.endurancealuminum.cloud',
     'test.4loopes.com',
@@ -864,6 +885,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       [value.extnCode]: value,
     }))
   }
+  console.log('dateExtnValues', dateExtnValues)
   const [internalReferenceDoc, setInternalReferenceDoc] = React.useState(internalRefDocument || '');
   const [dueDate, setDueDate] = React.useState<Dayjs | null>(date.add(30, 'day'))
   const [requriedCompletionDate, setRequiredCompletionDate] = React.useState<Dayjs | null>(null);
@@ -872,6 +894,11 @@ export default function MainDocumentForm(props: DocumentProps) {
   const [reserveItemsInStore, setReserveItemsInstore] = React.useState(false)
   const [openBatchControl, setOpenBatchControl] = React.useState(false)
   const [lineItemRowId, setLineItemRowId] = React.useState('')
+  const [lineitemRowFormulationDetail, setLineitemRowForFormulationDetail] = React.useState<{
+    id: string;
+    formulationItems: IFormulationItems[]
+  } | null>(null)
+  const [openFormulatonConfig, setOpenFormulationConfig] = React.useState(false);
   const [itemCodeForBatch, setItemCodeForBatch] = React.useState('')
   const [itemNameForBatch, setItemNameForBatch] = React.useState('')
   const [itemLifeSpanForBatch, setItemLifeSpanForBatch] = React.useState<any>()
@@ -907,7 +934,6 @@ export default function MainDocumentForm(props: DocumentProps) {
   const [batchRows, setBatchRows] = React.useState<{ lineItemRowId: string, serialDefData: BatchRow[] }[]>([])
   console.log('batch rows', batchRows)
   const handleOpenBatchControl = (rowId: string, itemCode: string, itemName: string, sDefData?: any, lifeSpanData?: any) => {
-    console.log('serial data', sDefData)
     setLineItemRowId(rowId)
     setItemCodeForBatch(itemCode)
     setItemNameForBatch(itemName)
@@ -1863,6 +1889,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         const isMeterReading = multipleItemDetails?.at(0)?.article_info?.isMeterReading
         const previousReading = multipleItemDetails?.at(0)?.article_info?.previousReading
         const previousReadingDate = multipleItemDetails?.at(0)?.article_info?.previousReadingDate
+        const formulation = multipleItemDetails?.at(0)?.mixDesign
         let setBaseItems: SetBaseItem[] = [];
         let setVariantItems: SetVariant[] = []
         if (Array.isArray(set?.package_item) && set?.package_item?.length > 0) {
@@ -1963,6 +1990,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           { name: 'isMeterReading', value: isMeterReading },
           { name: 'previousReading', value: previousReading },
           { name: 'previousReadingDate', value: previousReadingDate },
+          { name: 'productBaseFormulation', value: formulation }
         )
         return;
       }
@@ -1985,6 +2013,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         const set = itemDetail?.article_info?.package
         let setBaseItems: SetBaseItem[] = [];
         let setVariantItems: SetVariant[] = []
+        const formulation = itemDetail?.mixDesign
         if (Array.isArray(set?.package_item) && set?.package_item?.length > 0) {
           setBaseItems = set?.package_item?.map((pItem: any) => ({
             code: pItem?.code,
@@ -2098,6 +2127,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           previousReading: existingLineItemDetail?.previousReading !== undefined ? existingLineItemDetail.previousReading : previousReading,
           previousReadingDate: existingLineItemDetail?.previousReadingDate !== undefined ? existingLineItemDetail.previousReadingDate : previousReadingDate,
           currentReading: existingLineItemDetail?.currentReading,
+          productBaseFormulation: formulation,
         })
       })
       const lineItemDetailIds = lineItemDetail?.map((detail: any) => detail?.id)
@@ -2769,6 +2799,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     if (mode === 'EDIT') {
       setChangesWereMade(false)
     }
+    console.log('vData', vData)
     addDocumentMutation.mutate(vData)
   }
   React.useEffect(() => {
@@ -4870,6 +4901,24 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                 </Stack>
                                                               )
                                                             }
+                                                            {
+                                                              row.productBaseFormulation && (
+                                                                <Tooltip title="Configure Formulation">
+                                                                  <IconButton
+                                                                    onClick={() => {
+                                                                      setLineitemRowForFormulationDetail({
+                                                                        id: row?.id,
+                                                                        formulationItems: row?.productBaseFormulation?.consumptions as IFormulationItems[]
+                                                                      })
+                                                                      setOpenFormulationConfig(true)
+                                                                    }}
+                                                                  >
+                                                                    <FormatListBulletedSharp />
+                                                                  </IconButton>
+                                                                </Tooltip>
+                                                              )
+                                                            }
+
                                                             {Array.isArray(row?.serialData) && row?.serialData?.length > 0 && (
                                                               <Stack direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
                                                                 <Typography sx={{ mt: 1, color: '#0D94CF' }} variant='body2'>
@@ -5587,7 +5636,24 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                             </Stack>
                                                                           )
                                                                         }
-
+                                                                        {
+                                                                          row.productBaseFormulation && (
+                                                                            <Tooltip title="Configure Formulation" sx={{ alignSelf: 'flex-end', mt: .5 }}>
+                                                                              <IconButton
+                                                                                size='small'
+                                                                                onClick={() => {
+                                                                                  setLineitemRowForFormulationDetail({
+                                                                                    id: row?.id,
+                                                                                    formulationItems: row?.productBaseFormulation?.consumptions as IFormulationItems[]
+                                                                                  })
+                                                                                  setOpenFormulationConfig(true)
+                                                                                }}
+                                                                              >
+                                                                                <FormatListBulletedSharp />
+                                                                              </IconButton>
+                                                                            </Tooltip>
+                                                                          )
+                                                                        }
                                                                         {
                                                                           Array.isArray(row?.serialData) && row?.serialData?.length > 0 && (
                                                                             <Stack direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
@@ -6460,7 +6526,9 @@ export default function MainDocumentForm(props: DocumentProps) {
                                       <Button
                                         onClick={handleLineItemAdd}
                                         // disable button when items are being selected from reference , when setting is enforced to be reference only or if line item table has empty (not filled) rows
-                                        disabled={referredQtyRule === 'Exceed' ? false : onReference || fixedDirectItemSelection || emptyRowsExist || (defaultBulkView && mode !== 'EDIT')}
+                                        disabled={
+                                          (maxNoOfLineitem && Number(maxNoOfLineitem?.currentValue) === lineItemRows.length) ? true : referredQtyRule === 'Exceed' ? false : onReference || fixedDirectItemSelection || emptyRowsExist || (defaultBulkView && mode !== 'EDIT')
+                                        }
                                         disableRipple
                                         sx={{
                                           backgroundColor: '#f9f9fb',
@@ -7841,11 +7909,35 @@ export default function MainDocumentForm(props: DocumentProps) {
           </Box>
         </Modal>
       }
+      {
+        lineitemRowFormulationDetail && (
+          <Dialog
+            open={openFormulatonConfig}
+            onClose={() => {
+              setOpenFormulationConfig(false);
+              setLineitemRowForFormulationDetail(null)
+            }}
+            PaperProps={{ sx: { maxWidth: { sm: 600, md: 840 } } }}
+          >
+
+            <DialogContent>
+              <LineitemFormulationForm
+                lineitemRowId={lineitemRowFormulationDetail?.id}
+                setRowItemDetail={setRowItemDetail}
+                formulationItems={lineitemRowFormulationDetail?.formulationItems}
+                onClose={() => {
+                  setOpenFormulationConfig(false);
+                  setLineitemRowForFormulationDetail(null)
+                }}
+              />
+            </DialogContent>
+          </Dialog>
+        )
+      }
 
       <Modal
         open={openReference}
         onClose={() => setOpenReference(false)}
-      // anchor='top'
       >
         {/* <DrawerHeader /> */}
         <Box
@@ -8084,7 +8176,6 @@ export default function MainDocumentForm(props: DocumentProps) {
                 subTotal: subTotal ?? 0,
                 additionalCharge: 0
               },
-              // voucher_extension_transaction_data: extenssionDescription? createExtenssionObject(extenssionDescription):null
               voucher_note_data: {
                 note: documentNote
               }
@@ -8123,21 +8214,6 @@ export default function MainDocumentForm(props: DocumentProps) {
             />
           )
         }
-        {/* {
-        openNewConsigneeModal?.consigneeType === 14 && (
-          <EmployeeForm 
-          closeForm={()=>{
-          setOPenNewConsigneeModal({
-            status:false,
-            consigneeType:null
-          })
-        }} 
-        documentId={dId}
-        doucumentSourceBranch = {activeBranch}
-        makeUser={false}
-        />
-        )
-      } */}
       </Drawer>
       {
         openImagePreview && (
@@ -8196,7 +8272,6 @@ export default function MainDocumentForm(props: DocumentProps) {
         )
       }
 
-      {/* Image Modal for Payment Verification */}
       <Modal
         open={imageModalOpen}
         onClose={() => {
@@ -8252,68 +8327,6 @@ export default function MainDocumentForm(props: DocumentProps) {
           )}
         </Box>
       </Modal>
-
-      {/* Receipt Modal for CBE/Tele Birr */}
-      {/* <Modal
-        open={receiptModalOpen}
-        onClose={() => {
-          setReceiptModalOpen(false);
-          if (receiptUrl && receiptUrl.startsWith('blob:')) {
-            URL.revokeObjectURL(receiptUrl);
-          }
-          setReceiptUrl('');
-          setIframeError(false);
-        }}
-      >
-        <Box
-          sx={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            width: 'auto',
-            maxWidth: '90vw',
-            maxHeight: '90vh',
-            bgcolor: 'background.paper',
-            border: '2px solid #000',
-            boxShadow: 24,
-            p: 2,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-          }}
-        >
-          <Stack direction="row" justifyContent="space-between" alignItems="center" width="100%" mb={2}>
-            <Typography variant="h6">Receipt</Typography>
-            <IconButton onClick={() => setReceiptModalOpen(false)}>
-              <CloseIcon />
-            </IconButton>
-          </Stack>
-          <Box sx={{ width: '100%', height: '70vh', overflow: 'auto' }}>
-            {receiptUrl && (
-              receiptUrl.endsWith('.pdf') || receiptUrl.startsWith('blob:') ? (
-                <iframe
-                  src={receiptUrl}
-                  title="Receipt PDF"
-                  width="100%"
-                  height="100%"
-                  style={{ border: 'none' }}
-                  onError={() => setIframeError(true)}
-                />
-              ) : (
-                <img
-                  src={receiptUrl}
-                  alt="Receipt"
-                  style={{ maxWidth: '100%', height: 'auto' }}
-                />
-              )
-            )}
-            {iframeError && (
-              <Typography color="error">Failed to load PDF. Please try again later.</Typography>
-            )}
-          </Box>
-        </Box>
-      </Modal> */}
       <Modal
         open={receiptModalOpen}
         onClose={() => {

@@ -178,7 +178,6 @@ export default function InventoryCount() {
   const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
   const navigate = useNavigate();
   const [enableSalesCreationWithoutExtns, setEnableSalesCreationWithoutExtns] = useState(false)
-  console.log('enablfdfd', enableSalesCreationWithoutExtns)
   const userAllowedCountActivites = userDocuments?.find((ud: any) => ud?.voucherDefinition === '109')?.ActivityDefn?.map((ad: any) => ad?.objectstateCode)
   const userHasCountPreparePrevilage = userAllowedCountActivites?.includes("OSD000000043")
   const userHasCommitPrevilage = userAllowedCountActivites?.includes("OSD000000101")
@@ -201,6 +200,7 @@ export default function InventoryCount() {
   const [excelFile, setExcelFile] = useState<File | null>(null)
   const handleCloseSalesExt = () => setOpenSalesExt(false)
   const [priceType, setPriceType] = useState<any>(null)
+  // console.log('pricetype', priceType)
   const [priceTypeInputValue, setPriceTypeInputValue] = useState('')
   const defaultDate = dayjs()
   const [date, setDate] = useState<Dayjs | null>(defaultDate)
@@ -210,7 +210,6 @@ export default function InventoryCount() {
   };
   const [showUnresolvedError, setShowUnresolvedError] = useState(false)
   const [unresolvedError, setUnresolvedError] = useState<{ code: string; voucherDefinition: string | number; }[]>([]);
-  console.log('erroes', showUnresolvedError, unresolvedError)
   const [category, setcategory] = useState<any>(null)
   const [categoryInputValue, setcategoryInputValue] = useState('')
   const handlecategoryChange = (event: any, newValue: any) => {
@@ -298,7 +297,7 @@ export default function InventoryCount() {
       const data: any = {
         ...newRow,
         store: store?.code,
-        type: countType?.code,
+        type: salesMode ? priceType?.specialization : countType?.code,
         period: dayjs.utc(date).format('YYYY-MM-DD'),
         // count: [{ quantity: Array.isArray(newRow?.count) ? newRow?.count?.at(0)?.quantity : newRow?.count, uom: newRow?.uom }],
         count: [{ quantity: newRow?.totalCount, uom: newRow?.uom }],
@@ -308,12 +307,13 @@ export default function InventoryCount() {
       if (priceType) {
         data.type = priceType.specialization
       }
+      console.log('price type', priceType)
       await axios.put(`${BASE_URL}article/inventorycount`, data);
       setSnackbar({ children: 'successfully saved', severity: 'success' });
       queryClient.invalidateQueries({ queryKey: ['balanceInfo'] })
       return data;
     },
-    [date, store, salesMode],
+    [date, store, salesMode, priceType],
   );
   const handleProcessRowUpdateError = useCallback((error: any) => {
     setSnackbar({ children: error.response.data.message, severity: 'error' });

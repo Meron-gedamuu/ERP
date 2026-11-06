@@ -1,4 +1,5 @@
 import { FormControl, Grid, MenuItem, Select, SelectChangeEvent, Stack, TextField, Typography } from '@mui/material';
+import { DateTimePicker } from '@mui/x-date-pickers';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import dayjs, { Dayjs, ManipulateType } from 'dayjs';
 
@@ -295,7 +296,7 @@ export default function DateExtn(props: DateExtnProps) {
           </Grid>
         </Grid>
       ) : (
-        <DatePicker
+        <DateTimePicker
           sx={{ width: '100%' }}
           value={dateValue}
           onChange={handleDateChange}

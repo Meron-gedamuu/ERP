@@ -54,7 +54,6 @@ const hasPropertyAccess = access?.find((acc: any) => acc.description === 'Proper
 const canMantainPropertyCategory = access?.find((acc: any) => acc.description === 'Property Category')
 const canMantainTenant = access?.find((acc: any) => acc.description === 'New Tenant')
 const hasScheduleAccess = access?.find((acc: any) => acc.description === 'Service General Tab')
-
 const sideNavs = [
     {
         description: "Dashboard",

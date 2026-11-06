@@ -2276,7 +2276,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                       {
                         dateExtension?.selection_value
                           ? `${dateExtension?.selection_value} ${dateExtension?.selection_value_type}`
-                          : dayjs(dateExtension?.date).format('YYYY-MM-DD')
+                          : dayjs(dateExtension?.date).format('YYYY-MM-DD HH:mm:ss.SSS')
                       }
                     </DocumentMetaRow>
                   ))

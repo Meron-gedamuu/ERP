@@ -10,15 +10,15 @@ import { Box, Dialog, Divider, Modal, SelectChangeEvent } from "@mui/material";
 import ScheduleForm from "./scheduleForm";
 import ScheduleList from "./scheduleList";
 import { FilterList, LocalShippingOutlined } from "@mui/icons-material";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import getSchedules from "../../api/schedule/getSchedules";
 import dayjs, { Dayjs } from "dayjs";
 import ScheduleFilters from "./filterSchedule";
-import OrderMgmt from "./orderMgmt";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 import { useNavigate } from "react-router-dom";
 import getConfiguration from "../../api/common/getConfigurationSetting";
 import MainDocumentForm from "../v/documentPrepareForm";
+import { sampleDocuments } from "../../Utils/sampleDocuments";
 export const Transition = React.forwardRef(function Transition(
   props: TransitionProps & {
     children: React.ReactElement<unknown>;
@@ -36,6 +36,7 @@ export default function Schedule(props: IScheduleProps) {
   const [createScheduleFromDocumentForm, setCreateScheduleFromDocumentForm] = React.useState(false);
   const [openDocumentForm, setOpenDocumentForm] = React.useState(false)
   const [openScheduleForm, setOpenScheduleForm] = React.useState(false)
+  const queryClient = useQueryClient();
   const handleClickOpen = () => {
     if (createScheduleFromDocumentForm) {
       setOpenDocumentForm(true);
@@ -63,6 +64,7 @@ export default function Schedule(props: IScheduleProps) {
   const [status, setStatus] = React.useState('')
   const [startTime, setStartTime] = React.useState<Dayjs | null>(null)
   const [endTime, setEndTime] = React.useState<Dayjs | null>(null)
+  const productionPlanDocumentDetail = sampleDocuments.find((sample: any) => String(sample?.voucherDef) === '341')
   const handleProductChagne = (newValue: any) => {
     setProduct(newValue)
   }
@@ -128,6 +130,7 @@ export default function Schedule(props: IScheduleProps) {
       }
     }
   }, [scheduleSetting])
+
   return (
     <>
       <Stack spacing={1} sx={{ padding: 1 }}>
@@ -170,22 +173,25 @@ export default function Schedule(props: IScheduleProps) {
                   </Typography>
                 </Button>
                 <Divider flexItem orientation='vertical' />
-
-                <Button
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: .5
-                  }}
-                  size='small'
-                  onClick={handleClickOpen}
-                  disabled={settingFetching}
-                >
-                  <Add fontSize='small' />
-                  <Typography variant='body2'>
-                    New Schedule
-                  </Typography>
-                </Button>
+                {
+                  (!createScheduleFromDocumentForm ? true : Boolean(productionPlanDocumentDetail)) && (
+                    <Button
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: .5
+                      }}
+                      size='small'
+                      onClick={handleClickOpen}
+                      disabled={settingFetching}
+                    >
+                      <Add fontSize='small' />
+                      <Typography variant='body2'>
+                        New Schedule
+                      </Typography>
+                    </Button>
+                  )
+                }
                 {
                   !smallScreen && (
                     <Divider flexItem orientation='vertical' />
@@ -211,7 +217,7 @@ export default function Schedule(props: IScheduleProps) {
           )
         }
         <ScheduleList
-          schedules={schedules}
+          schedules={schedules?.data || []}
           schedulesLoading={schedulesLoading}
         />
       </Stack>
@@ -235,6 +241,11 @@ export default function Schedule(props: IScheduleProps) {
           providedDocumentId={'341'}
           mode='CREATE'
           onClose={() => setOpenDocumentForm(false)}
+          customSuccessCallback={() => {
+            queryClient.invalidateQueries({ queryKey: ['get_schedules'] })
+          }}
+          providedDocumentTitle={productionPlanDocumentDetail?.name}
+
         />
       </Dialog>
       <Modal

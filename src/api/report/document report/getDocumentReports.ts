@@ -60,10 +60,10 @@ async function getDocumentReports(queryData: queryDataType) {
         }
     }
     if (referenced) url = `${url}&referenced=${referenced}`
-    if (fsFilter) url = `${url}&fsFilter=${fsFilter}`
+    // if (fsFilter) url = `${url}&fsFilter=${fsFilter}`
     if (gslType) url = `${url}&gslType=${gslType}`
     if (store) url = `${url}&store=${store}`
-    console.log('[getDocumentReports] Request URL:', url);
+    // console.log('[getDocumentReports] Request URL:', url);
     try {
         const { data } = await axios.get(
             url
