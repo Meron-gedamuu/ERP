@@ -1,12 +1,9 @@
-import React, { useContext, useMemo, useRef, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
-    Autocomplete,
     Box,
     Button,
     Chip,
-    CircularProgress,
     Collapse,
-    createFilterOptions,
     Divider,
     FormControl,
     Grid,
@@ -29,27 +26,28 @@ import {
     TextField,
     Typography,
     useTheme,
+    useMediaQuery,
     Alert,
     FormControlLabel,
     Switch,
     Drawer,
+    Tooltip,
 } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers";
 import { useQuery } from "@tanstack/react-query";
 import dayjs, { Dayjs } from "dayjs";
-import match from "autosuggest-highlight/match";
-import parse from "autosuggest-highlight/parse";
 import { useReactToPrint } from "react-to-print";
 import * as XLSX from "xlsx";
 import { FadingBalls } from "react-cssfx-loading";
 
 // Icons
 import Print from "@mui/icons-material/Print";
-import Refresh from "@mui/icons-material/Refresh";
 import FileDownloadOutlined from "@mui/icons-material/FileDownloadOutlined";
 import Search from "@mui/icons-material/Search";
 import FilterAlt from "@mui/icons-material/FilterAlt";
 import FilterAltOff from "@mui/icons-material/FilterAltOff";
+import OpenInFull from "@mui/icons-material/OpenInFull";
+import CloseFullscreen from "@mui/icons-material/CloseFullscreen";
 import KeyboardArrowDown from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowUp from "@mui/icons-material/KeyboardArrowUp";
 import PeopleAltOutlined from "@mui/icons-material/PeopleAltOutlined";
@@ -65,11 +63,9 @@ import getStudentPaymentReport, {
     StudentPaymentRecord,
     StudentPaymentDetailItem,
 } from "../../../api/report/paymentReports/getStudentPaymentReport";
-import getConsigneeOfDocumentDef from "../../../api/document/getConsigneeOfADocumentDef";
-import { BranchContext } from "../../../components/context/branchContext";
 import NoReportDataFound from "../documentReport/noReportData";
 import DocumentPreview3 from "../../../components/V/preview/documentPreview3";
-import { DrawerHeader } from "../../root";
+import { DrawerHeader, drawerStateContext, drawerWidth } from "../../root";
 
 // Format helper functions
 function formatCurrency(amount?: number | null): string {
@@ -242,108 +238,24 @@ function getStudentRecordRowData(record: StudentPaymentRecord, selectedMonth: st
     };
 }
 
-interface StudentOption {
-    code: string;
-    name: string;
-    [key: string]: unknown;
-}
 
-function parseStudentConsignees(data: unknown): StudentOption[] {
-    if (!data) return [];
-
-    let rawList: unknown[] = [];
-
-    if (Array.isArray(data)) {
-        const hasNestedConsignee = data.some(
-            (item) => typeof item === "object" && item !== null && Array.isArray((item as Record<string, unknown>).consignee)
-        );
-
-        if (hasNestedConsignee) {
-            rawList = data.flatMap((group) => {
-                if (typeof group === "object" && group !== null && Array.isArray((group as Record<string, unknown>).consignee)) {
-                    return (group as Record<string, unknown>).consignee as unknown[];
-                }
-                return [];
-            });
-        } else {
-            rawList = data;
-        }
-    } else if (typeof data === "object" && data !== null) {
-        const dataObj = data as Record<string, unknown>;
-        if (Array.isArray(dataObj.consignee)) {
-            rawList = dataObj.consignee;
-        } else if (Array.isArray(dataObj.data)) {
-            rawList = dataObj.data;
-        }
-    }
-
-    const map = new Map<string, StudentOption>();
-    for (const item of rawList) {
-        if (!item || typeof item !== "object") continue;
-        const itemObj = item as Record<string, unknown>;
-
-        const code = String(
-            itemObj.code ?? itemObj.consigneeCode ?? itemObj.studentCode ?? itemObj.id ?? itemObj.consignee ?? ""
-        ).trim();
-
-        const name = String(
-            itemObj.name ?? itemObj.consigneeName ?? itemObj.studentName ?? itemObj.description ?? itemObj.label ?? code
-        ).trim();
-
-        if (!code && !name) continue;
-
-        const key = code || name;
-        if (!map.has(key)) {
-            map.set(key, {
-                ...itemObj,
-                code: code || name,
-                name: name || code,
-            });
-        }
-    }
-
-    return Array.from(map.values());
-}
-
-const studentFilterOptions = createFilterOptions<StudentOption>({
-    stringify: (option) => `${option.name} ${option.code}`,
-});
 
 export default function StudentPaymentReport() {
     const theme = useTheme();
     const componentRef = useRef<HTMLDivElement | null>(null);
-    const { activeBranch } = useContext(BranchContext);
-
-    // Fetch student consignees using existing getConsigneeOfDocumentDef(136, branch)
-    const { data: consigneesData, isLoading: consigneesLoading } = useQuery({
-        queryKey: ["header_reference_consignee", 136],
-        queryFn: () => getConsigneeOfDocumentDef(136),
-        staleTime: 1000 * 60 * 10, // Cache for 10 minutes to avoid refetching on every keystroke
-    });
-
-    const studentList = useMemo(() => {
-        return parseStudentConsignees(consigneesData);
-    }, [consigneesData]);
+    const { open: navDrawerOpened } = useContext(drawerStateContext);
+    const isSmallScreen = useMediaQuery(theme.breakpoints.down("md"));
 
     // Filter states
     const [month, setMonth] = useState<string>("ALL");
     const [startDate, setStartDate] = useState<Dayjs | null>(null);
     const [endDate, setEndDate] = useState<Dayjs | null>(null);
-    const [selectedStudent, setSelectedStudent] = useState<StudentOption | null>(null);
-    const [studentInputValue, setStudentInputValue] = useState<string>("");
+    const [studentSearch, setStudentSearch] = useState<string>("");
     const [grade, setGrade] = useState<string>("");
     const [section, setSection] = useState<string>("");
     const [vehicleCode, setVehicleCode] = useState<string>("");
     const [paymentStatus, setPaymentStatus] = useState<PaymentStatusFilter>("ALL");
     const [detail, setDetail] = useState<boolean>(true);
-
-    // Resolve effective student code for API query
-    const effectiveStudentCode = useMemo(() => {
-        if (selectedStudent && selectedStudent.code) {
-            return String(selectedStudent.code).trim();
-        }
-        return undefined;
-    }, [selectedStudent]);
 
     // Pagination state
     const [page, setPage] = useState<number>(0);
@@ -355,25 +267,43 @@ export default function StudentPaymentReport() {
     // Voucher preview state
     const [previewCode, setPreviewCode] = useState<string | null>(null);
 
+    // Filter visibility state
+    const [showFilters, setShowFilters] = useState<boolean>(true);
+
+    // Fullscreen state
+    const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+
+    // Allow Escape key to minimize/exit fullscreen mode
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape" && isFullscreen) {
+                setIsFullscreen(false);
+            }
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [isFullscreen]);
+
     // Build query params
     const queryParams: StudentPaymentQueryParams = useMemo(() => {
+        const trimmed = studentSearch.trim();
         return {
             month: month !== "ALL" ? month : undefined,
             period: month !== "ALL" ? month : undefined,
             startDate: startDate && startDate.isValid() ? startDate.format("YYYY-MM-DD") : undefined,
             endDate: endDate && endDate.isValid() ? endDate.format("YYYY-MM-DD") : undefined,
-            student: effectiveStudentCode,
-            searchText: effectiveStudentCode,
-            studentCode: effectiveStudentCode,
+            student: trimmed || undefined,
+            searchText: trimmed || undefined,
+            studentCode: trimmed || undefined,
             grade: grade.trim() || undefined,
             section: section.trim() || undefined,
             vehicleCode: vehicleCode.trim() || undefined,
             paymentStatus: paymentStatus !== "ALL" ? paymentStatus : undefined,
             detail,
         };
-    }, [month, startDate, endDate, effectiveStudentCode, grade, section, vehicleCode, paymentStatus, detail]);
+    }, [month, startDate, endDate, studentSearch, grade, section, vehicleCode, paymentStatus, detail]);
 
-    // Query fetch
+    // Query report data
     const {
         data: rawData,
         isFetching,
@@ -397,15 +327,40 @@ export default function StudentPaymentReport() {
             else if (Array.isArray(cast.items)) items = cast.items;
             else if (Array.isArray(cast.students)) items = cast.students;
             else if (Array.isArray(cast.records)) items = cast.records;
+            else if (Array.isArray(cast.personPayment)) items = cast.personPayment;
             else if (Array.isArray(cast.result)) items = cast.result;
             else {
                 items = [cast];
             }
         }
 
-        // Include all records from backend response
-        return items.filter(Boolean);
-    }, [rawData]);
+        const validItems = items.filter((r) => {
+            if (!r || typeof r !== "object") return false;
+            const code = getRecordStudentCode(r);
+            if (!code || code === "-" || code === "0" || code.toLowerCase().startsWith("total")) {
+                return false;
+            }
+            return true;
+        });
+
+        const q = studentSearch.trim().toLowerCase();
+        if (!q) return validItems;
+
+        return validItems.filter((record) => {
+            const code = getRecordStudentCode(record).toLowerCase();
+            const name = getRecordStudentName(record).toLowerCase();
+            const fName = String(record.fullName || "").toLowerCase();
+            const sName = String(record.studentName || "").toLowerCase();
+            const rName = String(record.name || "").toLowerCase();
+            return (
+                code.includes(q) ||
+                name.includes(q) ||
+                fName.includes(q) ||
+                sName.includes(q) ||
+                rName.includes(q)
+            );
+        });
+    }, [rawData, studentSearch]);
 
     // Calculate aggregated metrics (utilizing backend summary if present)
     const summary = useMemo(() => {
@@ -461,29 +416,23 @@ export default function StudentPaymentReport() {
         }));
     };
 
-    // Expand / collapse all rows on current page
-    const toggleAllCurrentPageRows = () => {
-        const allExpanded = paginatedRecords.every((_, idx) => expandedRows[String(page * rowsPerPage + idx)]);
-        const next = { ...expandedRows };
-        paginatedRecords.forEach((_, idx) => {
-            next[String(page * rowsPerPage + idx)] = !allExpanded;
-        });
-        setExpandedRows(next);
-    };
-
     // Reset filters
     const handleResetFilters = () => {
         setMonth("ALL");
         setStartDate(null);
         setEndDate(null);
-        setSelectedStudent(null);
-        setStudentInputValue("");
+        setStudentSearch("");
         setGrade("");
         setSection("");
         setVehicleCode("");
         setPaymentStatus("ALL");
         setDetail(true);
         setPage(0);
+        setExpandedRows({});
+        setPreviewCode(null);
+        setTimeout(() => {
+            refetch();
+        }, 0);
     };
 
     // Print handler
@@ -526,10 +475,11 @@ export default function StudentPaymentReport() {
     };
 
     return (
-        <Stack spacing={2} sx={{ p: { xs: 1, sm: 2 } }}>
-            {/* Filter Section Header (Matching paymentReport.tsx layout) */}
-            <Paper elevation={0} variant="outlined" sx={{ p: 2, background: "white", borderRadius: 2 }}>
-                <Grid container spacing={1.5} alignItems="center">
+        <Stack spacing={1} sx={{ px: 1, pb: 1, pt: 0, mt: { xs: 0, sm: "-8px" } }}>
+            {/* 1. Filter Section (Placed above Summary/KPI cards with slightly increased size) */}
+            <Paper elevation={0} variant="outlined" sx={{ p: 1.5, background: "white", borderRadius: 1.5 }}>
+                <Collapse in={showFilters}>
+                    <Grid container spacing={1.25} alignItems="center">
                     {/* Ethiopian Month / Period */}
                     <Grid item xs={12} sm={6} md={3}>
                         <FormControl fullWidth size="small">
@@ -611,135 +561,38 @@ export default function StudentPaymentReport() {
                         </FormControl>
                     </Grid>
 
-                    {/* Student Search Autocomplete */}
+                    {/* Search Student (Searchable Text Field) */}
                     <Grid item xs={12} sm={6} md={3}>
-                        <Autocomplete
-                            id="student-select"
-                            size="small"
+                        <TextField
                             fullWidth
-                            openOnFocus
-                            options={studentList}
-                            value={selectedStudent}
-                            onChange={(_event, newValue: StudentOption | null) => {
-                                setSelectedStudent(newValue);
+                            size="small"
+                            label="Search Student"
+                            placeholder="Name or code..."
+                            value={studentSearch}
+                            onChange={(e) => {
+                                setStudentSearch(e.target.value);
                                 setPage(0);
                             }}
-                            inputValue={studentInputValue}
-                            onInputChange={(_event, newInputValue) => {
-                                setStudentInputValue(newInputValue);
-                                if (!newInputValue) {
-                                    setSelectedStudent(null);
-                                }
-                            }}
-                            getOptionLabel={(option) => {
-                                if (!option) return "";
-                                return option.name ? `${option.name} (${option.code})` : option.code || "";
-                            }}
-                            isOptionEqualToValue={(option, val) => option.code === val.code}
-                            filterOptions={studentFilterOptions}
-                            loading={consigneesLoading}
-                            loadingText="Loading students..."
-                            noOptionsText={consigneesLoading ? "Loading students..." : "No students found"}
-                            renderInput={(params) => (
-                                <TextField
-                                    {...params}
-                                    label="Search Student"
-                                    placeholder="Name or code..."
-                                    size="small"
-                                    InputProps={{
-                                        ...params.InputProps,
-                                        startAdornment: (
-                                            <>
-                                                <InputAdornment position="start">
-                                                    <Search fontSize="small" color="action" />
-                                                </InputAdornment>
-                                                {params.InputProps.startAdornment}
-                                            </>
-                                        ),
-                                        endAdornment: (
-                                            <>
-                                                {consigneesLoading ? (
-                                                    <CircularProgress size={16} color="inherit" />
-                                                ) : null}
-                                                {params.InputProps.endAdornment}
-                                            </>
-                                        ),
-                                    }}
-                                />
-                            )}
-                            renderOption={(props, option, { inputValue }) => {
-                                const { key, ...otherProps } = props;
-                                const nameMatches = match(option.name, inputValue, { insideWords: true });
-                                const nameParts = parse(option.name, nameMatches);
-                                const codeMatches = match(option.code, inputValue, { insideWords: true });
-                                const codeParts = parse(option.code, codeMatches);
-
-                                return (
-                                    <Box
-                                        component="li"
-                                        key={key || option.code}
-                                        sx={{
-                                            display: "flex",
-                                            justifyContent: "space-between",
-                                            alignItems: "center",
-                                            width: "100%",
-                                            gap: 1,
-                                            py: 0.5,
-                                        }}
-                                        {...otherProps}
-                                    >
-                                        <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                                            <Typography
-                                                variant="body2"
-                                                sx={{
-                                                    overflow: "hidden",
-                                                    textOverflow: "ellipsis",
-                                                    whiteSpace: "nowrap",
-                                                    fontWeight: 400,
-                                                }}
-                                            >
-                                                {nameParts.map((part, index) => (
-                                                    <span
-                                                        key={index}
-                                                        style={{
-                                                            fontWeight: part.highlight ? 600 : 400,
-                                                            color: part.highlight ? theme.palette.primary.main : "inherit",
-                                                        }}
-                                                    >
-                                                        {part.text}
-                                                    </span>
-                                                ))}
-                                            </Typography>
-                                        </Box>
-
-                                        {option.code && (
-                                            <Typography
-                                                variant="caption"
-                                                sx={{
-                                                    color: "text.secondary",
-                                                    flexShrink: 0,
-                                                    backgroundColor: "action.hover",
-                                                    px: 0.75,
-                                                    py: 0.25,
-                                                    borderRadius: 0.5,
-                                                    fontWeight: 400,
-                                                }}
-                                            >
-                                                {codeParts.map((part, index) => (
-                                                    <span
-                                                        key={index}
-                                                        style={{
-                                                            fontWeight: part.highlight ? 600 : 400,
-                                                            color: part.highlight ? theme.palette.primary.main : "inherit",
-                                                        }}
-                                                    >
-                                                        {part.text}
-                                                    </span>
-                                                ))}
-                                            </Typography>
-                                        )}
-                                    </Box>
-                                );
+                            InputProps={{
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <Search fontSize="small" color="action" />
+                                    </InputAdornment>
+                                ),
+                                endAdornment: studentSearch ? (
+                                    <InputAdornment position="end">
+                                        <IconButton
+                                            size="small"
+                                            onClick={() => {
+                                                setStudentSearch("");
+                                                setPage(0);
+                                            }}
+                                            edge="end"
+                                        >
+                                            <Close fontSize="small" />
+                                        </IconButton>
+                                    </InputAdornment>
+                                ) : null,
                             }}
                         />
                     </Grid>
@@ -789,88 +642,236 @@ export default function StudentPaymentReport() {
                         />
                     </Grid>
 
-                    {/* Detail Switch */}
+                    {/* Include Switch (Detail word removed) */}
                     <Grid item xs={12} sm={6} md={3}>
                         <FormControlLabel
                             control={
                                 <Switch
+                                    size="small"
                                     checked={detail}
                                     onChange={(e) => setDetail(e.target.checked)}
                                     color="primary"
                                 />
                             }
-                            label="Include Transactions (Detail)"
+                            label={
+                                <Typography variant="body2" sx={{ color: "text.secondary", fontWeight: 400, fontSize: "0.85rem" }}>
+                                    Include Transactions
+                                </Typography>
+                            }
                         />
                     </Grid>
-
-                    {/* Action Buttons: Run Report, Reset, Print, Excel */}
-                    <Grid item xs={12}>
-                        <Stack direction="row" spacing={1} flexWrap="wrap" alignItems="center">
-                            <Button
-                                variant="contained"
-                                color="primary"
-                                startIcon={<FilterAlt />}
-                                onClick={() => {
-                                    setPage(0);
-                                    refetch();
-                                }}
-                                disabled={isFetching}
-                            >
-                                Run Report
-                            </Button>
-
-                            <Button
-                                variant="outlined"
-                                color="inherit"
-                                startIcon={<FilterAltOff />}
-                                onClick={handleResetFilters}
-                            >
-                                Reset Filters
-                            </Button>
-
-                            <Button
-                                variant="outlined"
-                                color="inherit"
-                                startIcon={<Refresh />}
-                                onClick={() => refetch()}
-                                disabled={isFetching}
-                            >
-                                Refresh
-                            </Button>
-
-                            <Button
-                                variant="outlined"
-                                color="inherit"
-                                startIcon={<Print />}
-                                onClick={handlePrint}
-                                disabled={studentRecords.length === 0}
-                            >
-                                Print
-                            </Button>
-
-                            <Button
-                                variant="outlined"
-                                color="success"
-                                startIcon={<FileDownloadOutlined />}
-                                onClick={handleExportExcel}
-                                disabled={studentRecords.length === 0}
-                            >
-                                Export Excel
-                            </Button>
-
-                            {detail && paginatedRecords.length > 0 && (
-                                <Button
-                                    variant="text"
-                                    size="small"
-                                    onClick={toggleAllCurrentPageRows}
-                                >
-                                    Toggle Page Transactions
-                                </Button>
-                            )}
-                        </Stack>
-                    </Grid>
                 </Grid>
-            </Paper>
+            </Collapse>
+
+            {/* Toolbar: Run Report & Clear Filter on left; Hide Filters & Fullscreen on far right */}
+            <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1} sx={{ mt: showFilters ? 1.5 : 0 }}>
+                <Stack direction="row" spacing={1} alignItems="center">
+                    <Button
+                        size="small"
+                        variant="contained"
+                        color="primary"
+                        onClick={() => {
+                            setPage(0);
+                            refetch();
+                        }}
+                        disabled={isFetching}
+                        sx={{ fontWeight: 500, textTransform: "none", px: 1.5 }}
+                    >
+                        Run Report
+                    </Button>
+
+                    {!isFullscreen && (
+                        <Button
+                            size="small"
+                            variant="outlined"
+                            color="inherit"
+                            startIcon={<FilterAltOff fontSize="small" />}
+                            onClick={handleResetFilters}
+                            sx={{ fontWeight: 400, textTransform: "none", px: 1.5 }}
+                        >
+                            Clear Filter
+                        </Button>
+                    )}
+                </Stack>
+
+                <Stack direction="row" spacing={1} alignItems="center">
+                    <Tooltip title={showFilters ? "Hide Filters" : "Show Filters"}>
+                        <IconButton
+                            size="small"
+                            aria-label={showFilters ? "Hide Filters" : "Show Filters"}
+                            onClick={() => setShowFilters((prev) => !prev)}
+                            color="inherit"
+                            sx={{ border: "1px solid", borderColor: "divider", p: 0.5 }}
+                        >
+                            {showFilters ? <FilterAltOff fontSize="small" /> : <FilterAlt fontSize="small" />}
+                        </IconButton>
+                    </Tooltip>
+
+                    <Tooltip title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"} disableInteractive>
+                        <IconButton
+                            size="small"
+                            aria-label={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                            onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setIsFullscreen((prev) => !prev);
+                            }}
+                            color="inherit"
+                            sx={{ border: "1px solid", borderColor: "divider", p: 0.5, cursor: "pointer" }}
+                        >
+                            {isFullscreen ? (
+                                <CloseFullscreen fontSize="small" sx={{ pointerEvents: "none" }} />
+                            ) : (
+                                <OpenInFull fontSize="small" sx={{ pointerEvents: "none" }} />
+                            )}
+                        </IconButton>
+                    </Tooltip>
+                </Stack>
+            </Stack>
+        </Paper>
+
+            {/* 2. Summary KPI Cards - Placed below Filters with slightly increased size for better visibility */}
+            <Grid container spacing={1.25}>
+                <Grid item xs={12} sm={6} md={3}>
+                    <Paper
+                        variant="outlined"
+                        sx={{
+                            py: 1,
+                            px: 1.5,
+                            borderLeft: `4px solid ${theme.palette.primary.main}`,
+                            bgcolor: "white",
+                            borderRadius: 1.5,
+                        }}
+                    >
+                        <Stack direction="row" alignItems="center" spacing={1.5}>
+                            <Box
+                                sx={{
+                                    p: 0.75,
+                                    borderRadius: 1.5,
+                                    bgcolor: theme.palette.primary.light + "22",
+                                    color: theme.palette.primary.main,
+                                    display: "flex",
+                                }}
+                            >
+                                <PeopleAltOutlined sx={{ fontSize: 22 }} />
+                            </Box>
+                            <Box>
+                                <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.78rem" }}>
+                                    Total Students
+                                </Typography>
+                                <Typography variant="h6" sx={{ fontWeight: 600, fontSize: "1.15rem" }}>
+                                    {summary.totalStudents.toLocaleString()}
+                                </Typography>
+                            </Box>
+                        </Stack>
+                    </Paper>
+                </Grid>
+
+                <Grid item xs={12} sm={6} md={3}>
+                    <Paper
+                        variant="outlined"
+                        sx={{
+                            py: 1,
+                            px: 1.5,
+                            borderLeft: `4px solid ${theme.palette.info.main}`,
+                            bgcolor: "white",
+                            borderRadius: 1.5,
+                        }}
+                    >
+                        <Stack direction="row" alignItems="center" spacing={1.5}>
+                            <Box
+                                sx={{
+                                    p: 0.75,
+                                    borderRadius: 1.5,
+                                    bgcolor: theme.palette.info.light + "22",
+                                    color: theme.palette.info.main,
+                                    display: "flex",
+                                }}
+                            >
+                                <ReceiptLongOutlined sx={{ fontSize: 22 }} />
+                            </Box>
+                            <Box>
+                                <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.78rem" }}>
+                                    Total Expected
+                                </Typography>
+                                <Typography variant="h6" sx={{ fontWeight: 600, color: "info.main", fontSize: "1.15rem" }}>
+                                    {formatCurrency(summary.totalExpected)}
+                                </Typography>
+                            </Box>
+                        </Stack>
+                    </Paper>
+                </Grid>
+
+                <Grid item xs={12} sm={6} md={3}>
+                    <Paper
+                        variant="outlined"
+                        sx={{
+                            py: 1,
+                            px: 1.5,
+                            borderLeft: `4px solid ${theme.palette.success.main}`,
+                            bgcolor: "white",
+                            borderRadius: 1.5,
+                        }}
+                    >
+                        <Stack direction="row" alignItems="center" spacing={1.5}>
+                            <Box
+                                sx={{
+                                    p: 0.75,
+                                    borderRadius: 1.5,
+                                    bgcolor: theme.palette.success.light + "22",
+                                    color: theme.palette.success.main,
+                                    display: "flex",
+                                }}
+                            >
+                                <CheckCircleOutline sx={{ fontSize: 22 }} />
+                            </Box>
+                            <Box>
+                                <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.78rem" }}>
+                                    Total Paid
+                                </Typography>
+                                <Typography variant="h6" sx={{ fontWeight: 600, color: "success.main", fontSize: "1.15rem" }}>
+                                    {formatCurrency(summary.totalPaid)}
+                                </Typography>
+                            </Box>
+                        </Stack>
+                    </Paper>
+                </Grid>
+
+                <Grid item xs={12} sm={6} md={3}>
+                    <Paper
+                        variant="outlined"
+                        sx={{
+                            py: 1,
+                            px: 1.5,
+                            borderLeft: `4px solid ${theme.palette.error.main}`,
+                            bgcolor: "white",
+                            borderRadius: 1.5,
+                        }}
+                    >
+                        <Stack direction="row" alignItems="center" spacing={1.5}>
+                            <Box
+                                sx={{
+                                    p: 0.75,
+                                    borderRadius: 1.5,
+                                    bgcolor: theme.palette.error.light + "22",
+                                    color: theme.palette.error.main,
+                                    display: "flex",
+                                }}
+                            >
+                                <PendingOutlined sx={{ fontSize: 22 }} />
+                            </Box>
+                            <Box>
+                                <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.78rem" }}>
+                                    Total Remaining
+                                </Typography>
+                                <Typography variant="h6" sx={{ fontWeight: 600, color: "error.main", fontSize: "1.15rem" }}>
+                                    {formatCurrency(summary.totalRemaining)}
+                                </Typography>
+                            </Box>
+                        </Stack>
+                    </Paper>
+                </Grid>
+            </Grid>
 
             {/* Error banner if fetch failed */}
             {error && (
@@ -885,141 +886,6 @@ export default function StudentPaymentReport() {
                     Failed to load Student Payment Report: {String((error as any)?.message || error)}
                 </Alert>
             )}
-
-            {/* Summary KPI Cards */}
-            <Grid container spacing={2}>
-                <Grid item xs={12} sm={6} md={3}>
-                    <Paper
-                        variant="outlined"
-                        sx={{
-                            p: 2,
-                            borderLeft: `4px solid ${theme.palette.primary.main}`,
-                            bgcolor: "white",
-                        }}
-                    >
-                        <Stack direction="row" alignItems="center" spacing={1.5}>
-                            <Box
-                                sx={{
-                                    p: 1,
-                                    borderRadius: 1.5,
-                                    bgcolor: theme.palette.primary.light + "22",
-                                    color: theme.palette.primary.main,
-                                    display: "flex",
-                                }}
-                            >
-                                <PeopleAltOutlined />
-                            </Box>
-                            <Box>
-                                <Typography variant="caption" color="text.secondary">
-                                    Total Students
-                                </Typography>
-                                <Typography variant="h6">
-                                    {summary.totalStudents.toLocaleString()}
-                                </Typography>
-                            </Box>
-                        </Stack>
-                    </Paper>
-                </Grid>
-
-                <Grid item xs={12} sm={6} md={3}>
-                    <Paper
-                        variant="outlined"
-                        sx={{
-                            p: 2,
-                            borderLeft: `4px solid ${theme.palette.info.main}`,
-                            bgcolor: "white",
-                        }}
-                    >
-                        <Stack direction="row" alignItems="center" spacing={1.5}>
-                            <Box
-                                sx={{
-                                    p: 1,
-                                    borderRadius: 1.5,
-                                    bgcolor: theme.palette.info.light + "22",
-                                    color: theme.palette.info.main,
-                                    display: "flex",
-                                }}
-                            >
-                                <ReceiptLongOutlined />
-                            </Box>
-                            <Box>
-                                <Typography variant="caption" color="text.secondary">
-                                    Total Expected
-                                </Typography>
-                                <Typography variant="h6" color="info.main">
-                                    {formatCurrency(summary.totalExpected)}
-                                </Typography>
-                            </Box>
-                        </Stack>
-                    </Paper>
-                </Grid>
-
-                <Grid item xs={12} sm={6} md={3}>
-                    <Paper
-                        variant="outlined"
-                        sx={{
-                            p: 2,
-                            borderLeft: `4px solid ${theme.palette.success.main}`,
-                            bgcolor: "white",
-                        }}
-                    >
-                        <Stack direction="row" alignItems="center" spacing={1.5}>
-                            <Box
-                                sx={{
-                                    p: 1,
-                                    borderRadius: 1.5,
-                                    bgcolor: theme.palette.success.light + "22",
-                                    color: theme.palette.success.main,
-                                    display: "flex",
-                                }}
-                            >
-                                <CheckCircleOutline />
-                            </Box>
-                            <Box>
-                                <Typography variant="caption" color="text.secondary">
-                                    Total Paid
-                                </Typography>
-                                <Typography variant="h6" color="success.main">
-                                    {formatCurrency(summary.totalPaid)}
-                                </Typography>
-                            </Box>
-                        </Stack>
-                    </Paper>
-                </Grid>
-
-                <Grid item xs={12} sm={6} md={3}>
-                    <Paper
-                        variant="outlined"
-                        sx={{
-                            p: 2,
-                            borderLeft: `4px solid ${theme.palette.error.main}`,
-                            bgcolor: "white",
-                        }}
-                    >
-                        <Stack direction="row" alignItems="center" spacing={1.5}>
-                            <Box
-                                sx={{
-                                    p: 1,
-                                    borderRadius: 1.5,
-                                    bgcolor: theme.palette.error.light + "22",
-                                    color: theme.palette.error.main,
-                                    display: "flex",
-                                }}
-                            >
-                                <PendingOutlined />
-                            </Box>
-                            <Box>
-                                <Typography variant="caption" color="text.secondary">
-                                    Total Remaining
-                                </Typography>
-                                <Typography variant="h6" color="error.main">
-                                    {formatCurrency(summary.totalRemaining)}
-                                </Typography>
-                            </Box>
-                        </Stack>
-                    </Paper>
-                </Grid>
-            </Grid>
 
             {/* Table or Loading / Empty States */}
             {isFetching ? (
@@ -1043,11 +909,93 @@ export default function StudentPaymentReport() {
             ) : studentRecords.length === 0 ? (
                 <NoReportDataFound />
             ) : (
-                <Paper variant="outlined" sx={{ background: "white", borderRadius: 2 }}>
+                <Paper
+                    variant="outlined"
+                    sx={{
+                        background: "white",
+                        borderRadius: 2,
+                        p: 1.5,
+                        transition: theme.transitions.create(["width", "left"], {
+                            easing: theme.transitions.easing.sharp,
+                            duration: theme.transitions.duration.enteringScreen,
+                        }),
+                        ...(isFullscreen && {
+                            position: "fixed",
+                            top: { xs: "56px", sm: "64px" },
+                            left: isSmallScreen ? 0 : (navDrawerOpened ? `${drawerWidth}px` : "49px"),
+                            width: isSmallScreen ? "100%" : `calc(100vw - ${navDrawerOpened ? drawerWidth : 49}px)`,
+                            right: 0,
+                            bottom: 0,
+                            height: { xs: "calc(100vh - 56px)", sm: "calc(100vh - 64px)" },
+                            zIndex: 1200,
+                            p: 2,
+                            boxSizing: "border-box",
+                            display: "flex",
+                            flexDirection: "column",
+                            overflow: "hidden",
+                            borderRadius: 0,
+                        }),
+                    }}
+                >
+                    <Stack
+                        direction="row"
+                        justifyContent="space-between"
+                        alignItems="center"
+                        sx={{ pb: 1, mb: 1, borderBottom: "1px solid", borderColor: "divider", flexShrink: 0 }}
+                    >
+                        <Typography variant="subtitle1" sx={{ fontWeight: "bold" }}>
+                            Student Payment Report
+                        </Typography>
+                        <Stack direction="row" spacing={1} alignItems="center">
+                            <Button
+                                size="small"
+                                variant="outlined"
+                                color="inherit"
+                                startIcon={<Print fontSize="small" />}
+                                onClick={handlePrint}
+                                disabled={studentRecords.length === 0}
+                                sx={{ fontWeight: 400, textTransform: "none" }}
+                            >
+                                Print
+                            </Button>
+                            <Button
+                                size="small"
+                                variant="contained"
+                                color="success"
+                                startIcon={<FileDownloadOutlined fontSize="small" />}
+                                onClick={handleExportExcel}
+                                disabled={studentRecords.length === 0}
+                                sx={{ fontWeight: 400, textTransform: "none" }}
+                            >
+                                Export
+                            </Button>
+                            <Tooltip title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"} disableInteractive>
+                                <IconButton
+                                    size="small"
+                                    aria-label={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        setIsFullscreen((prev) => !prev);
+                                    }}
+                                    color="inherit"
+                                    sx={{ border: "1px solid", borderColor: "divider", p: 0.5, cursor: "pointer" }}
+                                >
+                                    {isFullscreen ? (
+                                        <CloseFullscreen fontSize="small" sx={{ pointerEvents: "none" }} />
+                                    ) : (
+                                        <OpenInFull fontSize="small" sx={{ pointerEvents: "none" }} />
+                                    )}
+                                </IconButton>
+                            </Tooltip>
+                        </Stack>
+                    </Stack>
                     <TableContainer
                         ref={componentRef}
                         sx={{
                             overflowX: "auto",
+                            overflowY: isFullscreen ? "auto" : "visible",
+                            flex: isFullscreen ? 1 : "none",
                         }}
                     >
                         <Table size="small" aria-label="student payment table">

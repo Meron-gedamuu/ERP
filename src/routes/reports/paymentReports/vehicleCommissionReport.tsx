@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
     Autocomplete,
     Box,
@@ -28,10 +28,12 @@ import {
     TextField,
     Typography,
     useTheme,
+    useMediaQuery,
     Alert,
     FormControlLabel,
     Switch,
     Drawer,
+    Tooltip,
 } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers";
 import { useQuery } from "@tanstack/react-query";
@@ -44,33 +46,33 @@ import { FadingBalls } from "react-cssfx-loading";
 
 // Icons
 import Print from "@mui/icons-material/Print";
-import Refresh from "@mui/icons-material/Refresh";
 import FileDownloadOutlined from "@mui/icons-material/FileDownloadOutlined";
-import Search from "@mui/icons-material/Search";
+import FilterAlt from "@mui/icons-material/FilterAlt";
 import FilterAltOff from "@mui/icons-material/FilterAltOff";
+import OpenInFull from "@mui/icons-material/OpenInFull";
+import CloseFullscreen from "@mui/icons-material/CloseFullscreen";
 import KeyboardArrowDown from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowUp from "@mui/icons-material/KeyboardArrowUp";
 import DirectionsBusOutlined from "@mui/icons-material/DirectionsBusOutlined";
-import PeopleAltOutlined from "@mui/icons-material/PeopleAltOutlined";
 import CheckCircleOutline from "@mui/icons-material/CheckCircleOutline";
 import PaidOutlined from "@mui/icons-material/PaidOutlined";
-import ReceiptLongOutlined from "@mui/icons-material/ReceiptLongOutlined";
+import PersonOutline from "@mui/icons-material/PersonOutline";
+import AccountBalanceWalletOutlined from "@mui/icons-material/AccountBalanceWalletOutlined";
 import Close from "@mui/icons-material/Close";
 
 import getVehicleCommissionReport, {
-    DEFAULT_VEHICLES,
     ETHIOPIAN_MONTHS,
-    PaymentStatusFilter,
     VehicleCommissionQueryParams,
     VehicleCommissionRecord,
     VehicleCommissionTransaction,
+    VehicleCommissionMonthInfo,
     VehicleOption,
 } from "../../../api/report/paymentReports/getVehicleCommissionReport";
 import NoReportDataFound from "../documentReport/noReportData";
 import DocumentPreview3 from "../../../components/V/preview/documentPreview3";
-import { DrawerHeader } from "../../root";
+import { DrawerHeader, drawerStateContext, drawerWidth } from "../../root";
 
-// Format helper functions
+// Format currency
 function formatCurrency(amount?: number | null): string {
     if (amount == null || Number.isNaN(Number(amount))) return "-";
     return new Intl.NumberFormat("en-US", {
@@ -79,176 +81,158 @@ function formatCurrency(amount?: number | null): string {
     }).format(Number(amount));
 }
 
+// Format date
 function formatDate(dateStr?: string | null): string {
     if (!dateStr) return "-";
     const d = dayjs(dateStr);
     return d.isValid() ? d.format("DD MMM YYYY") : String(dateStr);
 }
 
-// Payment status badge helper
-function getStatusChip(status?: string | null) {
-    const raw = String(status || "").trim().toUpperCase();
-    if (!raw) return <Chip size="small" label="Unknown" variant="outlined" />;
-
-    if (raw === "PAID" || raw === "FULLY_PAID") {
-        return <Chip size="small" label={raw} color="success" />;
-    }
-    if (raw === "PARTIAL" || raw === "PARTIALLY_PAID") {
-        return <Chip size="small" label={raw} color="warning" />;
-    }
-    if (raw === "UNPAID") {
-        return <Chip size="small" label={raw} color="error" />;
-    }
-    return <Chip size="small" label={raw} variant="outlined" />;
-}
-
-// Extract student code with fallback mappings
-function getRecordStudentCode(record: VehicleCommissionRecord): string {
-    return String(
-        record.studentCode ??
-        record.personCode ??
-        record.code ??
-        record.id ??
-        "-"
-    );
-}
-
-// Extract full student name safely
-function getRecordStudentName(record: VehicleCommissionRecord): string {
-    if (record.fullName && String(record.fullName).trim()) {
-        return String(record.fullName).trim();
-    }
-    if (record.studentName && String(record.studentName).trim()) {
-        return String(record.studentName).trim();
-    }
-    if (record.name && String(record.name).trim()) {
-        return String(record.name).trim();
-    }
-    const parts = [record.firstName, record.middleName, record.lastName].filter(Boolean);
-    if (parts.length > 0) {
-        return parts.join(" ");
-    }
-    return "-";
-}
-
-// Extract grade/class
-function getRecordGrade(record: VehicleCommissionRecord): string {
-    return String(
-        record.studentClass ??
-        record.grade ??
-        record.class ??
-        "-"
-    );
-}
-
-// Extract section
-function getRecordSection(record: VehicleCommissionRecord): string {
-    return String(
-        record.studentSection ??
-        record.section ??
-        "-"
-    );
-}
-
-// Extract vehicle display string
-function getRecordVehicleDisplay(record: VehicleCommissionRecord): string {
-    const code = record.vehicleCode || record.vehicle || "";
-    const name = record.vehicleName || "";
-    const targa = record.vehicleTarga || "";
-
-    if (name && targa) return `${name} (${targa})`;
-    if (name) return name;
-    if (targa) return `${code || "Vehicle"} (${targa})`;
-    if (code) return String(code);
-    return "-";
-}
-
-// Helper to calculate or extract student values for selected month or across all months
-interface RecordRowData {
-    expected: number;
-    paid: number;
-    remaining: number;
-    commissionAmount: number;
-    commissioned: boolean;
-    status: string;
-    monthLabel: string;
+// Extract vehicle row metrics depending on whether an Ethiopian month is selected
+interface VehicleRowMetrics {
+    studentCount: number;
+    paidStudentCount: number;
+    totalExpectedCommissionAmount: number;
+    schoolCommissionRate: number;
+    totalAmountPaidForVehicle: number;
+    totalCommissionAmount: number;
+    totalRemainingCommission: number;
+    totalAmount: number;
+    periodLabel: string;
     transactions: VehicleCommissionTransaction[];
+    hasActivity: boolean;
 }
 
-function getVehicleRecordRowData(
+function getVehicleRowMetrics(
     record: VehicleCommissionRecord,
     selectedMonth: string
-): RecordRowData {
-    const list = Array.isArray(record.paymentInfo) ? record.paymentInfo : [];
+): VehicleRowMetrics {
+    const isSpecificMonth = Boolean(selectedMonth && selectedMonth !== "ALL");
+    const paymentInfoList = Array.isArray(record.paymentInfo) ? record.paymentInfo : [];
+    const schoolCommissionRate = Number(record.schoolCommissionRate ?? 0);
 
-    if (selectedMonth && selectedMonth !== "ALL") {
-        const found = list.find(
-            (item) => String(item.payment).toLowerCase() === String(selectedMonth).toLowerCase()
+    if (isSpecificMonth) {
+        const monthItem = paymentInfoList.find(
+            (p) => String(p.month || p.payment || p.period).toLowerCase() === selectedMonth.toLowerCase()
         );
-        if (found) {
-            const exp = Number(found.expectedAmount ?? 0);
-            const pd = Number(found.paidAmount ?? 0);
-            const rem = Number(found.left ?? Math.max(0, exp - pd));
-            const comm = Number(found.commissionAmount ?? 0);
-            const isComm = Boolean(found.commissioned || comm > 0);
+
+        if (monthItem) {
+            const studentCount = Number(monthItem.studentCount ?? record.studentCount ?? 0);
+            const totalAmountPaidForVehicle = Number(
+                monthItem.totalAmountPaidForVehicle ?? monthItem.approvedAmountPaidForVehicle ?? 0
+            );
+            const totalCommissionAmount = Number(
+                monthItem.commissionAmount ?? monthItem.approvedCommissionAmount ?? 0
+            );
+            const totalAmount = Number(
+                monthItem.totalAmount ?? monthItem.totalApprovedAmount ?? totalAmountPaidForVehicle + totalCommissionAmount
+            );
+
+            const totalExpectedCommissionAmount = Number(
+                monthItem.totalExpectedCommissionAmount ??
+                (record.totalExpectedCommissionAmount != null && paymentInfoList.length === 0
+                    ? record.totalExpectedCommissionAmount
+                    : schoolCommissionRate * studentCount)
+            );
+
+            const totalRemainingCommission = totalExpectedCommissionAmount - totalCommissionAmount;
+
+            const paidStudentCount = Number(
+                monthItem.paidStudentCount ??
+                (record.paidStudentCount != null && paymentInfoList.length === 0
+                    ? record.paidStudentCount
+                    : schoolCommissionRate > 0
+                    ? Math.round(totalCommissionAmount / schoolCommissionRate)
+                    : 0)
+            );
+
+            const txs = Array.isArray(monthItem.transactions) ? monthItem.transactions : [];
+
             return {
-                expected: exp,
-                paid: pd,
-                remaining: rem,
-                commissionAmount: comm,
-                commissioned: isComm,
-                status: found.status || (pd >= exp && exp > 0 ? "PAID" : pd > 0 ? "PARTIAL" : "UNPAID"),
-                monthLabel: found.payment,
-                transactions: Array.isArray(found.transactions) ? found.transactions : [],
+                studentCount,
+                paidStudentCount,
+                totalExpectedCommissionAmount,
+                schoolCommissionRate,
+                totalAmountPaidForVehicle,
+                totalCommissionAmount,
+                totalRemainingCommission,
+                totalAmount,
+                periodLabel: monthItem.month || monthItem.payment || selectedMonth,
+                transactions: txs,
+                hasActivity: totalAmountPaidForVehicle > 0 || totalCommissionAmount > 0 || txs.length > 0,
             };
         }
+
+        return {
+            studentCount: 0,
+            paidStudentCount: 0,
+            totalExpectedCommissionAmount: 0,
+            schoolCommissionRate,
+            totalAmountPaidForVehicle: 0,
+            totalCommissionAmount: 0,
+            totalRemainingCommission: 0,
+            totalAmount: 0,
+            periodLabel: selectedMonth,
+            transactions: [],
+            hasActivity: false,
+        };
     }
 
-    // "ALL" months aggregate
-    let expected = 0;
-    let paid = 0;
-    let remaining = 0;
-    let commissionAmount = 0;
-    let commissioned = false;
-    const transactions: VehicleCommissionTransaction[] = [];
+    // "ALL" months
+    const studentCount = Number(record.studentCount ?? 0);
+    const totalAmountPaidForVehicle = Number(
+        record.totalAmountPaidForVehicle ?? record.approvedAmountPaidForVehicle ?? 0
+    );
+    const totalCommissionAmount = Number(
+        record.totalCommissionAmount ?? record.commissionAmount ?? record.approvedCommissionAmount ?? 0
+    );
+    const totalAmount = Number(
+        record.totalAmount ?? record.totalApprovedAmount ?? totalAmountPaidForVehicle + totalCommissionAmount
+    );
 
-    if (list.length > 0) {
-        list.forEach((m) => {
-            expected += Number(m.expectedAmount ?? 0);
-            paid += Number(m.paidAmount ?? 0);
-            remaining += Number(m.left ?? 0);
-            commissionAmount += Number(m.commissionAmount ?? 0);
-            if (m.commissioned || (m.commissionAmount && m.commissionAmount > 0)) {
-                commissioned = true;
-            }
-            if (Array.isArray(m.transactions)) {
-                transactions.push(...m.transactions);
+    const totalExpectedCommissionAmount = Number(
+        record.totalExpectedCommissionAmount ??
+        (paymentInfoList.length > 0
+            ? paymentInfoList.reduce(
+                  (sum, pi) =>
+                      sum +
+                      Number(
+                          pi.totalExpectedCommissionAmount ??
+                          (schoolCommissionRate * (pi.studentCount ?? studentCount))
+                      ),
+                  0
+              )
+            : schoolCommissionRate * studentCount * 10)
+    );
+
+    const totalRemainingCommission = totalExpectedCommissionAmount - totalCommissionAmount;
+
+    const paidStudentCount = Number(
+        record.paidStudentCount ??
+        (schoolCommissionRate > 0 ? Math.round(totalCommissionAmount / schoolCommissionRate) : 0)
+    );
+
+    let txs = Array.isArray(record.transactions) ? record.transactions : [];
+    if (txs.length === 0 && paymentInfoList.length > 0) {
+        paymentInfoList.forEach((pi) => {
+            if (Array.isArray(pi.transactions) && pi.transactions.length > 0) {
+                txs.push(...pi.transactions);
             }
         });
-    } else {
-        expected = Number(record.totalExpected ?? 0);
-        paid = Number(record.totalPaid ?? 0);
-        remaining = Number(record.totalLeft ?? Math.max(0, expected - paid));
-        commissionAmount = Number(record.totalCommission ?? record.commissionAmount ?? 0);
-        commissioned = commissionAmount > 0;
-    }
-
-    let status = "UNPAID";
-    if (paid >= expected && expected > 0) {
-        status = "PAID";
-    } else if (paid > 0) {
-        status = "PARTIAL";
     }
 
     return {
-        expected,
-        paid,
-        remaining,
-        commissionAmount,
-        commissioned,
-        status,
-        monthLabel: "All Months",
-        transactions,
+        studentCount,
+        paidStudentCount,
+        totalExpectedCommissionAmount,
+        schoolCommissionRate,
+        totalAmountPaidForVehicle,
+        totalCommissionAmount,
+        totalRemainingCommission,
+        totalAmount,
+        periodLabel: "All Months",
+        transactions: txs,
+        hasActivity: totalAmountPaidForVehicle > 0 || totalCommissionAmount > 0 || txs.length > 0,
     };
 }
 
@@ -258,7 +242,8 @@ const vehicleFilterOptions = createFilterOptions<VehicleOption>({
 
 export default function VehicleCommissionReport() {
     const theme = useTheme();
-    const componentRef = useRef<HTMLDivElement | null>(null);
+    const { open: navDrawerOpened } = useContext(drawerStateContext);
+    const isSmallScreen = useMediaQuery(theme.breakpoints.down("md"));
 
     // Filter states
     const [selectedVehicle, setSelectedVehicle] = useState<VehicleOption | null>(null);
@@ -266,8 +251,6 @@ export default function VehicleCommissionReport() {
     const [month, setMonth] = useState<string>("ALL");
     const [startDate, setStartDate] = useState<Dayjs | null>(null);
     const [endDate, setEndDate] = useState<Dayjs | null>(null);
-    const [paymentStatus, setPaymentStatus] = useState<PaymentStatusFilter>("ALL");
-    const [studentSearch, setStudentSearch] = useState<string>("");
     const [detail, setDetail] = useState<boolean>(true);
 
     // Pagination state
@@ -277,161 +260,190 @@ export default function VehicleCommissionReport() {
     // Expandable row state
     const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
 
-    // Voucher preview state
+    // Document Preview state
     const [previewCode, setPreviewCode] = useState<string | null>(null);
 
+    // Filter visibility state
+    const [showFilters, setShowFilters] = useState<boolean>(true);
+
+    // Fullscreen state
+    const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+    const componentRef = useRef<HTMLDivElement>(null);
+
+    // Allow Escape key to minimize/exit fullscreen mode
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape" && isFullscreen) {
+                setIsFullscreen(false);
+            }
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [isFullscreen]);
+
     // Build query params
+    const effectiveVehicleCode = selectedVehicle?.code;
     const queryParams: VehicleCommissionQueryParams = useMemo(() => {
         return {
-            vehicleCode: selectedVehicle?.code || undefined,
-            vehicle: selectedVehicle?.code || undefined,
+            vehicleCode: effectiveVehicleCode,
+            vehicle: effectiveVehicleCode,
             month: month !== "ALL" ? month : undefined,
             period: month !== "ALL" ? month : undefined,
             startDate: startDate && startDate.isValid() ? startDate.format("YYYY-MM-DD") : undefined,
             endDate: endDate && endDate.isValid() ? endDate.format("YYYY-MM-DD") : undefined,
-            paymentStatus: paymentStatus !== "ALL" ? paymentStatus : undefined,
-            studentCode: studentSearch.trim() || undefined,
-            student: studentSearch.trim() || undefined,
             detail,
         };
-    }, [selectedVehicle, month, startDate, endDate, paymentStatus, studentSearch, detail]);
+    }, [effectiveVehicleCode, month, startDate, endDate, detail]);
 
-    // Query fetch
+    // Fetch confirmed endpoint: GET /api/voucher/report/transport/vehicle-commission
     const {
-        data: rawData,
-        isFetching,
+        data: apiResponse,
         isLoading,
+        isFetching,
+        isError,
         error,
         refetch,
     } = useQuery({
-        queryKey: ["vehicle_commission_report", queryParams],
+        queryKey: ["transport_vehicle_commission_report", queryParams],
         queryFn: () => getVehicleCommissionReport(queryParams),
-        staleTime: 1000 * 60 * 2,
+        staleTime: 1000 * 60 * 5,
     });
 
-    // Normalize records into typed array
+    // Normalize vehicle records
     const rawRecords: VehicleCommissionRecord[] = useMemo(() => {
-        if (!rawData) return [];
-        let items: any[] = [];
-        if (Array.isArray(rawData)) {
-            items = rawData;
-        } else if (typeof rawData === "object" && rawData !== null) {
-            const cast = rawData as Record<string, any>;
-            if (Array.isArray(cast.data)) {
-                items = cast.data;
-            } else if (Array.isArray(cast.records)) {
-                items = cast.records;
-            } else if (Array.isArray(cast.result)) {
-                items = cast.result;
-            }
-        }
-        return items.filter((item) => {
-            const code = String(item?.studentCode ?? "");
-            return !code.toLowerCase().includes("total students");
-        });
-    }, [rawData]);
+        if (!apiResponse) return [];
+        if (Array.isArray(apiResponse.data)) return apiResponse.data;
+        if (Array.isArray(apiResponse)) return apiResponse as VehicleCommissionRecord[];
+        return [];
+    }, [apiResponse]);
 
-    // Available vehicles list (combines default known vehicles with any discovered from API records)
-    const availableVehicles = useMemo<VehicleOption[]>(() => {
+    // Vehicle options for Autocomplete (deduplicated from API)
+    const availableVehicles: VehicleOption[] = useMemo(() => {
         const map = new Map<string, VehicleOption>();
 
-        // Preload default vehicles
-        DEFAULT_VEHICLES.forEach((v) => {
-            map.set(v.code, { ...v });
-        });
-
-        // Scan raw records to extract all unique vehicles dynamically
         rawRecords.forEach((r) => {
-            const vCode = String(r.vehicleCode || r.vehicle || "").trim();
-            const vName = String(r.vehicleName || "").trim();
-            const vTarga = String(r.vehicleTarga || "").trim();
-            const vDriver = String(r.driverName || "").trim();
+            const code = String(r.vehicleCode || "").trim();
+            if (!code) return;
+            const name = String(r.vehicleName || code).trim();
+            const targa = String(r.vehicleTarga || "").trim();
+            const driver = String(r.driverName || "").trim();
+            const studentCount = Number(r.studentCount ?? 0);
 
-            if (vCode) {
-                if (!map.has(vCode)) {
-                    map.set(vCode, {
-                        code: vCode,
-                        name: vName || vCode,
-                        targa: vTarga,
-                        driver: vDriver,
-                    });
-                } else {
-                    const existing = map.get(vCode)!;
-                    if (!existing.targa && vTarga) existing.targa = vTarga;
-                    if (!existing.driver && vDriver) existing.driver = vDriver;
-                }
+            if (!map.has(code)) {
+                map.set(code, {
+                    code,
+                    name,
+                    targa,
+                    driver,
+                    studentCount,
+                });
             }
         });
 
-        return Array.from(map.values());
+        return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
     }, [rawRecords]);
 
-    // Filter records: when a vehicle is selected, filter by that vehicle; otherwise show all records assigned to vehicles
+    // Client-side quick search filter (name, code, targa, driver)
     const filteredRecords = useMemo(() => {
         let list = rawRecords;
 
-        if (selectedVehicle?.code) {
+        if (vehicleInputValue.trim() && !selectedVehicle) {
+            const q = vehicleInputValue.toLowerCase().trim();
             list = list.filter((r) => {
-                const code = String(r.vehicleCode || r.vehicle || "").trim();
-                return code.toLowerCase() === selectedVehicle.code.toLowerCase();
-            });
-        }
-
-        if (paymentStatus && paymentStatus !== "ALL") {
-            list = list.filter((r) => {
-                const rowData = getVehicleRecordRowData(r, month);
-                return rowData.status.toUpperCase() === paymentStatus.toUpperCase();
-            });
-        }
-
-        if (studentSearch.trim()) {
-            const q = studentSearch.toLowerCase().trim();
-            list = list.filter((r) => {
-                const name = getRecordStudentName(r).toLowerCase();
-                const code = getRecordStudentCode(r).toLowerCase();
-                const veh = getRecordVehicleDisplay(r).toLowerCase();
-                return name.includes(q) || code.includes(q) || veh.includes(q);
+                const name = String(r.vehicleName || "").toLowerCase();
+                const code = String(r.vehicleCode || "").toLowerCase();
+                const targa = String(r.vehicleTarga || "").toLowerCase();
+                const driver = String(r.driverName || "").toLowerCase();
+                return name.includes(q) || code.includes(q) || targa.includes(q) || driver.includes(q);
             });
         }
 
         return list;
-    }, [rawRecords, selectedVehicle, paymentStatus, month, studentSearch]);
+    }, [rawRecords, vehicleInputValue, selectedVehicle]);
 
-    // Summary calculations
+    // Summary metrics (using backend summary if present)
     const summaryMetrics = useMemo(() => {
-        const vehiclesSet = new Set<string>();
-        let assignedStudents = 0;
-        let totalExpected = 0;
-        let totalPaid = 0;
-        let totalCommission = 0;
-        let commissionedPeriodsCount = 0;
+        const backendSum = apiResponse?.summary;
+        const isDefaultView = month === "ALL" && !vehicleInputValue.trim() && !selectedVehicle && !startDate && !endDate;
+
+        // Calculate fallbacks from filteredRecords
+        let calcVehicleAmount = 0;
+        let calcCommissionAmount = 0;
+        let calcTotalAmount = 0;
+        let calcActiveVehicles = 0;
+        let calcTotalStudents = 0;
+        let calcExpectedCommission = 0;
 
         filteredRecords.forEach((r) => {
-            const vCode = r.vehicleCode || r.vehicle;
-            if (vCode) vehiclesSet.add(String(vCode).trim());
-
-            assignedStudents++;
-            const rowData = getVehicleRecordRowData(r, month);
-            totalExpected += rowData.expected;
-            totalPaid += rowData.paid;
-            totalCommission += rowData.commissionAmount;
-            if (rowData.commissioned) {
-                commissionedPeriodsCount++;
+            const m = getVehicleRowMetrics(r, month);
+            calcVehicleAmount += m.totalAmountPaidForVehicle;
+            calcCommissionAmount += m.totalCommissionAmount;
+            calcTotalAmount += m.totalAmount;
+            calcTotalStudents += m.studentCount;
+            calcExpectedCommission += m.totalExpectedCommissionAmount;
+            if (m.hasActivity) {
+                calcActiveVehicles++;
             }
         });
 
-        return {
-            totalVehicles: vehiclesSet.size || (selectedVehicle ? 1 : availableVehicles.length),
-            assignedStudents,
-            totalExpected,
-            totalPaid,
-            totalRemaining: Math.max(0, totalExpected - totalPaid),
-            totalCommission,
-            commissionedPeriodsCount,
-        };
-    }, [filteredRecords, month, selectedVehicle, availableVehicles]);
+        if (backendSum && isDefaultView) {
+            const expComm = Number(backendSum.totalExpectedCommissionAmount ?? calcExpectedCommission);
+            const commPaid = Number(backendSum.totalCommissionAmount ?? calcCommissionAmount);
+            const remAmount = expComm - commPaid;
 
-    // Paginated records for fast virtualized rendering
+            return {
+                totalVehicles: Number(backendSum.totalVehicles ?? filteredRecords.length),
+                activeVehiclesWithTransactions: Number(backendSum.activeVehiclesWithTransactions ?? calcActiveVehicles),
+                totalStudents: Number(backendSum.totalStudents ?? calcTotalStudents),
+                totalExpectedCommissionAmount: expComm,
+                totalVehicleAmount: Number(backendSum.totalVehicleAmount ?? calcVehicleAmount),
+                totalCommissionAmount: commPaid,
+                totalAmount: remAmount,
+                totalRemainingAmount: remAmount,
+            };
+        }
+
+        const remAmount = calcExpectedCommission - calcCommissionAmount;
+
+        return {
+            totalVehicles: filteredRecords.length,
+            activeVehiclesWithTransactions: calcActiveVehicles,
+            totalStudents: calcTotalStudents,
+            totalExpectedCommissionAmount: calcExpectedCommission,
+            totalVehicleAmount: calcVehicleAmount,
+            totalCommissionAmount: calcCommissionAmount,
+            totalAmount: remAmount,
+            totalRemainingAmount: remAmount,
+        };
+    }, [apiResponse, filteredRecords, month, vehicleInputValue, selectedVehicle, startDate, endDate]);
+
+    // Footer totals across filtered records
+    const footerTotals = useMemo(() => {
+        let totalExpectedCommissionAmount = 0;
+        let totalVehicleAmount = 0;
+        let totalCommissionAmount = 0;
+        let totalRemainingCommission = 0;
+        let studentCount = 0;
+
+        filteredRecords.forEach((r) => {
+            const m = getVehicleRowMetrics(r, month);
+            totalExpectedCommissionAmount += m.totalExpectedCommissionAmount;
+            totalVehicleAmount += m.totalAmountPaidForVehicle;
+            totalCommissionAmount += m.totalCommissionAmount;
+            totalRemainingCommission += m.totalRemainingCommission;
+            studentCount += m.studentCount;
+        });
+
+        return {
+            totalExpectedCommissionAmount,
+            totalVehicleAmount,
+            totalCommissionAmount,
+            totalRemainingCommission,
+            studentCount,
+        };
+    }, [filteredRecords, month]);
+
+    // Paginated records
     const paginatedRecords = useMemo(() => {
         const start = page * rowsPerPage;
         return filteredRecords.slice(start, start + rowsPerPage);
@@ -462,304 +474,183 @@ export default function VehicleCommissionReport() {
         setMonth("ALL");
         setStartDate(null);
         setEndDate(null);
-        setPaymentStatus("ALL");
-        setStudentSearch("");
         setDetail(true);
         setPage(0);
+        setExpandedRows({});
+        setPreviewCode(null);
+        setTimeout(() => {
+            refetch();
+        }, 0);
     };
 
     // Print handler
     const handlePrint = useReactToPrint({
         content: () => componentRef.current,
-        documentTitle: `Vehicle_Commission_Report_${dayjs().format("YYYY-MM-DD")}`,
+        documentTitle: `ወተመህ_Revenue_Report_${dayjs().format("YYYY-MM-DD")}`,
     });
 
-    // Export to Excel handler (exports all filtered records)
+    // Export to Excel handler (exports ALL matched filtered records)
     const handleExportExcel = () => {
         if (!filteredRecords || filteredRecords.length === 0) return;
 
         const excelRows = filteredRecords.map((item, idx) => {
-            const code = getRecordStudentCode(item);
-            const name = getRecordStudentName(item);
-            const gr = getRecordGrade(item);
-            const sec = getRecordSection(item);
-            const veh = getRecordVehicleDisplay(item);
-            const rowData = getVehicleRecordRowData(item, month);
-
+            const metrics = getVehicleRowMetrics(item, month);
             return {
                 "No.": idx + 1,
-                "Vehicle": veh,
-                "Student Code": code,
-                "Student Name": name,
-                "Grade": gr,
-                "Section": sec,
-                "Period / Month": rowData.monthLabel,
-                "Expected Amount": rowData.expected,
-                "Paid Amount": rowData.paid,
-                "Commission Amount": rowData.commissionAmount,
-                "Commissioned": rowData.commissioned ? "YES" : "NO",
-                "Remaining Balance": rowData.remaining,
-                "Payment Status": rowData.status,
+                "Vehicle Name": item.vehicleName || "-",
+                "Vehicle Plate": item.vehicleTarga || "-",
+                "Driver Name": item.driverName || "-",
+                "Student Count": metrics.studentCount,
+                "Total Vehicle Payment": metrics.totalAmountPaidForVehicle,
+                "Total Expected Commission": metrics.totalExpectedCommissionAmount,
+                "Total Commission Paid": metrics.totalCommissionAmount,
+                "Total Remaining Commission": metrics.totalRemainingCommission,
+                "Vehicle Code": item.vehicleCode || "-",
             };
         });
 
         const worksheet = XLSX.utils.json_to_sheet(excelRows);
         const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Vehicle Commission");
-        XLSX.writeFile(workbook, `Vehicle_Commission_Report_${dayjs().format("YYYY-MM-DD")}.xlsx`);
+        XLSX.utils.book_append_sheet(workbook, worksheet, "ወተመህ Revenue");
+        XLSX.writeFile(workbook, `ወተመህ_Revenue_Report_${dayjs().format("YYYYMMDD_HHmm")}.xlsx`);
     };
 
     return (
-        <Stack spacing={2} sx={{ p: { xs: 1, sm: 2 }, height: "100%" }}>
-            {/* Header Title Bar */}
-            <Paper variant="outlined" sx={{ p: 2, borderRadius: 1.5 }}>
-                <Stack
-                    direction={{ xs: "column", sm: "row" }}
-                    justifyContent="space-between"
-                    alignItems={{ xs: "flex-start", sm: "center" }}
-                    spacing={1.5}
-                >
-                    <Box>
-                        <Typography variant="h6" sx={{ fontWeight: "bold", color: "text.primary" }}>
-                            Vehicle Commission Report
-                        </Typography>
-                        <Typography variant="body2" sx={{ color: "text.secondary", fontWeight: 400 }}>
-                            Vehicle transport payment tracking and commission breakdown (Document Definitions 342 & 343)
-                        </Typography>
-                    </Box>
-
-                    <Stack direction="row" spacing={1} flexWrap="wrap">
-                        <Button
-                            size="small"
-                            variant="outlined"
-                            startIcon={<Refresh />}
-                            onClick={() => refetch()}
-                            disabled={isFetching}
-                        >
-                            Refresh
-                        </Button>
-                        <Button
-                            size="small"
-                            variant="outlined"
-                            startIcon={<Print />}
-                            onClick={handlePrint}
-                            disabled={filteredRecords.length === 0}
-                        >
-                            Print
-                        </Button>
-                        <Button
-                            size="small"
-                            variant="contained"
-                            color="primary"
-                            startIcon={<FileDownloadOutlined />}
-                            onClick={handleExportExcel}
-                            disabled={filteredRecords.length === 0}
-                        >
-                            Export Excel
-                        </Button>
-                    </Stack>
-                </Stack>
-            </Paper>
-
-            {/* Summary Cards */}
-            <Grid container spacing={2}>
-                {/* Total Vehicles */}
-                <Grid item xs={12} sm={6} md={2}>
-                    <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5 }}>
-                        <Stack direction="row" justifyContent="space-between" alignItems="center">
-                            <Box>
-                                <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400 }}>
-                                    Vehicles
-                                </Typography>
-                                <Typography variant="h6" sx={{ color: "text.primary", fontWeight: 400 }}>
-                                    {summaryMetrics.totalVehicles}
-                                </Typography>
-                            </Box>
-                            <DirectionsBusOutlined color="primary" />
-                        </Stack>
-                    </Paper>
-                </Grid>
-
-                {/* Assigned Students */}
-                <Grid item xs={12} sm={6} md={2}>
-                    <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5 }}>
-                        <Stack direction="row" justifyContent="space-between" alignItems="center">
-                            <Box>
-                                <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400 }}>
-                                    Assigned Students
-                                </Typography>
-                                <Typography variant="h6" sx={{ color: "text.primary", fontWeight: 400 }}>
-                                    {summaryMetrics.assignedStudents}
-                                </Typography>
-                            </Box>
-                            <PeopleAltOutlined color="info" />
-                        </Stack>
-                    </Paper>
-                </Grid>
-
-                {/* Expected Transport Fee */}
-                <Grid item xs={12} sm={6} md={2}>
-                    <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5 }}>
-                        <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400 }}>
-                            Expected Transport Fee
-                        </Typography>
-                        <Typography variant="h6" sx={{ color: "primary.main", fontWeight: 400 }}>
-                            ETB {formatCurrency(summaryMetrics.totalExpected)}
-                        </Typography>
-                    </Paper>
-                </Grid>
-
-                {/* Paid Transport Fee */}
-                <Grid item xs={12} sm={6} md={2}>
-                    <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5 }}>
-                        <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400 }}>
-                            Paid Transport Fee
-                        </Typography>
-                        <Typography variant="h6" sx={{ color: "success.main", fontWeight: 400 }}>
-                            ETB {formatCurrency(summaryMetrics.totalPaid)}
-                        </Typography>
-                    </Paper>
-                </Grid>
-
-                {/* Total Commission */}
-                <Grid item xs={12} sm={6} md={2}>
-                    <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5, bgcolor: "action.hover" }}>
-                        <Stack direction="row" justifyContent="space-between" alignItems="center">
-                            <Box>
-                                <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400 }}>
-                                    Total Commission
-                                </Typography>
-                                <Typography variant="h6" sx={{ color: "warning.dark", fontWeight: 400 }}>
-                                    ETB {formatCurrency(summaryMetrics.totalCommission)}
-                                </Typography>
-                            </Box>
-                            <PaidOutlined color="warning" />
-                        </Stack>
-                    </Paper>
-                </Grid>
-
-                {/* Commissioned Periods */}
-                <Grid item xs={12} sm={6} md={2}>
-                    <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5 }}>
-                        <Stack direction="row" justifyContent="space-between" alignItems="center">
-                            <Box>
-                                <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400 }}>
-                                    Commissioned Months
-                                </Typography>
-                                <Typography variant="h6" sx={{ color: "text.primary", fontWeight: 400 }}>
-                                    {summaryMetrics.commissionedPeriodsCount}
-                                </Typography>
-                            </Box>
-                            <CheckCircleOutline color="success" />
-                        </Stack>
-                    </Paper>
-                </Grid>
-            </Grid>
-
-            {/* Filter Bar */}
-            <Paper variant="outlined" sx={{ p: 2, borderRadius: 1.5 }}>
-                <Grid container spacing={1.5} alignItems="center">
-                    {/* Vehicle Autocomplete (behaves like Unilever UnderOver Van dropdown) */}
-                    <Grid item xs={12} sm={6} md={3}>
-                        <Autocomplete
-                            id="vehicle-select"
-                            size="small"
-                            fullWidth
-                            openOnFocus
-                            options={availableVehicles}
-                            value={selectedVehicle}
-                            onChange={(_event, newValue: VehicleOption | null) => {
-                                setSelectedVehicle(newValue);
-                                setPage(0);
-                            }}
-                            inputValue={vehicleInputValue}
-                            onInputChange={(_event, newInputValue) => {
-                                setVehicleInputValue(newInputValue);
-                                if (!newInputValue) {
-                                    setSelectedVehicle(null);
-                                }
-                            }}
-                            getOptionLabel={(option) => {
-                                if (!option) return "";
-                                const targaStr = option.targa ? ` [${option.targa}]` : "";
-                                return `${option.name}${targaStr} (${option.code})`;
-                            }}
-                            isOptionEqualToValue={(option, val) => option.code === val.code}
-                            filterOptions={vehicleFilterOptions}
-                            loading={isLoading}
-                            loadingText="Loading vehicles..."
-                            noOptionsText="No vehicles found"
-                            renderInput={(params) => (
-                                <TextField
-                                    {...params}
-                                    label="Vehicle"
-                                    placeholder="Search by name, Targa, or code..."
-                                    size="small"
-                                    InputProps={{
-                                        ...params.InputProps,
-                                        startAdornment: (
-                                            <>
-                                                <InputAdornment position="start">
-                                                    <DirectionsBusOutlined fontSize="small" color="action" />
-                                                </InputAdornment>
-                                                {params.InputProps.startAdornment}
-                                            </>
-                                        ),
-                                    }}
-                                />
-                            )}
-                            renderOption={(props, option, { inputValue }) => {
-                                const { key, ...otherProps } = props;
-                                const nameMatches = match(option.name, inputValue, { insideWords: true });
-                                const nameParts = parse(option.name, nameMatches);
-                                const codeMatches = match(option.code, inputValue, { insideWords: true });
-                                const codeParts = parse(option.code, codeMatches);
-                                const targaMatches = match(option.targa || "", inputValue, { insideWords: true });
-                                const targaParts = parse(option.targa || "", targaMatches);
-
-                                return (
-                                    <Box
-                                        component="li"
-                                        key={key || option.code}
-                                        sx={{
-                                            display: "flex",
-                                            justifyContent: "space-between",
-                                            alignItems: "center",
-                                            width: "100%",
-                                            gap: 1,
-                                            py: 0.5,
+        <Stack spacing={1} sx={{ px: 1, pb: 1, pt: 0, mt: { xs: 0, sm: "-8px" } }}>
+            {/* 1. Filter Section (Placed above Summary/KPI cards with slightly increased size) */}
+            <Paper elevation={0} variant="outlined" sx={{ p: 1.5, background: "white", borderRadius: 1.5 }}>
+                <Collapse in={showFilters}>
+                    <Grid container spacing={1.25} alignItems="center">
+                        {/* Vehicle Autocomplete (Van-style dropdown: open on focus, filters by name, targa, code) */}
+                        <Grid item xs={12} sm={6} md={3}>
+                            <Autocomplete
+                                id="vehicle-select"
+                                size="small"
+                                fullWidth
+                                openOnFocus
+                                selectOnFocus
+                                options={availableVehicles}
+                                value={selectedVehicle}
+                                onChange={(_event, newValue: VehicleOption | null) => {
+                                    setSelectedVehicle(newValue);
+                                    setPage(0);
+                                }}
+                                inputValue={vehicleInputValue}
+                                onInputChange={(_event, newInputValue, reason) => {
+                                    setVehicleInputValue(newInputValue);
+                                    if (!newInputValue && (reason === "clear" || reason === "input")) {
+                                        setSelectedVehicle(null);
+                                    }
+                                }}
+                                getOptionLabel={(option) => {
+                                    if (!option) return "";
+                                    const targaStr = option.targa ? ` [${option.targa}]` : "";
+                                    return `${option.name}${targaStr} (${option.code})`;
+                                }}
+                                isOptionEqualToValue={(option, val) => option.code === val?.code}
+                                filterOptions={vehicleFilterOptions}
+                                loading={isLoading}
+                                loadingText="Loading vehicles..."
+                                noOptionsText="No vehicles found"
+                                renderInput={(params) => (
+                                    <TextField
+                                        {...params}
+                                        label="Vehicle"
+                                        placeholder="Search by name, Targa, or code..."
+                                        size="small"
+                                        InputProps={{
+                                            ...params.InputProps,
+                                            startAdornment: (
+                                                <>
+                                                    <InputAdornment position="start">
+                                                        <DirectionsBusOutlined fontSize="small" color="action" />
+                                                    </InputAdornment>
+                                                    {params.InputProps.startAdornment}
+                                                </>
+                                            ),
                                         }}
-                                        {...otherProps}
-                                    >
-                                        <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                                            <Typography
-                                                variant="body2"
-                                                sx={{
-                                                    overflow: "hidden",
-                                                    textOverflow: "ellipsis",
-                                                    whiteSpace: "nowrap",
-                                                    fontWeight: 400,
-                                                }}
-                                            >
-                                                {nameParts.map((part, index) => (
-                                                    <span
-                                                        key={index}
-                                                        style={{
-                                                            fontWeight: part.highlight ? 600 : 400,
-                                                            color: part.highlight ? theme.palette.primary.main : "inherit",
-                                                        }}
+                                    />
+                                )}
+                                renderOption={(props, option, { inputValue }) => {
+                                    const { key, ...otherProps } = props;
+                                    const nameMatches = match(option.name, inputValue, { insideWords: true });
+                                    const nameParts = parse(option.name, nameMatches);
+                                    const codeMatches = match(option.code, inputValue, { insideWords: true });
+                                    const codeParts = parse(option.code, codeMatches);
+                                    const targaMatches = match(option.targa || "", inputValue, { insideWords: true });
+                                    const targaParts = parse(option.targa || "", targaMatches);
+
+                                    return (
+                                        <Box
+                                            component="li"
+                                            key={key || option.code}
+                                            sx={{
+                                                display: "flex",
+                                                justifyContent: "space-between",
+                                                alignItems: "center",
+                                                width: "100%",
+                                                gap: 1,
+                                                py: 0.5,
+                                            }}
+                                            {...otherProps}
+                                        >
+                                            <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                                                <Typography
+                                                    variant="body2"
+                                                    sx={{
+                                                        overflow: "hidden",
+                                                        textOverflow: "ellipsis",
+                                                        whiteSpace: "nowrap",
+                                                        fontWeight: 400,
+                                                    }}
+                                                >
+                                                    {nameParts.map((part, index) => (
+                                                        <span
+                                                            key={index}
+                                                            style={{
+                                                                fontWeight: part.highlight ? 600 : 400,
+                                                                color: part.highlight ? theme.palette.primary.main : "inherit",
+                                                            }}
+                                                        >
+                                                            {part.text}
+                                                        </span>
+                                                    ))}
+                                                </Typography>
+                                                {option.targa && (
+                                                    <Typography
+                                                        variant="caption"
+                                                        sx={{ color: "text.secondary", fontWeight: 400 }}
                                                     >
-                                                        {part.text}
-                                                    </span>
-                                                ))}
-                                            </Typography>
-                                            {option.targa && (
+                                                        Targa:{" "}
+                                                        {targaParts.map((part, index) => (
+                                                            <span
+                                                                key={index}
+                                                                style={{
+                                                                    fontWeight: part.highlight ? 600 : 400,
+                                                                    color: part.highlight ? theme.palette.primary.main : "inherit",
+                                                                }}
+                                                            >
+                                                                {part.text}
+                                                            </span>
+                                                        ))}
+                                                    </Typography>
+                                                )}
+                                            </Box>
+
+                                            {option.code && (
                                                 <Typography
                                                     variant="caption"
-                                                    sx={{ color: "text.secondary", fontWeight: 400 }}
+                                                    sx={{
+                                                        color: "text.secondary",
+                                                        flexShrink: 0,
+                                                        backgroundColor: "action.hover",
+                                                        px: 0.75,
+                                                        py: 0.25,
+                                                        borderRadius: 0.5,
+                                                        fontWeight: 400,
+                                                    }}
                                                 >
-                                                    Targa:{" "}
-                                                    {targaParts.map((part, index) => (
+                                                    {codeParts.map((part, index) => (
                                                         <span
                                                             key={index}
                                                             style={{
@@ -773,574 +664,905 @@ export default function VehicleCommissionReport() {
                                                 </Typography>
                                             )}
                                         </Box>
+                                    );
+                                }}
+                            />
+                        </Grid>
 
-                                        {option.code && (
-                                            <Typography
-                                                variant="caption"
-                                                sx={{
-                                                    color: "text.secondary",
-                                                    flexShrink: 0,
-                                                    backgroundColor: "action.hover",
-                                                    px: 0.75,
-                                                    py: 0.25,
-                                                    borderRadius: 0.5,
-                                                    fontWeight: 400,
-                                                }}
-                                            >
-                                                {codeParts.map((part, index) => (
-                                                    <span
-                                                        key={index}
-                                                        style={{
-                                                            fontWeight: part.highlight ? 600 : 400,
-                                                            color: part.highlight ? theme.palette.primary.main : "inherit",
-                                                        }}
-                                                    >
-                                                        {part.text}
-                                                    </span>
-                                                ))}
-                                            </Typography>
-                                        )}
-                                    </Box>
-                                );
-                            }}
-                        />
-                    </Grid>
+                        {/* Month / Period Filter */}
+                        <Grid item xs={12} sm={6} md={2.5}>
+                            <FormControl fullWidth size="small">
+                                <InputLabel id="vehicle-month-label">Month / Period</InputLabel>
+                                <Select
+                                    labelId="vehicle-month-label"
+                                    value={month}
+                                    label="Month / Period"
+                                    onChange={(e: SelectChangeEvent) => {
+                                        setMonth(e.target.value);
+                                        setPage(0);
+                                    }}
+                                >
+                                    <MenuItem value="ALL">All Months</MenuItem>
+                                    {ETHIOPIAN_MONTHS.map((m) => (
+                                        <MenuItem key={m} value={m}>
+                                            {m}
+                                        </MenuItem>
+                                    ))}
+                                </Select>
+                            </FormControl>
+                        </Grid>
 
-                    {/* Ethiopian Month / Period */}
-                    <Grid item xs={12} sm={6} md={2}>
-                        <FormControl fullWidth size="small">
-                            <InputLabel id="ethiopian-month-label">Month / Period</InputLabel>
-                            <Select
-                                labelId="ethiopian-month-label"
-                                value={month}
-                                label="Month / Period"
-                                onChange={(e: SelectChangeEvent) => {
-                                    setMonth(e.target.value);
+                        {/* Start Date */}
+                        <Grid item xs={12} sm={6} md={2.25}>
+                            <DatePicker
+                                label="Start Date"
+                                value={startDate}
+                                onChange={(newValue) => {
+                                    setStartDate(newValue);
                                     setPage(0);
                                 }}
-                            >
-                                <MenuItem value="ALL">All Months</MenuItem>
-                                {ETHIOPIAN_MONTHS.map((m) => (
-                                    <MenuItem key={m} value={m}>
-                                        {m}
-                                    </MenuItem>
-                                ))}
-                            </Select>
-                        </FormControl>
-                    </Grid>
+                                slotProps={{
+                                    textField: {
+                                        size: "small",
+                                        fullWidth: true,
+                                    },
+                                }}
+                            />
+                        </Grid>
 
-                    {/* Start Date */}
-                    <Grid item xs={12} sm={6} md={2}>
-                        <DatePicker
-                            label="Start Date"
-                            value={startDate}
-                            onChange={(newValue) => {
-                                setStartDate(newValue);
-                                setPage(0);
-                            }}
-                            slotProps={{
-                                textField: {
-                                    size: "small",
-                                    fullWidth: true,
-                                },
-                            }}
-                        />
-                    </Grid>
-
-                    {/* End Date */}
-                    <Grid item xs={12} sm={6} md={2}>
-                        <DatePicker
-                            label="End Date"
-                            value={endDate}
-                            onChange={(newValue) => {
-                                setEndDate(newValue);
-                                setPage(0);
-                            }}
-                            slotProps={{
-                                textField: {
-                                    size: "small",
-                                    fullWidth: true,
-                                },
-                            }}
-                        />
-                    </Grid>
-
-                    {/* Payment Status */}
-                    <Grid item xs={12} sm={6} md={1.5}>
-                        <FormControl fullWidth size="small">
-                            <InputLabel id="payment-status-label">Status</InputLabel>
-                            <Select
-                                labelId="payment-status-label"
-                                value={paymentStatus}
-                                label="Status"
-                                onChange={(e: SelectChangeEvent) => {
-                                    setPaymentStatus(e.target.value as PaymentStatusFilter);
+                        {/* End Date */}
+                        <Grid item xs={12} sm={6} md={2.25}>
+                            <DatePicker
+                                label="End Date"
+                                value={endDate}
+                                onChange={(newValue) => {
+                                    setEndDate(newValue);
                                     setPage(0);
                                 }}
-                            >
-                                <MenuItem value="ALL">All Statuses</MenuItem>
-                                <MenuItem value="PAID">PAID</MenuItem>
-                                <MenuItem value="UNPAID">UNPAID</MenuItem>
-                                <MenuItem value="PARTIAL">PARTIAL</MenuItem>
-                                <MenuItem value="FULLY_PAID">FULLY_PAID</MenuItem>
-                            </Select>
-                        </FormControl>
-                    </Grid>
+                                slotProps={{
+                                    textField: {
+                                        size: "small",
+                                        fullWidth: true,
+                                    },
+                                }}
+                            />
+                        </Grid>
 
-                    {/* Search Student / Text */}
-                    <Grid item xs={12} sm={6} md={1.5}>
-                        <TextField
-                            fullWidth
-                            size="small"
-                            label="Search Student"
-                            placeholder="Name or code..."
-                            value={studentSearch}
-                            onChange={(e) => {
-                                setStudentSearch(e.target.value);
-                                setPage(0);
-                            }}
-                            InputProps={{
-                                startAdornment: (
-                                    <InputAdornment position="start">
-                                        <Search fontSize="small" color="action" />
-                                    </InputAdornment>
-                                ),
-                            }}
-                        />
-                    </Grid>
-
-                    {/* Options: Detail Switch & Clear Filters */}
-                    <Grid item xs={12}>
-                        <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap">
+                        {/* Options row */}
+                        <Grid item xs={12} sm={6} md={2}>
                             <FormControlLabel
                                 control={
                                     <Switch
                                         size="small"
                                         checked={detail}
                                         onChange={(e) => setDetail(e.target.checked)}
+                                        color="primary"
                                     />
                                 }
                                 label={
-                                    <Typography variant="body2" sx={{ color: "text.secondary", fontWeight: 400 }}>
-                                        Include Transactions (Document Definitions 342 & 343)
+                                    <Typography variant="body2" sx={{ color: "text.secondary", fontWeight: 400, fontSize: "0.85rem" }}>
+                                        Include Transactions
                                     </Typography>
                                 }
+                                sx={{ my: 0 }}
                             />
+                        </Grid>
+                    </Grid>
+                </Collapse>
 
+                {/* Toolbar: Run Report & Clear Filter on left; Hide Filters & Fullscreen on far right */}
+                <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1} sx={{ mt: showFilters ? 1.5 : 0 }}>
+                    <Stack direction="row" spacing={1} alignItems="center">
+                        <Button
+                            size="small"
+                            variant="contained"
+                            color="primary"
+                            onClick={() => {
+                                setPage(0);
+                                refetch();
+                            }}
+                            disabled={isFetching}
+                            sx={{ fontWeight: 500, textTransform: "none", px: 1.5 }}
+                        >
+                            Run Report
+                        </Button>
+
+                        {!isFullscreen && (
                             <Button
                                 size="small"
+                                variant="outlined"
                                 color="inherit"
-                                startIcon={<FilterAltOff />}
+                                startIcon={<FilterAltOff fontSize="small" />}
                                 onClick={handleResetFilters}
+                                sx={{ fontWeight: 400, textTransform: "none", px: 1.5 }}
                             >
-                                Clear Filters
+                                Clear Filter
                             </Button>
-                        </Stack>
-                    </Grid>
-                </Grid>
+                        )}
+                    </Stack>
+
+                    <Stack direction="row" spacing={1} alignItems="center">
+                        <Tooltip title={showFilters ? "Hide Filters" : "Show Filters"}>
+                            <IconButton
+                                size="small"
+                                aria-label={showFilters ? "Hide Filters" : "Show Filters"}
+                                onClick={() => setShowFilters((prev) => !prev)}
+                                color="inherit"
+                                sx={{ border: "1px solid", borderColor: "divider", p: 0.5 }}
+                            >
+                                {showFilters ? <FilterAltOff fontSize="small" /> : <FilterAlt fontSize="small" />}
+                            </IconButton>
+                        </Tooltip>
+
+                        <Tooltip title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"} disableInteractive>
+                            <IconButton
+                                size="small"
+                                aria-label={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setIsFullscreen((prev) => !prev);
+                                }}
+                                color="inherit"
+                                sx={{ border: "1px solid", borderColor: "divider", p: 0.5, cursor: "pointer" }}
+                            >
+                                {isFullscreen ? (
+                                    <CloseFullscreen fontSize="small" sx={{ pointerEvents: "none" }} />
+                                ) : (
+                                    <OpenInFull fontSize="small" sx={{ pointerEvents: "none" }} />
+                                )}
+                            </IconButton>
+                        </Tooltip>
+                    </Stack>
+                </Stack>
             </Paper>
 
-            {/* Error Message */}
-            {error && (
-                <Alert
-                    severity="error"
-                    action={
-                        <Button color="inherit" size="small" onClick={() => refetch()}>
-                            Retry
-                        </Button>
-                    }
-                >
-                    {error instanceof Error ? error.message : "Failed to load vehicle commission report."}
+            {/* 2. KPI Summary Cards */}
+            <Grid container spacing={1}>
+                {/* 1. Total Vehicles */}
+                <Grid item xs={6} sm={4} md={3}>
+                    <Paper variant="outlined" sx={{ py: 1, px: 1.5, borderRadius: 1.5, background: "white", height: "100%" }}>
+                        <Stack direction="row" justifyContent="space-between" alignItems="center">
+                            <Box>
+                                <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400, fontSize: "0.78rem" }}>
+                                    Total Vehicles
+                                </Typography>
+                                <Typography variant="h6" sx={{ color: "text.primary", fontWeight: 600, fontSize: "1.15rem" }}>
+                                    {summaryMetrics.totalVehicles}
+                                </Typography>
+                            </Box>
+                            <DirectionsBusOutlined color="primary" sx={{ fontSize: 22 }} />
+                        </Stack>
+                    </Paper>
+                </Grid>
+
+                {/* 2. Active Vehicles with Transactions */}
+                <Grid item xs={6} sm={4} md={3}>
+                    <Paper variant="outlined" sx={{ py: 1, px: 1.5, borderRadius: 1.5, background: "white", height: "100%" }}>
+                        <Stack direction="row" justifyContent="space-between" alignItems="center">
+                            <Box>
+                                <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400, fontSize: "0.78rem" }}>
+                                    Active Vehicles with Transactions
+                                </Typography>
+                                <Typography variant="h6" sx={{ color: "info.main", fontWeight: 600, fontSize: "1.15rem" }}>
+                                    {summaryMetrics.activeVehiclesWithTransactions}
+                                </Typography>
+                            </Box>
+                            <CheckCircleOutline color="info" sx={{ fontSize: 22 }} />
+                        </Stack>
+                    </Paper>
+                </Grid>
+
+                {/* 3. Total Students */}
+                <Grid item xs={6} sm={4} md={3}>
+                    <Paper variant="outlined" sx={{ py: 1, px: 1.5, borderRadius: 1.5, background: "white", height: "100%" }}>
+                        <Stack direction="row" justifyContent="space-between" alignItems="center">
+                            <Box>
+                                <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400, fontSize: "0.78rem" }}>
+                                    Total Students
+                                </Typography>
+                                <Typography variant="h6" sx={{ color: "text.primary", fontWeight: 600, fontSize: "1.15rem" }}>
+                                    {summaryMetrics.totalStudents}
+                                </Typography>
+                            </Box>
+                            <PersonOutline color="action" sx={{ fontSize: 22 }} />
+                        </Stack>
+                    </Paper>
+                </Grid>
+
+                {/* 4. Total Vehicle Payments */}
+                <Grid item xs={6} sm={4} md={3}>
+                    <Paper variant="outlined" sx={{ py: 1, px: 1.5, borderRadius: 1.5, background: "white", height: "100%" }}>
+                        <Stack direction="row" justifyContent="space-between" alignItems="center">
+                            <Box>
+                                <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400, fontSize: "0.78rem" }}>
+                                    Total Vehicle Payments
+                                </Typography>
+                                <Typography variant="h6" sx={{ color: "primary.main", fontWeight: 600, fontSize: "1.15rem" }}>
+                                    ETB {formatCurrency(summaryMetrics.totalVehicleAmount)}
+                                </Typography>
+                            </Box>
+                            <DirectionsBusOutlined color="primary" sx={{ fontSize: 22 }} />
+                        </Stack>
+                    </Paper>
+                </Grid>
+
+                {/* 5. Total Expected Commission */}
+                <Grid item xs={6} sm={4} md={4}>
+                    <Paper variant="outlined" sx={{ py: 1, px: 1.5, borderRadius: 1.5, background: "white", height: "100%" }}>
+                        <Stack direction="row" justifyContent="space-between" alignItems="center">
+                            <Box>
+                                <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400, fontSize: "0.78rem" }}>
+                                    Total Expected Commission
+                                </Typography>
+                                <Typography variant="h6" sx={{ color: "black", fontWeight: 600, fontSize: "1.15rem" }}>
+                                    ETB {formatCurrency(summaryMetrics.totalExpectedCommissionAmount)}
+                                </Typography>
+                            </Box>
+                            <PaidOutlined color="action" sx={{ fontSize: 22 }} />
+                        </Stack>
+                    </Paper>
+                </Grid>
+
+                {/* 6. Total Commission Paid */}
+                <Grid item xs={6} sm={4} md={4}>
+                    <Paper variant="outlined" sx={{ py: 1, px: 1.5, borderRadius: 1.5, background: "white", height: "100%" }}>
+                        <Stack direction="row" justifyContent="space-between" alignItems="center">
+                            <Box>
+                                <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400, fontSize: "0.78rem" }}>
+                                    Total Commission Paid
+                                </Typography>
+                                <Typography variant="h6" sx={{ color: "black", fontWeight: 600, fontSize: "1.15rem" }}>
+                                    ETB {formatCurrency(summaryMetrics.totalCommissionAmount)}
+                                </Typography>
+                            </Box>
+                            <PaidOutlined color="action" sx={{ fontSize: 22 }} />
+                        </Stack>
+                    </Paper>
+                </Grid>
+
+                {/* 7. Total Remaining Amount */}
+                <Grid item xs={12} sm={4} md={4}>
+                    <Paper variant="outlined" sx={{ py: 1, px: 1.5, borderRadius: 1.5, background: "white", height: "100%" }}>
+                        <Stack direction="row" justifyContent="space-between" alignItems="center">
+                            <Box>
+                                <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400, fontSize: "0.78rem" }}>
+                                    Total Remaining Amount
+                                </Typography>
+                                <Typography variant="h6" sx={{ color: "error.main", fontWeight: 600, fontSize: "1.15rem" }}>
+                                    ETB {formatCurrency(summaryMetrics.totalRemainingAmount)}
+                                </Typography>
+                            </Box>
+                            <AccountBalanceWalletOutlined color="error" sx={{ fontSize: 22 }} />
+                        </Stack>
+                    </Paper>
+                </Grid>
+            </Grid>
+
+            {/* Error state */}
+            {isError && (
+                <Alert severity="error" sx={{ mb: 1, borderRadius: 1.5 }}>
+                    {(error as Error)?.message || "Failed to load ወተመህ Revenue Report"}
                 </Alert>
             )}
 
-            {/* Main Report Table Container */}
-            <Paper variant="outlined" sx={{ flexGrow: 1, borderRadius: 1.5, overflow: "hidden" }} ref={componentRef}>
-                <TableContainer sx={{ maxHeight: "calc(100vh - 430px)" }}>
-                    <Table stickyHeader size="small">
-                        <TableHead>
-                            <TableRow>
-                                <TableCell sx={{ width: 48, fontWeight: "bold" }}>
-                                    <IconButton size="small" onClick={toggleAllCurrentPageRows}>
-                                        <KeyboardArrowDown fontSize="small" />
-                                    </IconButton>
-                                </TableCell>
-                                <TableCell sx={{ fontWeight: "bold" }}>No.</TableCell>
-                                <TableCell sx={{ fontWeight: "bold" }}>Vehicle</TableCell>
-                                <TableCell sx={{ fontWeight: "bold" }}>Student Code</TableCell>
-                                <TableCell sx={{ fontWeight: "bold" }}>Student Name</TableCell>
-                                <TableCell sx={{ fontWeight: "bold" }}>Grade / Class</TableCell>
-                                <TableCell sx={{ fontWeight: "bold" }}>Section</TableCell>
-                                <TableCell sx={{ fontWeight: "bold" }}>Month</TableCell>
-                                <TableCell align="right" sx={{ fontWeight: "bold" }}>
-                                    Expected Amount
-                                </TableCell>
-                                <TableCell align="right" sx={{ fontWeight: "bold" }}>
-                                    Paid Amount
-                                </TableCell>
-                                <TableCell align="right" sx={{ fontWeight: "bold" }}>
-                                    Commission
-                                </TableCell>
-                                <TableCell align="right" sx={{ fontWeight: "bold" }}>
-                                    Remaining
-                                </TableCell>
-                                <TableCell align="center" sx={{ fontWeight: "bold" }}>
-                                    Status
-                                </TableCell>
-                            </TableRow>
-                        </TableHead>
+            {/* Loading state */}
+            {isLoading ? (
+                <Box
+                    sx={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        minHeight: 280,
+                        background: "white",
+                        borderRadius: 2,
+                        p: 4,
+                    }}
+                >
+                    <FadingBalls color="black" />
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+                        Loading ወተመህ Revenue Report...
+                    </Typography>
+                </Box>
+            ) : filteredRecords.length === 0 ? (
+                <NoReportDataFound />
+            ) : (
+                <Paper
+                    variant="outlined"
+                    sx={{
+                        background: "white",
+                        borderRadius: 2,
+                        p: 1.5,
+                        transition: theme.transitions.create(["width", "left"], {
+                            easing: theme.transitions.easing.sharp,
+                            duration: theme.transitions.duration.enteringScreen,
+                        }),
+                        ...(isFullscreen && {
+                            position: "fixed",
+                            top: { xs: "56px", sm: "64px" },
+                            left: isSmallScreen ? 0 : (navDrawerOpened ? `${drawerWidth}px` : "49px"),
+                            width: isSmallScreen ? "100%" : `calc(100vw - ${navDrawerOpened ? drawerWidth : 49}px)`,
+                            right: 0,
+                            bottom: 0,
+                            height: { xs: "calc(100vh - 56px)", sm: "calc(100vh - 64px)" },
+                            zIndex: 1200,
+                            p: 2,
+                            boxSizing: "border-box",
+                            display: "flex",
+                            flexDirection: "column",
+                            overflow: "hidden",
+                            borderRadius: 0,
+                        }),
+                    }}
+                >
+                    <Stack
+                        direction="row"
+                        justifyContent="space-between"
+                        alignItems="center"
+                        sx={{ pb: 1, mb: 1, borderBottom: "1px solid", borderColor: "divider", flexShrink: 0 }}
+                    >
+                        <Typography variant="subtitle1" sx={{ fontWeight: "bold" }}>
+                            ወተመህ Revenue Report
+                        </Typography>
+                        <Stack direction="row" spacing={1} alignItems="center">
+                            <Button
+                                size="small"
+                                variant="outlined"
+                                color="inherit"
+                                startIcon={<Print fontSize="small" />}
+                                onClick={handlePrint}
+                                disabled={filteredRecords.length === 0}
+                                sx={{ fontWeight: 400, textTransform: "none" }}
+                            >
+                                Print
+                            </Button>
+                            <Button
+                                size="small"
+                                variant="contained"
+                                color="success"
+                                startIcon={<FileDownloadOutlined fontSize="small" />}
+                                onClick={handleExportExcel}
+                                disabled={filteredRecords.length === 0}
+                                sx={{ fontWeight: 400, textTransform: "none" }}
+                            >
+                                Export
+                            </Button>
+                            <Tooltip title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"} disableInteractive>
+                                <IconButton
+                                    size="small"
+                                    aria-label={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        setIsFullscreen((prev) => !prev);
+                                    }}
+                                    color="inherit"
+                                    sx={{ border: "1px solid", borderColor: "divider", p: 0.5, cursor: "pointer" }}
+                                >
+                                    {isFullscreen ? (
+                                        <CloseFullscreen fontSize="small" sx={{ pointerEvents: "none" }} />
+                                    ) : (
+                                        <OpenInFull fontSize="small" sx={{ pointerEvents: "none" }} />
+                                    )}
+                                </IconButton>
+                            </Tooltip>
+                        </Stack>
+                    </Stack>
+                    <TableContainer
+                        ref={componentRef}
+                        sx={{
+                            overflowX: "auto",
+                            overflowY: isFullscreen ? "auto" : "visible",
+                            flex: isFullscreen ? 1 : "none",
+                        }}
+                    >
+                        <Table size="small" aria-label="vehicle commission table">
+                            <TableHead sx={{ bgcolor: "#f8f9fa" }}>
+                                <TableRow>
+                                    <TableCell sx={{ width: 44, p: 0.5 }}>
+                                        <IconButton
+                                            size="small"
+                                            onClick={toggleAllCurrentPageRows}
+                                            title="Expand / Collapse current page"
+                                        >
+                                            <KeyboardArrowDown fontSize="small" />
+                                        </IconButton>
+                                    </TableCell>
+                                    <TableCell sx={{ fontWeight: "bold" }}>No.</TableCell>
+                                    <TableCell sx={{ fontWeight: "bold" }}>Vehicle Name</TableCell>
+                                    <TableCell sx={{ fontWeight: "bold" }}>Vehicle Plate</TableCell>
+                                    <TableCell sx={{ fontWeight: "bold" }}>Driver Name</TableCell>
+                                    <TableCell align="center" sx={{ fontWeight: "bold" }}>
+                                        Student Count
+                                    </TableCell>
+                                    <TableCell align="right" sx={{ fontWeight: "bold" }}>
+                                        Total Vehicle Payment
+                                    </TableCell>
+                                    <TableCell align="right" sx={{ fontWeight: "bold" }}>
+                                        Total Expected Commission
+                                    </TableCell>
+                                    <TableCell align="right" sx={{ fontWeight: "bold" }}>
+                                        Total Commission Paid
+                                    </TableCell>
+                                    <TableCell align="right" sx={{ fontWeight: "bold" }}>
+                                        Total Remaining Commission
+                                    </TableCell>
+                                </TableRow>
+                            </TableHead>
 
-                        <TableBody>
-                            {isFetching && filteredRecords.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={13} align="center" sx={{ py: 6 }}>
-                                        <Stack direction="column" alignItems="center" spacing={2}>
-                                            <FadingBalls color={theme.palette.primary.main} width="40px" height="15px" />
-                                            <Typography variant="body2" sx={{ color: "text.secondary", fontWeight: 400 }}>
-                                                Loading vehicle commission records...
-                                            </Typography>
-                                        </Stack>
-                                    </TableCell>
-                                </TableRow>
-                            ) : filteredRecords.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={13} align="center" sx={{ py: 4 }}>
-                                        <NoReportDataFound />
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                paginatedRecords.map((record, index) => {
+                            <TableBody>
+                                {paginatedRecords.map((item, index) => {
                                     const globalIndex = page * rowsPerPage + index;
-                                    const rowKey = String(record.studentCode ?? record.personCode ?? globalIndex);
-                                    const isExpanded = Boolean(expandedRows[String(globalIndex)]);
-                                    const studentName = getRecordStudentName(record);
-                                    const studentCode = getRecordStudentCode(record);
-                                    const gradeVal = getRecordGrade(record);
-                                    const sectionVal = getRecordSection(record);
-                                    const vehicleDisplay = getRecordVehicleDisplay(record);
-                                    const rowData = getVehicleRecordRowData(record, month);
-                                    const txs = rowData.transactions;
+                                    const rowKey = String(globalIndex);
+                                    const isExpanded = Boolean(expandedRows[rowKey]);
+                                    const metrics = getVehicleRowMetrics(item, month);
+                                    const paymentInfoList = Array.isArray(item.paymentInfo) ? item.paymentInfo : [];
 
                                     return (
-                                        <React.Fragment key={rowKey}>
+                                        <React.Fragment key={item.vehicleCode || rowKey}>
                                             <TableRow
                                                 hover
                                                 sx={{
                                                     backgroundColor: isExpanded ? "action.hover" : "inherit",
-                                                    "& > *": { borderBottom: isExpanded ? "unset" : undefined },
+                                                    "& > *": { borderBottom: "unset" },
                                                 }}
                                             >
-                                                {/* Expand Arrow */}
-                                                <TableCell>
+                                                {/* Expand row button */}
+                                                <TableCell sx={{ p: 0.5 }}>
                                                     <IconButton
+                                                        aria-label="expand row"
                                                         size="small"
-                                                        onClick={() => toggleExpandRow(String(globalIndex))}
+                                                        onClick={() => toggleExpandRow(rowKey)}
                                                     >
-                                                        {isExpanded ? <KeyboardArrowUp /> : <KeyboardArrowDown />}
+                                                        {isExpanded ? (
+                                                            <KeyboardArrowUp fontSize="small" />
+                                                        ) : (
+                                                            <KeyboardArrowDown fontSize="small" />
+                                                        )}
                                                     </IconButton>
                                                 </TableCell>
 
                                                 {/* No. */}
-                                                <TableCell sx={{ color: "text.secondary" }}>
-                                                    {globalIndex + 1}
-                                                </TableCell>
+                                                <TableCell sx={{ fontWeight: 400 }}>{globalIndex + 1}</TableCell>
 
-                                                {/* Vehicle */}
-                                                <TableCell sx={{ color: "text.primary" }}>
-                                                    {vehicleDisplay}
-                                                </TableCell>
-
-                                                {/* Student Code */}
-                                                <TableCell sx={{ color: "text.primary" }}>
-                                                    {studentCode}
-                                                </TableCell>
-
-                                                {/* Student Name */}
-                                                <TableCell>
-                                                    {studentName}
-                                                </TableCell>
-
-                                                {/* Grade */}
-                                                <TableCell>
-                                                    {gradeVal !== "-" ? `${gradeVal}` : "-"}
-                                                </TableCell>
-
-                                                {/* Section */}
-                                                <TableCell>
-                                                    {sectionVal}
-                                                </TableCell>
-
-                                                {/* Period / Month */}
-                                                <TableCell>
-                                                    {rowData.monthLabel}
-                                                </TableCell>
-
-                                                {/* Expected Amount */}
-                                                <TableCell align="right">
-                                                    ETB {formatCurrency(rowData.expected)}
-                                                </TableCell>
-
-                                                {/* Paid Amount */}
-                                                <TableCell align="right" sx={{ color: "success.main" }}>
-                                                    ETB {formatCurrency(rowData.paid)}
-                                                </TableCell>
-
-                                                {/* Commission Amount */}
-                                                <TableCell align="right">
-                                                    <Stack direction="row" justifyContent="flex-end" alignItems="center" spacing={0.75}>
-                                                        {rowData.commissioned && (
-                                                            <Chip
-                                                                size="small"
-                                                                label="Commissioned"
-                                                                color="warning"
-                                                                variant="outlined"
-                                                                sx={{ height: 20, fontSize: "0.68rem" }}
-                                                            />
-                                                        )}
-                                                        <Typography variant="body2" sx={{ fontWeight: 400, color: rowData.commissionAmount > 0 ? "warning.dark" : "inherit" }}>
-                                                            ETB {formatCurrency(rowData.commissionAmount)}
+                                                {/* 1. Vehicle Name */}
+                                                <TableCell sx={{ fontWeight: 400 }}>
+                                                    <Typography variant="body2" sx={{ fontWeight: 500, color: "text.primary" }}>
+                                                        {item.vehicleName || "-"}
+                                                    </Typography>
+                                                    {item.vehicleCode && (
+                                                        <Typography variant="caption" sx={{ color: "text.secondary", fontFamily: "monospace" }}>
+                                                            {item.vehicleCode}
                                                         </Typography>
-                                                    </Stack>
+                                                    )}
                                                 </TableCell>
 
-                                                {/* Remaining Balance */}
-                                                <TableCell align="right" sx={{ color: rowData.remaining > 0 ? "error.main" : "text.secondary" }}>
-                                                    ETB {formatCurrency(rowData.remaining)}
+                                                {/* 2. Vehicle Plate */}
+                                                <TableCell sx={{ fontWeight: 400 }}>
+                                                    {item.vehicleTarga ? (
+                                                        <Chip
+                                                            size="small"
+                                                            label={item.vehicleTarga}
+                                                            variant="outlined"
+                                                            sx={{ fontWeight: 400 }}
+                                                        />
+                                                    ) : (
+                                                        "-"
+                                                    )}
                                                 </TableCell>
 
-                                                {/* Payment Status */}
-                                                <TableCell align="center">
-                                                    {getStatusChip(rowData.status)}
-                                                </TableCell>
-                                            </TableRow>
+                                                {/* 3. Driver Name */}
+                                                <TableCell sx={{ fontWeight: 400 }}>{item.driverName || "-"}</TableCell>
 
-                                            {/* Expanded Row Breakdown & Transactions */}
-                                            <TableRow>
+                                                {/* 4. Student Count */}
+                                                <TableCell align="center" sx={{ fontWeight: 400 }}>
+                                                    <Chip
+                                                        size="small"
+                                                        label={metrics.studentCount}
+                                                        color={metrics.studentCount > 0 ? "primary" : "default"}
+                                                        variant={metrics.studentCount > 0 ? "filled" : "outlined"}
+                                                        sx={{ fontWeight: 400 }}
+                                                    />
+                                                </TableCell>
+
+                                                {/* 5. Total Vehicle Payment */}
+                                                <TableCell align="right" sx={{ fontWeight: 400 }}>
+                                                    ETB {formatCurrency(metrics.totalAmountPaidForVehicle)}
+                                                </TableCell>
+
+                                                {/* 6. Total Expected Commission */}
+                                                <TableCell align="right" sx={{ fontWeight: 400, color: metrics.totalExpectedCommissionAmount > 0 ? "warning.dark" : "inherit" }}>
+                                                    ETB {formatCurrency(metrics.totalExpectedCommissionAmount)}
+                                                </TableCell>
+
+                                                {/* 7. Total Commission Paid */}
+                                                <TableCell align="right" sx={{ fontWeight: 400, color: metrics.totalCommissionAmount > 0 ? "warning.dark" : "inherit" }}>
+                                                    ETB {formatCurrency(metrics.totalCommissionAmount)}
+                                                </TableCell>
+
+                                                {/* 8. Total Remaining Commission */}
                                                 <TableCell
-                                                    colSpan={13}
+                                                    align="right"
                                                     sx={{
-                                                        p: 0,
-                                                        backgroundColor: "inherit",
+                                                        fontWeight: 500,
+                                                        color: metrics.totalRemainingCommission > 0 ? "error.main" : "text.secondary",
                                                     }}
                                                 >
-                                                    <Collapse in={isExpanded} timeout="auto" unmountOnExit>
-                                                        <Box
-                                                            sx={{
-                                                                p: 2,
-                                                                m: 1,
-                                                                borderRadius: 1,
-                                                                backgroundColor: "#f4f5f7",
-                                                                border: "1px solid #dcdfe4",
-                                                            }}
-                                                        >
-                                                            <Typography
-                                                                variant="subtitle2"
-                                                                sx={{
-                                                                    mb: 1.5,
-                                                                    fontWeight: "bold",
-                                                                    color: "#374151",
-                                                                }}
-                                                            >
-                                                                Vehicle Transport Commission & Transactions: {studentName} ({studentCode}) — {vehicleDisplay}
-                                                            </Typography>
-
-                                                            {/* Monthly Breakdown Table */}
-                                                            <Table size="small" sx={{ mb: 2, backgroundColor: "background.paper", borderRadius: 1 }}>
-                                                                <TableHead>
-                                                                    <TableRow sx={{ backgroundColor: "action.hover" }}>
-                                                                        <TableCell sx={{ fontWeight: "bold" }}>Month / Period</TableCell>
-                                                                        <TableCell align="right" sx={{ fontWeight: "bold" }}>Expected Amount</TableCell>
-                                                                        <TableCell align="right" sx={{ fontWeight: "bold" }}>Paid Amount</TableCell>
-                                                                        <TableCell align="right" sx={{ fontWeight: "bold" }}>Commission</TableCell>
-                                                                        <TableCell align="center" sx={{ fontWeight: "bold" }}>Commission Status</TableCell>
-                                                                        <TableCell align="right" sx={{ fontWeight: "bold" }}>Remaining</TableCell>
-                                                                        <TableCell align="center" sx={{ fontWeight: "bold" }}>Status</TableCell>
-                                                                    </TableRow>
-                                                                </TableHead>
-                                                                <TableBody>
-                                                                    {Array.isArray(record.paymentInfo) && record.paymentInfo.length > 0 ? (
-                                                                        record.paymentInfo.map((p) => (
-                                                                            <TableRow key={p.payment} hover>
-                                                                                <TableCell sx={{ color: "text.primary" }}>
-                                                                                    {p.payment} {p.nameAm ? `(${p.nameAm})` : ""}
-                                                                                </TableCell>
-                                                                                <TableCell align="right">
-                                                                                    ETB {formatCurrency(p.expectedAmount)}
-                                                                                </TableCell>
-                                                                                <TableCell align="right" sx={{ color: "success.main" }}>
-                                                                                    ETB {formatCurrency(p.paidAmount)}
-                                                                                </TableCell>
-                                                                                <TableCell align="right" sx={{ color: p.commissionAmount ? "warning.dark" : "inherit" }}>
-                                                                                    ETB {formatCurrency(p.commissionAmount || 0)}
-                                                                                </TableCell>
-                                                                                <TableCell align="center">
-                                                                                    {p.commissioned ? (
-                                                                                        <Chip size="small" label="Commissioned" color="warning" sx={{ height: 20 }} />
-                                                                                    ) : (
-                                                                                        <Typography variant="caption" sx={{ color: "text.secondary" }}>None</Typography>
-                                                                                    )}
-                                                                                </TableCell>
-                                                                                <TableCell align="right" sx={{ color: p.left > 0 ? "error.main" : "text.secondary" }}>
-                                                                                    ETB {formatCurrency(p.left)}
-                                                                                </TableCell>
-                                                                                <TableCell align="center">
-                                                                                    {getStatusChip(p.status)}
-                                                                                </TableCell>
-                                                                            </TableRow>
-                                                                        ))
-                                                                    ) : (
-                                                                        <TableRow>
-                                                                            <TableCell colSpan={7} align="center">
-                                                                                No period breakdown available.
-                                                                            </TableCell>
-                                                                        </TableRow>
-                                                                    )}
-                                                                </TableBody>
-                                                            </Table>
-
-                                                            {/* Transaction Details (Document Definitions 342 & 343) */}
-                                                            <Typography
-                                                                variant="subtitle2"
-                                                                sx={{
-                                                                    mb: 1,
-                                                                    fontWeight: "bold",
-                                                                    color: "#374151",
-                                                                }}
-                                                            >
-                                                                Recorded Transport & Commission Vouchers ({txs.length})
-                                                            </Typography>
-
-                                                            {txs.length === 0 ? (
-                                                                <Typography variant="body2" sx={{ color: "text.secondary", py: 1 }}>
-                                                                    No transaction vouchers found for this record.
-                                                                </Typography>
-                                                            ) : (
-                                                                <Table size="small" sx={{ backgroundColor: "background.paper", borderRadius: 1 }}>
-                                                                    <TableHead>
-                                                                        <TableRow sx={{ backgroundColor: "action.hover" }}>
-                                                                            <TableCell sx={{ fontWeight: "bold" }}>Document Code</TableCell>
-                                                                            <TableCell sx={{ fontWeight: "bold" }}>Type</TableCell>
-                                                                            <TableCell sx={{ fontWeight: "bold" }}>Date</TableCell>
-                                                                            <TableCell align="right" sx={{ fontWeight: "bold" }}>Amount</TableCell>
-                                                                            <TableCell sx={{ fontWeight: "bold" }}>Parent Receipt</TableCell>
-                                                                            <TableCell sx={{ fontWeight: "bold" }}>Reference</TableCell>
-                                                                            <TableCell align="center" sx={{ fontWeight: "bold" }}>Status</TableCell>
-                                                                            <TableCell align="center" sx={{ fontWeight: "bold" }}>Action</TableCell>
-                                                                        </TableRow>
-                                                                    </TableHead>
-                                                                    <TableBody>
-                                                                        {txs.map((tx, txIdx) => (
-                                                                            <TableRow key={tx.documentCode || txIdx} hover>
-                                                                                <TableCell sx={{ color: "text.primary" }}>
-                                                                                    {tx.documentCode || "-"}
-                                                                                </TableCell>
-                                                                                <TableCell>
-                                                                                    {String(tx.documentCode).startsWith("BPV") ? (
-                                                                                        <Chip size="small" label="Payment (342)" color="primary" variant="outlined" sx={{ height: 20 }} />
-                                                                                    ) : (
-                                                                                        <Chip size="small" label="Receipt (343)" color="secondary" variant="outlined" sx={{ height: 20 }} />
-                                                                                    )}
-                                                                                </TableCell>
-                                                                                <TableCell>{formatDate(tx.date)}</TableCell>
-                                                                                <TableCell align="right" sx={{ color: "success.main" }}>
-                                                                                    ETB {formatCurrency(tx.amount)}
-                                                                                </TableCell>
-                                                                                <TableCell>{tx.parentReceiptCode || "-"}</TableCell>
-                                                                                <TableCell>{tx.reference || "-"}</TableCell>
-                                                                                <TableCell align="center">
-                                                                                    {tx.isApproved ? (
-                                                                                        <Chip size="small" label="Approved" color="success" sx={{ height: 20 }} />
-                                                                                    ) : tx.isIssued ? (
-                                                                                        <Chip size="small" label="Issued" color="info" sx={{ height: 20 }} />
-                                                                                    ) : (
-                                                                                        <Chip size="small" label="Draft" variant="outlined" sx={{ height: 20 }} />
-                                                                                    )}
-                                                                                </TableCell>
-                                                                                <TableCell align="center">
-                                                                                    <Button
-                                                                                        size="small"
-                                                                                        variant="text"
-                                                                                        startIcon={<ReceiptLongOutlined />}
-                                                                                        onClick={() => setPreviewCode(tx.documentCode)}
-                                                                                    >
-                                                                                        View
-                                                                                    </Button>
-                                                                                </TableCell>
-                                                                            </TableRow>
-                                                                        ))}
-                                                                    </TableBody>
-                                                                </Table>
-                                                            )}
-                                                        </Box>
-                                                    </Collapse>
+                                                    ETB {formatCurrency(metrics.totalRemainingCommission)}
                                                 </TableCell>
                                             </TableRow>
+
+                                            {/* Expanded row view */}
+                                            {isExpanded && (
+                                                <TableRow sx={{ bgcolor: "#fafafa" }}>
+                                                    <TableCell colSpan={10} sx={{ py: 1.5, px: 2 }}>
+                                                        <Collapse in={isExpanded} timeout="auto" unmountOnExit>
+                                                            <Stack spacing={2}>
+                                                                {/* 1. Monthly Periods Breakdown Table (Moderate grey styling) */}
+                                                                <Box>
+                                                                    <Typography
+                                                                        variant="caption"
+                                                                        sx={{
+                                                                            fontWeight: "bold",
+                                                                            color: "text.primary",
+                                                                            textTransform: "uppercase",
+                                                                            letterSpacing: 0.5,
+                                                                            display: "block",
+                                                                            mb: 0.75,
+                                                                        }}
+                                                                    >
+                                                                        Monthly Transport & Commission Breakdown
+                                                                    </Typography>
+
+                                                                    <TableContainer
+                                                                        component={Paper}
+                                                                        variant="outlined"
+                                                                        sx={{ bgcolor: "white" }}
+                                                                    >
+                                                                        <Table size="small">
+                                                                            <TableHead sx={{ bgcolor: "#e9ecef" }}>
+                                                                                <TableRow>
+                                                                                    <TableCell sx={{ fontWeight: "bold" }}>
+                                                                                        Ethiopian Month
+                                                                                    </TableCell>
+                                                                                    <TableCell align="center" sx={{ fontWeight: "bold" }}>
+                                                                                        Students
+                                                                                    </TableCell>
+                                                                                    <TableCell align="right" sx={{ fontWeight: "bold" }}>
+                                                                                        Vehicle Transport Paid
+                                                                                    </TableCell>
+                                                                                    <TableCell align="right" sx={{ fontWeight: "bold" }}>
+                                                                                        Commission Amount
+                                                                                    </TableCell>
+                                                                                    <TableCell align="right" sx={{ fontWeight: "bold" }}>
+                                                                                        Total Amount
+                                                                                    </TableCell>
+                                                                                    <TableCell align="center" sx={{ fontWeight: "bold" }}>
+                                                                                        Transactions
+                                                                                    </TableCell>
+                                                                                </TableRow>
+                                                                            </TableHead>
+                                                                            <TableBody>
+                                                                                {paymentInfoList.map((pi: VehicleCommissionMonthInfo, pIdx: number) => {
+                                                                                    const vPaid = Number(
+                                                                                        pi.totalAmountPaidForVehicle ??
+                                                                                        pi.approvedAmountPaidForVehicle ??
+                                                                                        0
+                                                                                    );
+                                                                                    const cPaid = Number(
+                                                                                        pi.commissionAmount ??
+                                                                                        pi.approvedCommissionAmount ??
+                                                                                        0
+                                                                                    );
+                                                                                    const totPaid = Number(
+                                                                                        pi.totalAmount ??
+                                                                                        pi.totalApprovedAmount ??
+                                                                                        vPaid + cPaid
+                                                                                    );
+                                                                                    const txCount = Array.isArray(pi.transactions)
+                                                                                        ? pi.transactions.length
+                                                                                        : 0;
+
+                                                                                    return (
+                                                                                        <TableRow
+                                                                                            key={pIdx}
+                                                                                            hover
+                                                                                            sx={{
+                                                                                                bgcolor:
+                                                                                                    month !== "ALL" &&
+                                                                                                        String(pi.month || pi.payment).toLowerCase() === month.toLowerCase()
+                                                                                                        ? "action.selected"
+                                                                                                        : "inherit",
+                                                                                            }}
+                                                                                        >
+                                                                                            <TableCell sx={{ fontWeight: 400 }}>
+                                                                                                {pi.month || pi.payment}{" "}
+                                                                                                {pi.nameAm && (
+                                                                                                    <Typography
+                                                                                                        component="span"
+                                                                                                        variant="caption"
+                                                                                                        sx={{ color: "text.secondary", ml: 0.5, fontWeight: 400 }}
+                                                                                                    >
+                                                                                                        ({pi.nameAm})
+                                                                                                    </Typography>
+                                                                                                )}
+                                                                                            </TableCell>
+                                                                                            <TableCell align="center" sx={{ fontWeight: 400 }}>
+                                                                                                {pi.studentCount ?? 0}
+                                                                                            </TableCell>
+                                                                                            <TableCell align="right" sx={{ fontWeight: 400 }}>
+                                                                                                ETB {formatCurrency(vPaid)}
+                                                                                            </TableCell>
+                                                                                            <TableCell
+                                                                                                align="right"
+                                                                                                sx={{
+                                                                                                    fontWeight: 400,
+                                                                                                    color: cPaid > 0 ? "warning.dark" : "inherit",
+                                                                                                }}
+                                                                                            >
+                                                                                                ETB {formatCurrency(cPaid)}
+                                                                                            </TableCell>
+                                                                                            <TableCell
+                                                                                                align="right"
+                                                                                                sx={{
+                                                                                                    fontWeight: 400,
+                                                                                                    color: totPaid > 0 ? "success.main" : "inherit",
+                                                                                                }}
+                                                                                            >
+                                                                                                ETB {formatCurrency(totPaid)}
+                                                                                            </TableCell>
+                                                                                            <TableCell align="center" sx={{ fontWeight: 400 }}>
+                                                                                                {txCount > 0 ? (
+                                                                                                    <Chip
+                                                                                                        size="small"
+                                                                                                        label={`${txCount} tx`}
+                                                                                                        color="info"
+                                                                                                        variant="outlined"
+                                                                                                        sx={{ fontWeight: 400 }}
+                                                                                                    />
+                                                                                                ) : (
+                                                                                                    "-"
+                                                                                                )}
+                                                                                            </TableCell>
+                                                                                        </TableRow>
+                                                                                    );
+                                                                                })}
+                                                                            </TableBody>
+                                                                        </Table>
+                                                                    </TableContainer>
+                                                                </Box>
+
+                                                                {/* 2. Transaction Details */}
+                                                                <Box>
+                                                                    <Typography
+                                                                        variant="caption"
+                                                                        sx={{
+                                                                            fontWeight: "bold",
+                                                                            color: "text.primary",
+                                                                            textTransform: "uppercase",
+                                                                            letterSpacing: 0.5,
+                                                                            display: "block",
+                                                                            mb: 0.75,
+                                                                        }}
+                                                                    >
+                                                                        Transaction Breakdown (Vehicle Payment & School Commission)
+                                                                    </Typography>
+
+                                                                    {!detail ? (
+                                                                        <Alert severity="info" variant="outlined" sx={{ py: 0.5 }}>
+                                                                            Transaction details are hidden. Switch on "Include Transactions" in filters to load document lines.
+                                                                        </Alert>
+                                                                    ) : metrics.transactions.length === 0 ? (
+                                                                        <Alert severity="info" variant="outlined" sx={{ py: 0.5 }}>
+                                                                            No document transactions found for this vehicle in the selected period.
+                                                                        </Alert>
+                                                                    ) : (
+                                                                        <TableContainer
+                                                                            component={Paper}
+                                                                            variant="outlined"
+                                                                            sx={{ bgcolor: "white" }}
+                                                                        >
+                                                                            <Table size="small">
+                                                                                <TableHead sx={{ bgcolor: "#e9ecef" }}>
+                                                                                    <TableRow>
+                                                                                        <TableCell sx={{ fontWeight: "bold" }}>Document Code</TableCell>
+                                                                                        <TableCell sx={{ fontWeight: "bold" }}>Student Code</TableCell>
+                                                                                        <TableCell sx={{ fontWeight: "bold" }}>Student Name</TableCell>
+                                                                                        <TableCell sx={{ fontWeight: "bold" }}>Date</TableCell>
+                                                                                        <TableCell align="right" sx={{ fontWeight: "bold" }}>Amount</TableCell>
+                                                                                        <TableCell sx={{ fontWeight: "bold" }}>Parent Receipt</TableCell>
+                                                                                        <TableCell align="center" sx={{ fontWeight: "bold" }}>Status</TableCell>
+                                                                                    </TableRow>
+                                                                                </TableHead>
+                                                                                <TableBody>
+                                                                                    {metrics.transactions.map((tx: VehicleCommissionTransaction, tIdx: number) => {
+                                                                                        const is343 = Number(tx.voucherDefinition) === 343;
+                                                                                        return (
+                                                                                            <TableRow key={tIdx} hover>
+                                                                                                {/* Clickable Document Code */}
+                                                                                                <TableCell sx={{ fontWeight: 400 }}>
+                                                                                                    <Button
+                                                                                                        variant="text"
+                                                                                                        size="small"
+                                                                                                        onClick={() => setPreviewCode(tx.documentCode)}
+                                                                                                        sx={{
+                                                                                                            textTransform: "none",
+                                                                                                            p: 0,
+                                                                                                            minWidth: 0,
+                                                                                                            fontWeight: 400,
+                                                                                                            textDecoration: "underline",
+                                                                                                            color: "primary.main",
+                                                                                                            fontFamily: "monospace",
+                                                                                                        }}
+                                                                                                    >
+                                                                                                        {tx.documentCode}
+                                                                                                    </Button>
+                                                                                                </TableCell>
+
+                                                                                                {/* Student Code */}
+                                                                                                <TableCell sx={{ fontWeight: 400 }}>
+                                                                                                    {tx.studentCode || "-"}
+                                                                                                </TableCell>
+
+                                                                                                {/* Student Name */}
+                                                                                                <TableCell sx={{ fontWeight: 400 }}>
+                                                                                                    {tx.studentName || "-"}
+                                                                                                </TableCell>
+
+                                                                                                {/* Date */}
+                                                                                                <TableCell sx={{ fontWeight: 400 }}>
+                                                                                                    {formatDate(tx.date)}
+                                                                                                </TableCell>
+
+                                                                                                {/* Amount */}
+                                                                                                <TableCell
+                                                                                                    align="right"
+                                                                                                    sx={{
+                                                                                                        fontWeight: 400,
+                                                                                                        color: is343 ? "warning.dark" : "success.main",
+                                                                                                    }}
+                                                                                                >
+                                                                                                    ETB {formatCurrency(tx.amount)}
+                                                                                                </TableCell>
+
+                                                                                                {/* Parent Receipt */}
+                                                                                                <TableCell sx={{ fontWeight: 400 }}>
+                                                                                                    {tx.parentReceiptCode ? (
+                                                                                                        <Button
+                                                                                                            variant="text"
+                                                                                                            size="small"
+                                                                                                            onClick={() => setPreviewCode(String(tx.parentReceiptCode))}
+                                                                                                            sx={{
+                                                                                                                textTransform: "none",
+                                                                                                                p: 0,
+                                                                                                                minWidth: 0,
+                                                                                                                fontWeight: 400,
+                                                                                                                color: "text.secondary",
+                                                                                                                fontFamily: "monospace",
+                                                                                                            }}
+                                                                                                        >
+                                                                                                            {tx.parentReceiptCode}
+                                                                                                        </Button>
+                                                                                                    ) : (
+                                                                                                        "-"
+                                                                                                    )}
+                                                                                                </TableCell>
+
+                                                                                                {/* Status */}
+                                                                                                <TableCell align="center" sx={{ fontWeight: 400 }}>
+                                                                                                    <Stack direction="row" spacing={0.5} justifyContent="center">
+                                                                                                        {tx.isIssued && (
+                                                                                                            <Chip size="small" label="Issued" color="success" sx={{ fontWeight: 400, height: 20 }} />
+                                                                                                        )}
+                                                                                                        {tx.isApproved && (
+                                                                                                            <Chip size="small" label="Approved" color="info" sx={{ fontWeight: 400, height: 20 }} />
+                                                                                                        )}
+                                                                                                    </Stack>
+                                                                                                </TableCell>
+                                                                                            </TableRow>
+                                                                                        );
+                                                                                    })}
+                                                                                </TableBody>
+                                                                            </Table>
+                                                                        </TableContainer>
+                                                                    )}
+                                                                </Box>
+                                                            </Stack>
+                                                        </Collapse>
+                                                    </TableCell>
+                                                </TableRow>
+                                            )}
                                         </React.Fragment>
                                     );
-                                })
-                            )}
-                        </TableBody>
+                                })}
+                            </TableBody>
 
-                        {/* Grand Total Footer */}
-                        {filteredRecords.length > 0 && (
-                            <TableFooter>
-                                <TableRow sx={{ backgroundColor: "action.hover" }}>
-                                    <TableCell colSpan={8} align="right" sx={{ fontWeight: "bold" }}>
-                                        Grand Total:
-                                    </TableCell>
-                                    <TableCell align="right" sx={{ fontWeight: "bold", color: "primary.main" }}>
-                                        ETB {formatCurrency(summaryMetrics.totalExpected)}
-                                    </TableCell>
-                                    <TableCell align="right" sx={{ fontWeight: "bold", color: "success.main" }}>
-                                        ETB {formatCurrency(summaryMetrics.totalPaid)}
-                                    </TableCell>
-                                    <TableCell align="right" sx={{ fontWeight: "bold", color: "warning.dark" }}>
-                                        ETB {formatCurrency(summaryMetrics.totalCommission)}
-                                    </TableCell>
-                                    <TableCell align="right" sx={{ fontWeight: "bold", color: summaryMetrics.totalRemaining > 0 ? "error.main" : "text.secondary" }}>
-                                        ETB {formatCurrency(summaryMetrics.totalRemaining)}
-                                    </TableCell>
+                            {/* Grand Total Summary Footer Row */}
+                            <TableFooter sx={{ bgcolor: "#f1f3f5" }}>
+                                <TableRow>
                                     <TableCell />
+                                    <TableCell colSpan={4} sx={{ fontSize: "0.95rem", fontWeight: "bold" }}>
+                                        Grand Total ({filteredRecords.length.toLocaleString()} Vehicles, {summaryMetrics.activeVehiclesWithTransactions} Active)
+                                    </TableCell>
+                                    <TableCell align="center" sx={{ fontSize: "0.95rem", fontWeight: "bold" }}>
+                                        {footerTotals.studentCount}
+                                    </TableCell>
+                                    <TableCell
+                                        align="right"
+                                        sx={{ fontSize: "0.95rem", fontWeight: "bold", color: "primary.main" }}
+                                    >
+                                        ETB {formatCurrency(footerTotals.totalVehicleAmount)}
+                                    </TableCell>
+                                    <TableCell
+                                        align="right"
+                                        sx={{ fontSize: "0.95rem", fontWeight: "bold", color: "warning.dark" }}
+                                    >
+                                        ETB {formatCurrency(footerTotals.totalExpectedCommissionAmount)}
+                                    </TableCell>
+                                    <TableCell
+                                        align="right"
+                                        sx={{ fontSize: "0.95rem", fontWeight: "bold", color: "warning.dark" }}
+                                    >
+                                        ETB {formatCurrency(footerTotals.totalCommissionAmount)}
+                                    </TableCell>
+                                    <TableCell
+                                        align="right"
+                                        sx={{
+                                            fontSize: "0.95rem",
+                                            fontWeight: "bold",
+                                            color: footerTotals.totalRemainingCommission > 0 ? "error.main" : "text.primary",
+                                        }}
+                                    >
+                                        ETB {formatCurrency(footerTotals.totalRemainingCommission)}
+                                    </TableCell>
                                 </TableRow>
                             </TableFooter>
-                        )}
-                    </Table>
-                </TableContainer>
+                        </Table>
+                    </TableContainer>
 
-                {/* Pagination */}
-                <TablePagination
-                    rowsPerPageOptions={[10, 25, 50, 100]}
-                    component="div"
-                    count={filteredRecords.length}
-                    rowsPerPage={rowsPerPage}
-                    page={page}
-                    onPageChange={(_, newPage) => setPage(newPage)}
-                    onRowsPerPageChange={(event) => {
-                        setRowsPerPage(parseInt(event.target.value, 10));
-                        setPage(0);
-                    }}
-                />
-            </Paper>
+                    {/* Pagination */}
+                    <TablePagination
+                        rowsPerPageOptions={[10, 25, 50, 100]}
+                        component="div"
+                        count={filteredRecords.length}
+                        rowsPerPage={rowsPerPage}
+                        page={page}
+                        onPageChange={(_, newPage) => setPage(newPage)}
+                        onRowsPerPageChange={(e) => {
+                            setRowsPerPage(parseInt(e.target.value, 10));
+                            setPage(0);
+                        }}
+                    />
+                </Paper>
+            )}
 
-            {/* Voucher Preview Drawer */}
+            {/* Document Preview Drawer */}
             <Drawer
                 anchor="right"
                 open={Boolean(previewCode)}
                 onClose={() => setPreviewCode(null)}
-                PaperProps={{ sx: { width: { xs: "100%", sm: "80%", md: "70%", lg: "60%" } } }}
+                PaperProps={{
+                    sx: { width: { xs: "100%", sm: 600, md: 800 } },
+                }}
             >
                 <DrawerHeader>
-                    <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ width: "100%", px: 2 }}>
-                        <Typography variant="h6" sx={{ fontWeight: "bold" }}>
-                            Voucher Details: {previewCode}
+                    <Stack
+                        direction="row"
+                        alignItems="center"
+                        justifyContent="space-between"
+                        sx={{ width: "100%", px: 2 }}
+                    >
+                        <Typography variant="subtitle1" sx={{ fontWeight: "bold" }}>
+                            Document Preview: {previewCode}
                         </Typography>
-                        <IconButton onClick={() => setPreviewCode(null)}>
-                            <Close />
+                        <IconButton onClick={() => setPreviewCode(null)} size="small">
+                            <Close fontSize="small" />
                         </IconButton>
                     </Stack>
                 </DrawerHeader>
                 <Divider />
-                <Box sx={{ p: 2, overflowY: "auto", height: "calc(100vh - 64px)" }}>
+                <Box sx={{ p: 2 }}>
                     {previewCode && (
                         <DocumentPreview3
                             handlePreviewClose={() => setPreviewCode(null)}
@@ -1354,4 +1576,3 @@ export default function VehicleCommissionReport() {
         </Stack>
     );
 }
-

@@ -233,7 +233,7 @@ export const reportTypes: ReportTypeList[] = [
     },
     {
         id: 28,
-        name: 'Vehicle Commission Report',
+        name: 'ወተመህ Revenue Report',
         type: 'Payment Report',
         createdBy: 'System Generated',
         reportPath: '/vehicleCommissionReport',
