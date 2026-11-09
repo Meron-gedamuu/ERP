@@ -7,6 +7,9 @@ import {
     getFacetedRowModel,
     getFacetedUniqueValues,
     getFacetedMinMaxValues,
+    getExpandedRowModel,
+    ExpandedState,
+    VisibilityState,
     ColumnDef,
     flexRender,
     SortingState,
@@ -47,10 +50,12 @@ import {
     FilterList as FilterListIcon,
     KeyboardArrowUp as ArrowUpIcon,
     KeyboardArrowDown as ArrowDownIcon,
+    KeyboardArrowRight as KeyboardArrowRightIcon,
     UnfoldMore as UnfoldMoreIcon,
     Close as CloseIcon,
     TableRows as TableRowsIcon,
     ViewAgenda as ViewAgendaIcon,
+    ViewColumn as ViewColumnIcon,
 } from '@mui/icons-material';
 import * as XLSX from 'xlsx';
 
@@ -148,7 +153,7 @@ function Filter({
     );
 }
 
-interface CustomDataGridProps<TData> {
+export interface CustomDataGridProps<TData> {
     columns: ColumnDef<TData, any>[];
     data: TData[];
     loading?: boolean;
@@ -166,6 +171,12 @@ interface CustomDataGridProps<TData> {
     viewMode?: 'grid' | 'card';
     onViewModeChange?: (mode: 'grid' | 'card') => void;
     showToolbar?: boolean;
+    renderSubComponent?: (props: { row: any; original: TData }) => React.ReactNode;
+    getRowCanExpand?: (row: TData) => boolean;
+    enableExpanding?: boolean;
+    defaultExpanded?: boolean | 'auto';
+    virtualize?: boolean;
+    initialColumnVisibility?: Record<string, boolean>;
 }
 
 export default function CustomDataGrid<TData>({
@@ -186,12 +197,26 @@ export default function CustomDataGrid<TData>({
     viewMode = 'grid',
     onViewModeChange,
     showToolbar = true,
+    renderSubComponent,
+    getRowCanExpand,
+    enableExpanding = false,
+    defaultExpanded = false,
+    virtualize,
+    initialColumnVisibility,
 }: CustomDataGridProps<TData>) {
     const theme = useTheme();
     const [sorting, setSorting] = useState<SortingState>([]);
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [globalFilter, setGlobalFilter] = useState('');
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+    const [expanded, setExpanded] = useState<ExpandedState>(() => {
+        if (defaultExpanded === true || defaultExpanded === 'auto') {
+            return true;
+        }
+        return {};
+    });
+    const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(initialColumnVisibility || {});
+    const [colMenuAnchor, setColMenuAnchor] = useState<null | HTMLElement>(null);
 
     // Map selectedRowIds prop to RowSelectionState if provided, otherwise use local rowSelection state
     const activeRowSelection = useMemo<RowSelectionState>(() => {
@@ -210,38 +235,106 @@ export default function CustomDataGrid<TData>({
         return Object.keys(activeRowSelection).filter(key => activeRowSelection[key]);
     }, [activeRowSelection]);
 
-    // Add Select Checkbox Column
+    // Add Expander & Select Checkbox Columns
     const columns = useMemo<ColumnDef<TData, any>[]>(() => {
-        if (!enableRowSelection) return userColumns;
-        return [
-            {
-                id: 'select',
-                header: ({ table }) => (
-                    <Checkbox
-                        checked={table.getIsAllRowsSelected()}
-                        indeterminate={table.getIsSomeRowsSelected()}
-                        onChange={table.getToggleAllRowsSelectedHandler()}
-                        size="small"
-                        sx={{ color: 'inherit' }}
-                    />
-                ),
-                cell: ({ row }) => (
-                    <Checkbox
-                        checked={row.getIsSelected()}
-                        disabled={!row.getCanSelect()}
-                        indeterminate={row.getIsSomeSelected()}
-                        onChange={row.getToggleSelectedHandler()}
-                        size="small"
-                    />
-                ),
-                size: 50,
-                enableResizing: false,
-                enableSorting: false,
-                enableHiding: false,
-            },
-            ...userColumns,
-        ];
-    }, [userColumns, enableRowSelection]);
+        let cols = [...userColumns];
+
+        if (renderSubComponent || enableExpanding) {
+            const hasExpander = cols.some(c => c.id === 'expander');
+            if (!hasExpander) {
+                cols = [
+                    {
+                        id: 'expander',
+                        header: ({ table }) => (
+                            <IconButton
+                                size="small"
+                                onClick={table.getToggleAllRowsExpandedHandler()}
+                                sx={{ p: 0.25 }}
+                                title={table.getIsAllRowsExpanded() ? 'Collapse All' : 'Expand All'}
+                            >
+                                {table.getIsAllRowsExpanded() ? (
+                                    <ArrowDownIcon fontSize="small" />
+                                ) : (
+                                    <KeyboardArrowRightIcon fontSize="small" />
+                                )}
+                            </IconButton>
+                        ),
+                        cell: ({ row }) => {
+                            if (!row.getCanExpand()) return null;
+                            const isRowExp = row.getIsExpanded();
+                            return (
+                                <IconButton
+                                    size="small"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        row.toggleExpanded();
+                                    }}
+                                    sx={{
+                                        p: 0.25,
+                                        width: 24,
+                                        height: 24,
+                                        color: theme.palette.primary.main,
+                                        backgroundColor: isRowExp
+                                            ? alpha(theme.palette.primary.main, 0.15)
+                                            : alpha(theme.palette.primary.main, 0.08),
+                                        '&:hover': {
+                                            backgroundColor: alpha(theme.palette.primary.main, 0.2),
+                                        },
+                                        transition: 'all 0.15s ease-in-out',
+                                    }}
+                                    title={isRowExp ? 'Collapse' : 'Expand'}
+                                >
+                                    {isRowExp ? (
+                                        <ArrowDownIcon sx={{ fontSize: 16 }} />
+                                    ) : (
+                                        <KeyboardArrowRightIcon sx={{ fontSize: 16 }} />
+                                    )}
+                                </IconButton>
+                            );
+                        },
+                        size: 45,
+                        enableResizing: false,
+                        enableSorting: false,
+                        enableHiding: false,
+                    },
+                    ...cols,
+                ];
+            }
+        }
+
+        if (enableRowSelection) {
+            cols = [
+                {
+                    id: 'select',
+                    header: ({ table }) => (
+                        <Checkbox
+                            checked={table.getIsAllRowsSelected()}
+                            indeterminate={table.getIsSomeRowsSelected()}
+                            onChange={table.getToggleAllRowsSelectedHandler()}
+                            size="small"
+                            sx={{ color: 'inherit' }}
+                        />
+                    ),
+                    cell: ({ row }) => (
+                        <Checkbox
+                            checked={row.getIsSelected()}
+                            disabled={!row.getCanSelect()}
+                            indeterminate={row.getIsSomeSelected()}
+                            onChange={row.getToggleSelectedHandler()}
+                            size="small"
+                        />
+                    ),
+                    size: 50,
+                    enableResizing: false,
+                    enableSorting: false,
+                    enableHiding: false,
+                },
+                ...cols,
+            ];
+        }
+
+        return cols;
+    }, [userColumns, enableRowSelection, renderSubComponent, enableExpanding, theme]);
 
     const table = useReactTable({
         data,
@@ -251,6 +344,8 @@ export default function CustomDataGrid<TData>({
             columnFilters,
             globalFilter,
             rowSelection: activeRowSelection,
+            expanded,
+            columnVisibility,
         },
         getRowId: getRowId as any,
         enableRowSelection: enableRowSelection ? (isRowSelectable ? (row) => isRowSelectable(row.original) : true) : false,
@@ -263,14 +358,19 @@ export default function CustomDataGrid<TData>({
                 setRowSelection(updater);
             }
         },
+        onExpandedChange: setExpanded,
+        getRowCanExpand: (row) => {
+            if (getRowCanExpand) return getRowCanExpand(row.original);
+            if (renderSubComponent) return true;
+            return false;
+        },
+        getExpandedRowModel: getExpandedRowModel(),
+        onColumnVisibilityChange: setColumnVisibility,
         onSortingChange: setSorting,
         onColumnFiltersChange: setColumnFilters,
         onGlobalFilterChange: setGlobalFilter,
         globalFilterFn: fuzzyFilter,
-        // Override the default which samples only the first row's value type —
-        // that causes columns with null/undefined in the first row to be skipped
-        // entirely even when other rows have searchable values.
-        getColumnCanGlobalFilter: (column) => !!column.accessorFn,
+        getColumnCanGlobalFilter: (column) => !!column.accessorFn || !!(column as any).accessorKey,
         getCoreRowModel: getCoreRowModel(),
         getSortedRowModel: getSortedRowModel(),
         getFilteredRowModel: getFilteredRowModel(),
@@ -303,10 +403,15 @@ export default function CustomDataGrid<TData>({
             const original = row.original as any;
             const exportedRow: any = {};
             columns.forEach(col => {
-                if (col.id !== 'select') {
+                if (col.id !== 'select' && col.id !== 'expander' && col.id !== 'actions') {
                     const header = typeof col.header === 'string' ? col.header : (col.id || 'Column');
-                    const value = (col as any).accessorKey ? original[(col as any).accessorKey] : '';
-                    exportedRow[header] = value;
+                    let value = '';
+                    if (typeof (col as any).accessorFn === 'function') {
+                        value = (col as any).accessorFn(original);
+                    } else if ((col as any).accessorKey) {
+                        value = original[(col as any).accessorKey];
+                    }
+                    exportedRow[header] = value ?? '';
                 }
             });
             return exportedRow;
@@ -319,22 +424,25 @@ export default function CustomDataGrid<TData>({
     };
 
     // Virtualization setup
+    const shouldVirtualize = virtualize !== undefined ? virtualize : !renderSubComponent;
     const tableContainerRef = useRef<HTMLDivElement>(null);
     const { rows } = table.getRowModel();
 
     const rowVirtualizer = useVirtualizer({
-        count: rows.length,
+        count: shouldVirtualize ? rows.length : 0,
         getScrollElement: () => tableContainerRef.current,
         estimateSize: () => 30, // Ultra-compact row height
         overscan: 10,
     });
 
     const { getVirtualItems, getTotalSize } = rowVirtualizer;
-    const virtualRows = getVirtualItems();
-    const totalSize = getTotalSize();
+    const virtualRows = shouldVirtualize ? getVirtualItems() : [];
+    const totalSize = shouldVirtualize ? getTotalSize() : 0;
 
-    const paddingTop = virtualRows.length > 0 ? virtualRows?.[0]?.start || 0 : 0;
-    const paddingBottom = virtualRows.length > 0 ? totalSize - (virtualRows?.[virtualRows.length - 1]?.end || 0) : 0;
+    const paddingTop = shouldVirtualize && virtualRows.length > 0 ? virtualRows?.[0]?.start || 0 : 0;
+    const paddingBottom = shouldVirtualize && virtualRows.length > 0 ? totalSize - (virtualRows?.[virtualRows.length - 1]?.end || 0) : 0;
+
+    const hideableColumns = table.getAllLeafColumns().filter(col => col.id !== 'select' && col.id !== 'expander' && col.id !== 'actions' && col.getCanHide());
 
     return (
         <Paper
@@ -385,6 +493,85 @@ export default function CustomDataGrid<TData>({
                     }}
                     sx={{ width: { xs: '100%', sm: 260, md: 350 } }}
                 />
+
+                {hideableColumns.length > 0 && (
+                    <>
+                        <Tooltip title="Show/Hide Columns">
+                            <IconButton
+                                size="small"
+                                onClick={e => setColMenuAnchor(e.currentTarget)}
+                                sx={{
+                                    height: 36,
+                                    width: 36,
+                                    border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+                                    borderRadius: 3,
+                                }}
+                            >
+                                <ViewColumnIcon fontSize="small" />
+                            </IconButton>
+                        </Tooltip>
+                        <Popover
+                            open={Boolean(colMenuAnchor)}
+                            anchorEl={colMenuAnchor}
+                            onClose={() => setColMenuAnchor(null)}
+                            anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                            transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                            PaperProps={{
+                                sx: {
+                                    p: 1.5,
+                                    maxHeight: 350,
+                                    minWidth: 220,
+                                    borderRadius: 2,
+                                    boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+                                }
+                            }}
+                        >
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1, pb: 0.5, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.2)}` }}>
+                                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Toggle Columns</Typography>
+                                <Button
+                                    size="small"
+                                    onClick={() => table.toggleAllColumnsVisible(true)}
+                                    sx={{ textTransform: 'none', fontSize: '0.75rem', p: 0, minWidth: 0 }}
+                                >
+                                    Show All
+                                </Button>
+                            </Box>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, overflowY: 'auto', maxHeight: 260 }}>
+                                {hideableColumns.map(col => {
+                                    const headerText = typeof col.columnDef.header === 'string'
+                                        ? col.columnDef.header
+                                        : (col.id || 'Column');
+                                    return (
+                                        <Box
+                                            key={col.id}
+                                            component="label"
+                                            sx={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: 1,
+                                                cursor: 'pointer',
+                                                userSelect: 'none',
+                                                borderRadius: 1,
+                                                px: 0.5,
+                                                py: 0.25,
+                                                '&:hover': { backgroundColor: alpha(theme.palette.action.hover, 0.08) }
+                                            }}
+                                        >
+                                            <Checkbox
+                                                size="small"
+                                                checked={col.getIsVisible()}
+                                                onChange={col.getToggleVisibilityHandler()}
+                                                sx={{ p: 0.25 }}
+                                            />
+                                            <Typography variant="body2" sx={{ fontSize: '0.85rem' }}>{headerText}</Typography>
+                                        </Box>
+                                    );
+                                })}
+                            </Box>
+                        </Popover>
+                    </>
+                )}
+
                 <Button
                     variant="contained"
                     disableElevation
@@ -530,7 +717,7 @@ export default function CustomDataGrid<TData>({
                                                     )}
                                                 </Box>
 
-                                                {header.column.getCanFilter() && header.id !== 'select' && (
+                                                {header.column.getCanFilter() && header.id !== 'select' && header.id !== 'expander' && (
                                                     <Filter column={header.column} table={table} />
                                                 )}
                                             </Box>
@@ -562,80 +749,183 @@ export default function CustomDataGrid<TData>({
                             ))}
                         </TableHead>
                         <TableBody sx={{ position: 'relative' }}>
-                            {paddingTop > 0 && (
-                                <TableRow>
-                                    <TableCell
-                                        colSpan={columns.length}
-                                        sx={{
-                                            height: `${paddingTop}px`,
-                                            padding: 0,
-                                            border: 0,
-                                            pointerEvents: 'none',
-                                            backgroundColor: 'transparent'
-                                        }}
-                                    />
-                                </TableRow>
-                            )}
-                            {virtualRows.map(virtualRow => {
-                                const row = rows[virtualRow.index];
-                                return (
-                                    <TableRow
-                                        key={row.id}
-                                        selected={row.getIsSelected()}
-                                        onDoubleClick={() => onRowDoubleClick?.(row.original)}
-                                        sx={{
-                                            transition: 'background-color 0.15s ease-in-out',
-                                            cursor: onRowDoubleClick ? 'pointer' : 'default',
-                                            '&:hover': {
-                                                backgroundColor: alpha(theme.palette.primary.main, 0.03),
-                                            },
-                                            '&.Mui-selected': {
-                                                backgroundColor: alpha(theme.palette.primary.main, 0.06),
-                                                '&:hover': {
-                                                    backgroundColor: alpha(theme.palette.primary.main, 0.1),
-                                                },
-                                            },
-                                            // Spread custom row styles last for maximum priority
-                                            ...(getRowSx ? getRowSx(row.original) : {}),
-                                        }}
-                                    >
-                                        {row.getVisibleCells().map(cell => (
+                            {shouldVirtualize ? (
+                                <>
+                                    {paddingTop > 0 && (
+                                        <TableRow>
                                             <TableCell
-                                                key={cell.id}
+                                                colSpan={columns.length}
                                                 sx={{
-                                                    py: 0.25,
-                                                    px: 1,
-                                                    color: 'inherit', // Important: inherit from TableRow
-                                                    fontWeight: 'inherit', // Important: inherit from TableRow
-                                                    borderBottom: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-                                                    borderRight: `1px solid ${alpha(theme.palette.divider, 0.15)}`,
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    '&:last-of-type': {
-                                                        borderRight: 'none',
+                                                    height: `${paddingTop}px`,
+                                                    padding: 0,
+                                                    border: 0,
+                                                    pointerEvents: 'none',
+                                                    backgroundColor: 'transparent'
+                                                }}
+                                            />
+                                        </TableRow>
+                                    )}
+                                    {virtualRows.map(virtualRow => {
+                                        const row = rows[virtualRow.index];
+                                        const isExpanded = row.getIsExpanded();
+                                        const isEven = row.index % 2 === 0;
+                                        const rowBg = isEven
+                                            ? 'transparent'
+                                            : alpha(theme.palette.action.hover, theme.palette.mode === 'dark' ? 0.08 : 0.04);
+
+                                        return (
+                                            <React.Fragment key={row.id}>
+                                                <TableRow
+                                                    selected={row.getIsSelected()}
+                                                    onDoubleClick={() => onRowDoubleClick?.(row.original)}
+                                                    sx={{
+                                                        backgroundColor: rowBg,
+                                                        transition: 'background-color 0.15s ease-in-out',
+                                                        cursor: onRowDoubleClick ? 'pointer' : 'default',
+                                                        '&:hover': {
+                                                            backgroundColor: alpha(theme.palette.primary.main, 0.05),
+                                                        },
+                                                        '&.Mui-selected': {
+                                                            backgroundColor: alpha(theme.palette.primary.main, 0.08),
+                                                            '&:hover': {
+                                                                backgroundColor: alpha(theme.palette.primary.main, 0.12),
+                                                            },
+                                                        },
+                                                        // Spread custom row styles last for maximum priority
+                                                        ...(getRowSx ? getRowSx(row.original) : {}),
+                                                    }}
+                                                >
+                                                    {row.getVisibleCells().map(cell => (
+                                                        <TableCell
+                                                            key={cell.id}
+                                                            sx={{
+                                                                py: 0.25,
+                                                                px: 1,
+                                                                color: 'inherit',
+                                                                fontWeight: 'inherit',
+                                                                borderBottom: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+                                                                borderRight: `1px solid ${alpha(theme.palette.divider, 0.15)}`,
+                                                                whiteSpace: 'nowrap',
+                                                                overflow: 'hidden',
+                                                                textOverflow: 'ellipsis',
+                                                                '&:last-of-type': {
+                                                                    borderRight: 'none',
+                                                                },
+                                                            }}
+                                                        >
+                                                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                                        </TableCell>
+                                                    ))}
+                                                </TableRow>
+                                                {isExpanded && renderSubComponent && (
+                                                    <TableRow
+                                                        key={`${row.id}-expanded`}
+                                                        sx={{
+                                                            backgroundColor: alpha(theme.palette.primary.main, 0.02),
+                                                        }}
+                                                    >
+                                                        <TableCell
+                                                            colSpan={columns.length}
+                                                            sx={{
+                                                                p: 0,
+                                                                borderBottom: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+                                                            }}
+                                                        >
+                                                            {renderSubComponent({ row, original: row.original })}
+                                                        </TableCell>
+                                                    </TableRow>
+                                                )}
+                                            </React.Fragment>
+                                        );
+                                    })}
+                                    {paddingBottom > 0 && (
+                                        <TableRow>
+                                            <TableCell
+                                                colSpan={columns.length}
+                                                sx={{
+                                                    height: `${paddingBottom}px`,
+                                                    padding: 0,
+                                                    border: 0,
+                                                    pointerEvents: 'none',
+                                                    backgroundColor: 'transparent'
+                                                }}
+                                            />
+                                        </TableRow>
+                                    )}
+                                </>
+                            ) : (
+                                rows.map(row => {
+                                    const isExpanded = row.getIsExpanded();
+                                    const isEven = row.index % 2 === 0;
+                                    const rowBg = isEven
+                                        ? 'transparent'
+                                        : alpha(theme.palette.action.hover, theme.palette.mode === 'dark' ? 0.08 : 0.04);
+
+                                    return (
+                                        <React.Fragment key={row.id}>
+                                            <TableRow
+                                                selected={row.getIsSelected()}
+                                                onDoubleClick={() => onRowDoubleClick?.(row.original)}
+                                                sx={{
+                                                    backgroundColor: rowBg,
+                                                    transition: 'background-color 0.15s ease-in-out',
+                                                    cursor: onRowDoubleClick ? 'pointer' : 'default',
+                                                    '&:hover': {
+                                                        backgroundColor: alpha(theme.palette.primary.main, 0.05),
                                                     },
+                                                    '&.Mui-selected': {
+                                                        backgroundColor: alpha(theme.palette.primary.main, 0.08),
+                                                        '&:hover': {
+                                                            backgroundColor: alpha(theme.palette.primary.main, 0.12),
+                                                        },
+                                                    },
+                                                    // Spread custom row styles last for maximum priority
+                                                    ...(getRowSx ? getRowSx(row.original) : {}),
                                                 }}
                                             >
-                                                {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                            </TableCell>
-                                        ))}
-                                    </TableRow>
-                                );
-                            })}
-                            {paddingBottom > 0 && (
-                                <TableRow>
-                                    <TableCell
-                                        colSpan={columns.length}
-                                        sx={{
-                                            height: `${paddingBottom}px`,
-                                            padding: 0,
-                                            border: 0,
-                                            pointerEvents: 'none',
-                                            backgroundColor: 'transparent'
-                                        }}
-                                    />
-                                </TableRow>
+                                                {row.getVisibleCells().map(cell => (
+                                                    <TableCell
+                                                        key={cell.id}
+                                                        sx={{
+                                                            py: 0.25,
+                                                            px: 1,
+                                                            color: 'inherit',
+                                                            fontWeight: 'inherit',
+                                                            borderBottom: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+                                                            borderRight: `1px solid ${alpha(theme.palette.divider, 0.15)}`,
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            '&:last-of-type': {
+                                                                borderRight: 'none',
+                                                            },
+                                                        }}
+                                                    >
+                                                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                                    </TableCell>
+                                                ))}
+                                            </TableRow>
+                                            {isExpanded && renderSubComponent && (
+                                                <TableRow
+                                                    key={`${row.id}-expanded`}
+                                                    sx={{
+                                                        backgroundColor: alpha(theme.palette.primary.main, 0.02),
+                                                    }}
+                                                >
+                                                    <TableCell
+                                                        colSpan={columns.length}
+                                                        sx={{
+                                                            p: 0,
+                                                            borderBottom: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+                                                        }}
+                                                    >
+                                                        {renderSubComponent({ row, original: row.original })}
+                                                    </TableCell>
+                                                </TableRow>
+                                            )}
+                                        </React.Fragment>
+                                    );
+                                })
                             )}
                         </TableBody>
                         {showFooter && (

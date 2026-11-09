@@ -22,7 +22,7 @@ import { IFormulationItems } from './documentPrepareForm';
 
 interface LineitemFormulationFormProps {
     lineitemRowId?: string;
-    formulationItems?: IFormulationItems[];
+    formulationItems: IFormulationItems[];
     setRowItemDetail?: (
         rowId: string,
         ...rowDetails: {
@@ -34,7 +34,6 @@ interface LineitemFormulationFormProps {
 
 export default function LineitemFormulationForm(props: LineitemFormulationFormProps) {
     const { lineitemRowId, formulationItems = [], setRowItemDetail, onClose } = props;
-
     // Local state for editable quantities
     const [quantities, setQuantities] = useState<{ [key: string]: number | string }>({});
 
@@ -92,19 +91,9 @@ export default function LineitemFormulationForm(props: LineitemFormulationFormPr
             setRowItemDetail(
                 lineitemRowId,
                 {
-                    name: 'productBaseFormulation',
-                    value: {
-                        consumptions: updatedFormulationItems,
-                    },
-                },
-                {
                     name: 'adjustedFormulationItems',
                     value: updatedFormulationItems,
                 },
-                {
-                    name: 'formulationItems',
-                    value: updatedFormulationItems,
-                }
             );
         }
 
@@ -219,11 +208,10 @@ export default function LineitemFormulationForm(props: LineitemFormulationFormPr
                                 </TableCell>
                             </TableRow>
                         ) : (
-                            formulationItems.map((item, index) => {
+                            formulationItems?.map((item, index) => {
                                 const key = item.article || item.code || String(index);
                                 const currentQty = quantities[key] ?? item.quantity ?? '';
                                 const isEven = index % 2 === 0;
-
                                 return (
                                     <TableRow
                                         key={key}

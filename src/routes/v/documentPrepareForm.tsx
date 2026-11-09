@@ -72,7 +72,7 @@ import AttachFileIcon from '@mui/icons-material/AttachFile';
 import DeleteIcon from '@mui/icons-material/Delete'
 import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
-import { Add, ArrowBack, CalendarMonth, AccessTime, CameraAlt, Close, GroupWork, KeyboardArrowDown, LocalShipping, PriceCheckOutlined, Remove, SwapVerticalCircle, Mode, FormatLineSpacingOutlined, FormatListBulletedSharp } from '@mui/icons-material';
+import { Add, ArrowBack, CalendarMonth, AccessTime, CameraAlt, Close, GroupWork, KeyboardArrowDown, LocalShipping, PriceCheckOutlined, Remove, SwapVerticalCircle, Mode, FormatLineSpacingOutlined, FormatListBulletedSharp, PlaylistAddCheck, PlaylistAdd } from '@mui/icons-material';
 import processReceipt from '../../api/document/processReceipt';
 import verifyPaymentAmount from '../../api/document/verifyPaymentAmount';
 import toast, { Toaster } from 'react-hot-toast';
@@ -91,6 +91,7 @@ import getQtySumByUom from '../../Utils/getQtySumByUom';
 import DateExtn, { createDateExtnValue, createEmptyDateExtnValue, DateExtnValue, findExistingDateExtension, getEmptyDateExtnValues } from './DateExtn';
 import getConsigneeInfo from '../../api/consignees/getConsigneeInfo';
 import LineitemFormulationForm from './LineitemFormulationForm';
+import ProductFormulation from '../item/productFormulation';
 dayjs.extend(utc)
 export interface SerialData {
   id: string,
@@ -207,7 +208,7 @@ export interface ROW {
   currentReading?: number | string,
   serialDefs?: any[],
   productBaseFormulation?: IProductFormulation,
-  adjustedFormulationItems?: IFormulationItems,
+  adjustedFormulationItems?: IFormulationItems[],
 }
 export interface BatchRow {
   id: string;
@@ -896,7 +897,8 @@ export default function MainDocumentForm(props: DocumentProps) {
   const [lineItemRowId, setLineItemRowId] = React.useState('')
   const [lineitemRowFormulationDetail, setLineitemRowForFormulationDetail] = React.useState<{
     id: string;
-    formulationItems: IFormulationItems[]
+    formulationItems: IFormulationItems[],
+    adjustedFormulationItems?: IFormulationItems[]
   } | null>(null)
   const [openFormulatonConfig, setOpenFormulationConfig] = React.useState(false);
   const [itemCodeForBatch, setItemCodeForBatch] = React.useState('')
@@ -1811,6 +1813,8 @@ export default function MainDocumentForm(props: DocumentProps) {
         previousReading: undefined,
         currentReading: undefined,
         previousReadingDate: undefined,
+        ProductFormulation: undefined,
+        adjustedFormulationItems: undefined,
       }
       rowsCopy.splice(rowIndexToUpdate, 1, updatedRow)
       setLineItemRows(rowsCopy)
@@ -2730,6 +2734,12 @@ export default function MainDocumentForm(props: DocumentProps) {
           previousReading: row?.previousReading,
           currentReading: row?.currentReading,
           remark: enableLineitemExtenssion ? row?.description : '',
+          mixDesign: row?.productBaseFormulation ? {
+            portion: row?.productBaseFormulation.portion,
+            mixTime: row?.productBaseFormulation.mixTime,
+            totalCost: row?.productBaseFormulation?.totalCost,
+            consumptions: row?.adjustedFormulationItems ? row?.adjustedFormulationItems : row?.productBaseFormulation?.consumptions,
+          } : null
         }
       )),
       activity_data: {
@@ -3208,7 +3218,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       const providedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc: any, cv: any) => ({
         ...acc, [cv?.voucherExtension]: cv?.number
       }), {})
-      const providedLineItems = documentInfo?.line_item_data?.map((ltData: any) => {
+      const providedLineItems: ROW[] = documentInfo?.line_item_data?.map((ltData: any) => {
         const defaultUomCode = ltData?.conversion ? ltData?.conversion.defaultUom : ltData?.UOM
         const conversionUomCodes1 = Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.map((cd: any) => cd?.fromUOM) : []
         const conversionUomCodes = conversionUomCodes1?.length > 0 ? [...conversionUomCodes1, defaultUomCode] : [];
@@ -3287,6 +3297,7 @@ export default function MainDocumentForm(props: DocumentProps) {
             previousReading: ltData?.readingDetail?.previous_reading,
             previousReadingDate: ltData?.readingDetail?.reading_date,
             isMeterReading: ltData?.isMeterReading,
+            adjustedFormulationItems: ltData?.mixDesign?.consumptions,
           }
         )
       })
@@ -4908,7 +4919,8 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                     onClick={() => {
                                                                       setLineitemRowForFormulationDetail({
                                                                         id: row?.id,
-                                                                        formulationItems: row?.productBaseFormulation?.consumptions as IFormulationItems[]
+                                                                        formulationItems: row?.productBaseFormulation?.consumptions as IFormulationItems[],
+                                                                        adjustedFormulationItems: row?.adjustedFormulationItems
                                                                       })
                                                                       setOpenFormulationConfig(true)
                                                                     }}
@@ -5644,12 +5656,17 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                                 onClick={() => {
                                                                                   setLineitemRowForFormulationDetail({
                                                                                     id: row?.id,
-                                                                                    formulationItems: row?.productBaseFormulation?.consumptions as IFormulationItems[]
+                                                                                    formulationItems: row?.productBaseFormulation?.consumptions as IFormulationItems[],
+                                                                                    adjustedFormulationItems: row?.adjustedFormulationItems
+
                                                                                   })
                                                                                   setOpenFormulationConfig(true)
                                                                                 }}
+                                                                                color={row?.adjustedFormulationItems ? 'primary' : 'inherit'}
                                                                               >
-                                                                                <FormatListBulletedSharp />
+                                                                                {
+                                                                                  row?.adjustedFormulationItems ? <PlaylistAddCheck /> : <PlaylistAdd />
+                                                                                }
                                                                               </IconButton>
                                                                             </Tooltip>
                                                                           )
@@ -7924,7 +7941,7 @@ export default function MainDocumentForm(props: DocumentProps) {
               <LineitemFormulationForm
                 lineitemRowId={lineitemRowFormulationDetail?.id}
                 setRowItemDetail={setRowItemDetail}
-                formulationItems={lineitemRowFormulationDetail?.formulationItems}
+                formulationItems={lineitemRowFormulationDetail.adjustedFormulationItems ? lineitemRowFormulationDetail?.adjustedFormulationItems : lineitemRowFormulationDetail.formulationItems}
                 onClose={() => {
                   setOpenFormulationConfig(false);
                   setLineitemRowForFormulationDetail(null)

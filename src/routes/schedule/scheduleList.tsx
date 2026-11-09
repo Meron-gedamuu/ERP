@@ -1,27 +1,39 @@
-import { GridActionsCellItem, GridColDef, GridRenderCellParams, GridRowParams, GridRowSelectionModel } from "@mui/x-data-grid"
-import { StyledDataGrid } from "../../components/common/styledDataGrid"
 import { Box, Button, Chip, Dialog, DialogActions, DialogContent, Drawer, IconButton, Menu, MenuItem, Modal, Stack, Tooltip, Typography } from "@mui/material";
-import { useCalendarApp, ScheduleXCalendar } from '@schedule-x/react'
+import { useCalendarApp, ScheduleXCalendar } from '@schedule-x/react';
 import {
   createViewDay,
   createViewMonthAgenda,
   createViewMonthGrid,
   createViewWeek,
   viewWeek,
-} from '@schedule-x/calendar'
-import { createEventsServicePlugin } from '@schedule-x/events-service'
-import '@schedule-x/theme-default/dist/index.css'
+} from '@schedule-x/calendar';
+import { createEventsServicePlugin } from '@schedule-x/events-service';
+import '@schedule-x/theme-default/dist/index.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarMonthOutlined, Check, Close, ContentCut, Delete, Edit, EventAvailable, List, NoteAdd, SwapVert, Visibility } from "@mui/icons-material";
+import {
+  CalendarMonthOutlined,
+  Check,
+  Close,
+  ContentCut,
+  Delete,
+  Edit,
+  EventAvailable,
+  Layers as LayersIcon,
+  List,
+  MoreVert as MoreVertIcon,
+  NoteAdd,
+  SwapVert,
+  Visibility,
+} from "@mui/icons-material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FadingBalls } from "react-cssfx-loading";
 import dayjs, { Dayjs } from "dayjs";
-import { createCurrentTimePlugin } from '@schedule-x/current-time'
+import { createCurrentTimePlugin } from '@schedule-x/current-time';
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { sampleDocuments } from "../../Utils/sampleDocuments";
 import ScheduleEditForm from "./scheduleEditForm";
 import deleteSchedule from "../../api/schedule/deleteSchedule";
-import toast, { Toaster } from 'react-hot-toast'
+import toast, { Toaster } from 'react-hot-toast';
 import { IFormulationData } from "../item/itemForm";
 import { randomId } from "@mui/x-data-grid-generator";
 import FormulationToPrint from "../item/formulationToPrint";
@@ -30,87 +42,227 @@ import React from "react";
 import { DrawerHeader } from "../root";
 import DocumentPreview3 from "../../components/V/preview/documentPreview3";
 import getFieldFormat from "../../api/consignees/getFieldFormat";
-const productionDocumentCode = '147'
-const sample = sampleDocuments?.find((sample: any) => sample?.voucherDef === productionDocumentCode)
+import CustomDataGrid from "../../components/common/customDatagrid";
+import { ColumnDef } from "@tanstack/react-table";
+import ScheduleBatchesDetail from "./scheduleBatchesDetail";
+import { Transition } from ".";
+import MainDocumentForm from "../v/documentPrepareForm";
+
+const productionDocumentCode = '107';
+const sample = sampleDocuments?.find((sample: any) => sample?.voucherDef === productionDocumentCode);
+
 export interface IScheduleToEdit {
-  productCode: string,
-  productName: string,
-  qty: number,
-  startDate: Dayjs,
-  endDate: Dayjs,
-  machine: number,
-  code: string,
-  formulation: string
-  remainingQty?: number
+  productCode: string;
+  productName: string;
+  qty: number;
+  startDate: Dayjs;
+  endDate: Dayjs;
+  machine: number;
+  code: string;
+  formulation: string;
+  remainingQty?: number;
 }
+
 interface IScheduleListProps {
-  schedules: any
-  schedulesLoading: boolean
+  schedules: any;
+  schedulesLoading: boolean;
 }
+
+interface IScheduleActionMenuProps {
+  row: any;
+  canEditSchedule: boolean;
+  canApproveSchedule: boolean;
+  canDeleteSchedule: boolean;
+  isPendingUpdate: boolean;
+  onNavigateProduction: (selectedScheduleDocument: string) => void;
+  onEdit: (row: any) => void;
+  onDelete: (row: any) => void;
+  onApprove: (row: any) => void;
+  onChangePlant: (row: any) => void;
+  onCutOff: (row: any) => void;
+  onViewMixDesign: (row: any) => void;
+}
+
+function ScheduleActionMenu({
+  row,
+  canEditSchedule,
+  canApproveSchedule,
+  canDeleteSchedule,
+  isPendingUpdate,
+  onNavigateProduction,
+  onEdit,
+  onDelete,
+  onApprove,
+  onChangePlant,
+  onCutOff,
+  onViewMixDesign,
+}: IScheduleActionMenuProps) {
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const open = Boolean(anchorEl);
+
+  const handleClick = (event: React.MouseEvent<HTMLElement>) => {
+    event.stopPropagation();
+    setAnchorEl(event.currentTarget);
+  };
+
+  const handleClose = (e?: React.MouseEvent) => {
+    e?.stopPropagation?.();
+    setAnchorEl(null);
+  };
+
+  return (
+    <>
+      <IconButton size="small" onClick={handleClick}>
+        <MoreVertIcon fontSize="small" />
+      </IconButton>
+      <Menu
+        anchorEl={anchorEl}
+        open={open}
+        onClose={handleClose}
+        transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+        anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+      >
+        <MenuItem
+          onClick={(e) => {
+            handleClose(e);
+            onNavigateProduction(row?.voucher);
+          }}
+          disabled={row?.status === 'completed' && row?.approved}
+        >
+          <NoteAdd fontSize="small" sx={{ mr: 1 }} /> New Batch
+        </MenuItem>
+        <MenuItem
+          onClick={(e) => {
+            handleClose(e);
+            onEdit(row);
+          }}
+          disabled={!canEditSchedule}
+        >
+          <Edit fontSize="small" sx={{ mr: 1 }} /> Edit
+        </MenuItem>
+        <MenuItem
+          onClick={(e) => {
+            handleClose(e);
+            onDelete(row);
+          }}
+          disabled={row?.status !== 'pending' || !canDeleteSchedule}
+          sx={{ color: 'error.main' }}
+        >
+          <Delete fontSize="small" sx={{ mr: 1 }} color="error" /> Delete
+        </MenuItem>
+        <MenuItem
+          onClick={(e) => {
+            handleClose(e);
+            onApprove(row);
+          }}
+          disabled={isPendingUpdate || !canApproveSchedule}
+        >
+          <EventAvailable fontSize="small" sx={{ mr: 1 }} /> Approve
+        </MenuItem>
+        {/* <MenuItem
+          onClick={(e) => {
+            handleClose(e);
+            onChangePlant(row);
+          }}
+          disabled={isPendingUpdate}
+        >
+          <SwapVert fontSize="small" sx={{ mr: 1 }} /> Change Plant
+        </MenuItem> */}
+        {/* <MenuItem
+          onClick={(e) => {
+            handleClose(e);
+            onCutOff(row);
+          }}
+          disabled={isPendingUpdate || row?.status !== 'in_progress'}
+        >
+          <ContentCut fontSize="small" sx={{ mr: 1 }} /> Cut Off
+        </MenuItem> */}
+        <MenuItem
+          onClick={(e) => {
+            handleClose(e);
+            onViewMixDesign(row);
+          }}
+          disabled={!row?.formulation}
+        >
+          <Visibility fontSize="small" sx={{ mr: 1 }} /> View Formulation
+        </MenuItem>
+      </Menu>
+    </>
+  );
+}
+
 export default function ScheduleList(props: IScheduleListProps) {
   const { schedules, schedulesLoading } = props;
-  const access = JSON.parse(localStorage.getItem('access') as string)
-  const [viewType, setViewType] = useState<'list' | 'calendar'>('list')
-  const eventsService = useState(() => createEventsServicePlugin())[0]
+  const access = JSON.parse(localStorage.getItem('access') as string);
+  const [viewType, setViewType] = useState<'list' | 'calendar'>('list');
+  const eventsService = useState(() => createEventsServicePlugin())[0];
   const navigate = useNavigate();
-  const canEditSchedule = access?.find((acc: any) => acc.description === 'Edit Production Schedule')
-  const canApproveSchedule = access?.find((acc: any) => acc.description === 'Approve Production Schedule')
-  const canDeleteSchedule = access?.find((acc: any) => acc.description === 'Delete Production Schedule')
-  const previlagedDocumentCodes = sampleDocuments?.map((sample: any) => sample?.voucherDef)
+  const canEditSchedule = access?.find((acc: any) => acc.description === 'Edit Production Schedule');
+  const canApproveSchedule = access?.find((acc: any) => acc.description === 'Approve Production Schedule');
+  const canDeleteSchedule = access?.find((acc: any) => acc.description === 'Delete Production Schedule');
+  const previlagedDocumentCodes = sampleDocuments?.map((sample: any) => sample?.voucherDef);
   const [openEditForm, setOpenEditForm] = useState(false);
   const [scheduleToEdit, setScheduleToEdit] = useState<IScheduleToEdit | null>(null);
   const queryClient = useQueryClient();
-  const [openDeleteConfirmation, setOpenDeleteConfirmation] = useState(false)
+  const [openDeleteConfirmation, setOpenDeleteConfirmation] = useState(false);
   const [scheduleToDelete, setScheduleToDelete] = useState('');
-  const [selectedRow, setSelectedRow] = useState<string>()
+  const [selectedRow, setSelectedRow] = useState<string>();
   const [mixDesignToPrint, setMixDesignToPrint] = useState<IFormulationData | null>(null);
   const [selectedProductName, setSelectedProductName] = useState<string>('');
   const [contextMenu, setContextMenu] = useState<{
     mouseX: number;
     mouseY: number;
   } | null>(null);
+
   const handleOpendDeleteConfirmation = (code: string) => {
-    setScheduleToDelete(code)
+    setScheduleToDelete(code);
     setOpenDeleteConfirmation(true);
-  }
+  };
+
   const [openMixDesign, setOpenMixDesign] = useState(false);
   const [openCutOffConfirmation, setOpenCutOffConfirmation] = useState(false);
   const [scheduleToCutOff, setScheduleToCutOff] = useState<any>(null);
   const [scheduleEditMode, setScheduleEditMode] = useState<'EDIT' | 'CHANGE_PLANT'>('EDIT');
+  const [openProducionDocument, setOpenProductionDocument] = useState(false);
+  const [selectedSchedulDocument, setSelectedScheduleDocument] = useState('');
+  const handleProductionDocumentClose = () => {
+    setOpenProductionDocument(false);
+    setSelectedScheduleDocument('');
+  }
   const handleScheduleEdit = (scheduleEditData: IScheduleToEdit) => {
-    setScheduleEditMode('EDIT')
-    setScheduleToEdit(scheduleEditData)
-    setOpenEditForm(true)
-  }
+    setScheduleEditMode('EDIT');
+    setScheduleToEdit(scheduleEditData);
+    setOpenEditForm(true);
+  };
+
   const handleScheduleChangePlant = (scheduleEditData: IScheduleToEdit) => {
-    setScheduleEditMode('CHANGE_PLANT')
-    setScheduleToEdit(scheduleEditData)
-    setOpenEditForm(true)
-  }
-  const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
-  const selectedRowsDetail = React.useMemo(() => {
-    return schedules?.filter((item: any) => rowSelectionModel?.includes(item?.id))
-  }, [rowSelectionModel])
+    setScheduleEditMode('CHANGE_PLANT');
+    setScheduleToEdit(scheduleEditData);
+    setOpenEditForm(true);
+  };
+
   const deleteScheduleMutation = useMutation({
     mutationKey: ['delete Schedule'],
     mutationFn: deleteSchedule,
     onSuccess: () => {
-      toast.success('Successfuly deletee')
-      setOpenDeleteConfirmation(false)
-      queryClient.invalidateQueries({ queryKey: ['get_schedules'] })
+      toast.success('Successfuly deleted');
+      setOpenDeleteConfirmation(false);
+      queryClient.invalidateQueries({ queryKey: ['get_schedules'] });
     },
     onError: (error) => {
-      toast.error(`Something Went Wrong : ${error.message}`)
-    }
-  })
+      toast.error(`Something Went Wrong : ${error.message}`);
+    },
+  });
+
   const updateScheduleMutation = useMutation({
     mutationKey: ['approve_schedule'],
     mutationFn: updateSchedule,
     onSuccess: () => {
-      toast.success('Schedule Approved Successfully')
-      queryClient.invalidateQueries({ queryKey: ['get_schedules'] })
-    }
-  })
+      toast.success('Schedule Approved Successfully');
+      queryClient.invalidateQueries({ queryKey: ['get_schedules'] });
+    },
+  });
+
   const handleScheduleUpdate = (code: string) => {
     if (updateScheduleMutation.isPending) {
       return;
@@ -120,324 +272,582 @@ export default function ScheduleList(props: IScheduleListProps) {
       code,
       approved: true,
       approvedBy: localStorage.getItem('code') as string,
-    }
-    updateScheduleMutation.mutate(payload)
-  }
+    };
+    updateScheduleMutation.mutate(payload);
+  };
+
   const { data: fieldFormat, isLoading: fieldFormatLoading } = useQuery({
     queryKey: ['get_fieldFormat'],
     queryFn: () => getFieldFormat('schedule'),
-  })
+  });
 
   const handleContextMenuClose = () => {
     setContextMenu(null);
     setMixDesignToPrint(null);
   };
+
   const handleScheduleDeleteion = () => {
     if (!scheduleToDelete || deleteScheduleMutation.isPending) {
       return;
     }
-    deleteScheduleMutation.mutate(scheduleToDelete)
+    deleteScheduleMutation.mutate(scheduleToDelete);
+  };
+
+  const handleProductionNavigation = (scheduleDocument: string) => {
+    console.log('scheduleDocument', scheduleDocument)
+    setOpenProductionDocument(true);
+    setSelectedScheduleDocument(scheduleDocument);
   }
-  const handleProductionNavigation = (row: any) => {
-    if (!sample || row?.status === 'completed') {
-      return;
-    }
-    const selectedItems = [{
-      ArticleName: row?.name,
-      Qty: Number(row?.quantity) - Number(row?.producedQuantity),
-      preferenceDesc: row?.categoryDescription,
-      ArticleCode: row?.productCode,
-      uomCode: row?.uom,
-      uomDesc: row?.uomDescription,
-      taxTypeValue: row?.taxAmount,
-      taxTypeCode: row?.taxCode,
-      maxQty: Number(row?.quantity) - Number(row?.producedQuantity),
-      referencedLineitem: row?.lineitemId,
-      referencedDocumentCode: row?.voucher,
-      formulation: row?.formulation?.code || '',
-    }]
-    navigate(`/document/${sample.name.replace(/\s/g, '-')}/new?schedule=${row?.code}`,
-      {
-        state:
-        {
-          items: selectedItems,
-          refInfo: { refDefn: row?.voucherDefinition },
-          consignee: row?.consignee,
-        }
-      })
-  }
+
   const [searchParams, setSearchParams] = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const addSearchParam = (name: string, value: string) => {
     params.set(name, value);
     setSearchParams(params);
   };
-  const removePrams = (name: string,) => {
+  const removePrams = (name: string) => {
     params.delete(name);
     setSearchParams(params);
   };
-  const [documentIdToPreview, setDocumentIdToPreview] = React.useState('')
-  const [showDocumentDetail, setShowDocumentDetail] = React.useState(false)
+  const [documentIdToPreview, setDocumentIdToPreview] = React.useState('');
+  const [showDocumentDetail, setShowDocumentDetail] = React.useState(false);
+
   const handlePreviewClose = () => {
-    setShowDocumentDetail(false)
-    removePrams('detailOpen')
-    removePrams('selectedDocument')
-  }
-  const columns: GridColDef[] = useMemo(() => {
-    return [
-      {
-        field: 'code',
-        headerName: 'Schedule Code',
-        width: 100
-      },
-      {
-        field: 'productCode',
-        headerName: 'Product Code',
-        width: 150
-      },
-      {
-        field: 'name',
-        headerName: 'Product Name',
-        flex: 2,
-      },
-      {
-        field: 'machineName',
-        headerName: 'Machine',
-        width: 150,
-      },
-      {
-        field: 'startTime',
-        headerName: 'Start Date & Time',
-        flex: 2,
-      },
-      {
-        field: 'endTime',
-        headerName: 'End Date & Time',
-        flex: 2,
-      },
-      {
-        field: 'quantity',
-        headerName: 'Qty',
-        width: 100,
-      },
-      {
-        field: 'producedQuantity',
-        headerName: 'Produced Qty',
-        width: 100,
-      },
-      {
-        field: 'remainingQty',
-        headerName: 'Remaining Qty',
-        width: 100,
-        valueGetter: (_, row) => {
-          const producedQty = row?.producedQuantity || 0;
-          const quantity = row?.quantity || 0;
-          return Number(quantity) - Number(producedQty)
-        }
-      },
-      {
-        field: 'customerName',
-        headerName: 'Customer',
-        flex: 2,
-      },
-      {
-        field: 'scheduledBy',
-        headerName: 'Scheduled By',
-        width: 150,
-      },
-      {
-        field: 'approved',
-        headerName: 'Approval Status',
-        width: 70,
-        renderCell: (prams: GridRenderCellParams) => {
-          const approved = prams.value
+    setShowDocumentDetail(false);
+    removePrams('detailOpen');
+    removePrams('selectedDocument');
+  };
+
+  const handlePreviewBatch = (batch: any) => {
+    if (batch?.voucherDefinition) {
+      setDocumentIdToPreview(String(batch.voucherDefinition));
+      setShowDocumentDetail(true);
+      addSearchParam('detailOpen', 'true');
+      addSearchParam('selectedDocument', batch.voucherCode);
+      addSearchParam('type', 'L');
+    }
+  };
+
+  // Batches column definition
+  const batchesColumnDef: ColumnDef<any> = useMemo(() => ({
+    id: 'batchesCount',
+    header: 'Batches',
+    size: 120,
+    accessorFn: (row: any) => {
+      const docs = row?.productionDocuments;
+      return Array.isArray(docs) && docs.length > 0
+        ? `${docs.length} batch(es): ${docs.map((d: any) => d.voucherCode).join(', ')}`
+        : '';
+    },
+    cell: ({ row }) => {
+      const docs = row.original?.productionDocuments;
+      const count = Array.isArray(docs) ? docs.length : 0;
+      if (count === 0) {
+        return (
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+            -
+          </Typography>
+        );
+      }
+      return (
+        <Tooltip title={row.getIsExpanded() ? "Click to collapse batches" : "Click to view batches"}>
+          <Chip
+            size="small"
+            color="primary"
+            variant={row.getIsExpanded() ? "filled" : "outlined"}
+            icon={<LayersIcon sx={{ fontSize: '15px !important' }} />}
+            label={`${count} Batch${count > 1 ? 'es' : ''}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              row.toggleExpanded();
+            }}
+            sx={{
+              fontWeight: 700,
+              height: 24,
+              fontSize: '0.75rem',
+              cursor: 'pointer',
+              transition: 'all 0.15s ease-in-out',
+            }}
+          />
+        </Tooltip>
+      );
+    },
+  }), []);
+
+  // Actions column definition
+  const actionsColumnDef: ColumnDef<any> = useMemo(() => ({
+    id: 'actions',
+    header: 'Actions',
+    size: 80,
+    enableSorting: false,
+    enableResizing: false,
+    enableHiding: false,
+    cell: ({ row }) => (
+      <ScheduleActionMenu
+        row={row.original}
+        canEditSchedule={Boolean(canEditSchedule)}
+        canApproveSchedule={Boolean(canApproveSchedule)}
+        canDeleteSchedule={Boolean(canDeleteSchedule)}
+        isPendingUpdate={updateScheduleMutation.isPending}
+        onNavigateProduction={handleProductionNavigation}
+        onEdit={(r) => {
+          handleScheduleEdit({
+            productCode: r?.productCode,
+            productName: r?.name || r?.productName,
+            qty: r?.quantity,
+            startDate: dayjs(r?.startTime),
+            endDate: dayjs(r?.endTime),
+            machine: r?.machineId,
+            code: r?.code,
+            formulation: Array.isArray(r?.formulation) ? r?.formulation?.at(0)?.code : r?.formulation?.code,
+          });
+        }}
+        onDelete={(r) => handleOpendDeleteConfirmation(r?.code as string)}
+        onApprove={(r) => handleScheduleUpdate(r?.code)}
+        onChangePlant={(r) => {
+          const producedQty = r?.producedQuantity || 0;
+          const quantity = r?.quantity || 0;
+          const remainingQty = Number(quantity) - Number(producedQty);
+          handleScheduleChangePlant({
+            productCode: r?.productCode,
+            productName: r?.name || r?.productName,
+            qty: r?.quantity,
+            startDate: dayjs(r?.startTime),
+            endDate: dayjs(r?.endTime),
+            machine: r?.machineId,
+            code: r?.code,
+            formulation: Array.isArray(r?.formulation) ? r?.formulation?.at(0)?.code : r?.formulation?.code,
+            remainingQty,
+          });
+        }}
+        onCutOff={(r) => {
+          const producedQty = r?.producedQuantity || 0;
+          const quantity = r?.quantity || 0;
+          const remainingQty = Number(quantity) - Number(producedQty);
+          if (remainingQty > 0) {
+            setScheduleToCutOff(r);
+            setOpenCutOffConfirmation(true);
+          }
+        }}
+        onViewMixDesign={(r) => {
+          const formulation = r?.formulation;
+          if (formulation) {
+            setOpenMixDesign(true);
+            setSelectedProductName(r?.name || r?.productName);
+            setMixDesignToPrint({
+              id: formulation.code,
+              description: formulation?.description,
+              totalCost: formulation.cost,
+              rawMaterials: formulation?.consumptions?.map((consumption: any) => ({
+                id: randomId(),
+                itemCode: consumption?.article,
+                itemName: consumption?.name,
+                uomCode: consumption?.uom,
+                uomDesc: consumption?.uomDescription,
+                qty: consumption?.quantity,
+                unitCost: consumption?.unitCost,
+                totalCost: consumption?.totalCost,
+                itemCategory: '',
+                conversionUomCodes: [],
+              })),
+              portion: 1,
+            });
+          }
+        }}
+      />
+    ),
+  }), [
+    canEditSchedule,
+    canApproveSchedule,
+    canDeleteSchedule,
+    updateScheduleMutation.isPending,
+    handleProductionNavigation,
+    handleScheduleEdit,
+  ]);
+
+  // Map individual fieldFormat item to ColumnDef
+  const createColumnFromFieldFormat = useCallback((format: any): ColumnDef<any> => {
+    const field = format?.fieldComponent;
+    const header = format?.caption || field;
+    const size = format?.width ? Number(format.width) : 140;
+
+    if (field === 'approved') {
+      return {
+        accessorKey: 'approved',
+        id: 'approved',
+        header,
+        size: size || 120,
+        cell: ({ getValue }) => {
+          const approved = getValue();
+          return approved ? <Check color="success" fontSize="small" /> : <Close color="error" fontSize="small" />;
+        },
+      };
+    }
+
+    if (field === 'status') {
+      return {
+        accessorKey: 'status',
+        id: 'status',
+        header,
+        size: size || 140,
+        cell: ({ getValue }) => {
+          const status = getValue() as string;
           return (
-            approved ? <Check color="success" fontSize="small" /> : <Close color="error" fontSize="small" />
-          )
-        }
-      },
-      {
-        field: 'approvedBy',
-        headerName: 'Approved By',
-        width: 150,
-      },
-      {
-        field: 'status',
-        headerName: 'Production Status',
-        width: 150,
-        renderCell: (params: GridRenderCellParams) => {
-          const status = params.value;
-          return (
-            <Chip size="small" color={status === 'pending' ? 'info' : status === 'completed' ? 'success' : 'warning'} label={status} />
-          )
-        }
-      },
-      {
-        field: 'voucher',
-        headerName: 'Sales Order #',
-        width: 120,
-        renderCell: (params: GridRenderCellParams) => {
+            <Chip
+              size="small"
+              color={status === 'pending' ? 'info' : status === 'completed' ? 'success' : 'warning'}
+              label={status || 'unknown'}
+              sx={{ fontWeight: 600, textTransform: 'capitalize' }}
+            />
+          );
+        },
+      };
+    }
+
+    if (field === 'voucher') {
+      return {
+        accessorKey: 'voucher',
+        id: 'voucher',
+        header,
+        size: size || 140,
+        cell: ({ getValue, row }) => {
+          const val = getValue() as string;
+          if (!val) return '-';
           return (
             <Button
               size="small"
               variant="text"
               sx={{
-                color: 'blue',
-                textDecoration: 'underline'
+                color: 'primary.main',
+                textDecoration: 'underline',
+                p: 0,
+                minWidth: 0,
+                fontWeight: 600,
+                fontSize: '0.85rem',
               }}
-              onClick={() => {
-                if (previlagedDocumentCodes?.includes(String(params.row?.voucherDefinition))) {
-                  setDocumentIdToPreview(String(params.row?.voucherDefinition))
-                  setShowDocumentDetail(true)
-                  addSearchParam('detailOpen', 'true')
-                  addSearchParam('selectedDocument', params.value)
-                  addSearchParam('type', 'L')
+              onClick={(e) => {
+                e.stopPropagation();
+                if (previlagedDocumentCodes?.includes(String(row.original?.voucherDefinition))) {
+                  setDocumentIdToPreview(String(row.original?.voucherDefinition));
+                  setShowDocumentDetail(true);
+                  addSearchParam('detailOpen', 'true');
+                  addSearchParam('selectedDocument', val);
+                  addSearchParam('type', 'L');
                 }
               }}
             >
-              {params.value}
+              {val}
             </Button>
-          )
-        }
-      },
-      {
-        field: 'lastDeliveryDate',
-        headerName: 'Last Delivery Date',
-        width: 150,
-        valueFormatter: (value: any) => {
-          return dayjs(value).isValid() ? value : '-'
-        }
-      },
-      {
-        field: 'actions',
-        type: 'actions',
-        width: 80,
-        getActions: (params) => [
-          <GridActionsCellItem
-            icon={<NoteAdd fontSize="small" />}
-            label="New Document"
-            onClick={() => handleProductionNavigation(params.row)}
-            disabled={params.row?.status === 'completed' && params?.row?.approved}
-            showInMenu
-          />,
-          <GridActionsCellItem
-            icon={<Edit fontSize="small" />}
-            label="Edit"
-            onClick={() => {
-              const row = params.row;
-              handleScheduleEdit({
-                productCode: row?.productCode,
-                productName: row?.name,
-                qty: row?.quantity,
-                startDate: dayjs(row?.startTime),
-                endDate: dayjs(row?.endTime),
-                machine: row?.machineId,
-                code: row?.code,
-                formulation: Array.isArray(row?.formulation) ? row?.formulation?.at(0)?.code : row?.formulation?.code,
-              })
-            }}
-            showInMenu
-            disabled={!canEditSchedule}
-          />,
-          <GridActionsCellItem
-            icon={<Delete fontSize="small" />}
-            label="Delete"
-            onClick={() => {
-              const row = params.row
-              handleOpendDeleteConfirmation(row?.code as string)
-            }}
-            disabled={params.row?.status !== 'pending' || !canDeleteSchedule}
-            color="error"
-            showInMenu
-          />,
-          <GridActionsCellItem
-            icon={<EventAvailable fontSize="small" />}
-            label="Approve"
-            onClick={() => {
-              const row = params.row
-              handleScheduleUpdate(row?.code)
-            }}
-            disabled={updateScheduleMutation.isPending || !canApproveSchedule}
-            showInMenu
-          />,
-          <GridActionsCellItem
-            icon={<SwapVert fontSize="small" />}
-            label="Change Plant"
-            onClick={() => {
-              const row = params.row
-              const producedQty = row?.producedQuantity || 0;
-              const quantity = row?.quantity || 0;
-              const remainingQty = Number(quantity) - Number(producedQty)
-              handleScheduleChangePlant({
-                productCode: row?.productCode,
-                productName: row?.name,
-                qty: row?.quantity,
-                startDate: dayjs(row?.startTime),
-                endDate: dayjs(row?.endTime),
-                machine: row?.machineId,
-                code: row?.code,
-                formulation: Array.isArray(row?.formulation) ? row?.formulation?.at(0)?.code : row?.formulation?.code,
-                remainingQty,
-              })
-            }}
-            disabled={updateScheduleMutation.isPending}
-            showInMenu
-          />,
-          <GridActionsCellItem
-            icon={<ContentCut fontSize="small" />}
-            label="Cut Off"
-            onClick={() => {
-              const row = params.row
-              const producedQty = row?.producedQuantity || 0;
-              const quantity = row?.quantity || 0;
-              const remainingQty = Number(quantity) - Number(producedQty)
-              if (remainingQty > 0) {
-                setScheduleToCutOff(row)
-                setOpenCutOffConfirmation(true)
-              }
-            }}
-            disabled={updateScheduleMutation.isPending || params.row?.status !== 'in_progress'}
-            showInMenu
-          />,
-          <GridActionsCellItem
-            icon={<Visibility fontSize="small" />}
-            label="View mix design"
-            onClick={() => {
-              const row = params.row
-              const formulation = row?.formulation
-              if (formulation) {
-                setOpenMixDesign(true)
-                setMixDesignToPrint(
-                  {
-                    id: formulation.code,
-                    description: formulation?.description,
-                    totalCost: formulation.cost,
-                    rawMaterials: formulation?.consumptions?.map((consumption: any) => (
-                      {
-                        id: randomId(),
-                        itemCode: consumption?.article,
-                        itemName: consumption?.name,
-                        uomCode: consumption?.uom,
-                        uomDesc: consumption?.uomDescription,
-                        qty: consumption?.quantity,
-                        unitCost: consumption?.unitCost,
-                        totalCost: consumption?.totalCost,
-                        itemCategory: '',
-                        conversionUomCodes: [],
-                      }
-                    )),
-                    portion: 1,
+          );
+        },
+      };
+    }
 
-                  }
-                )
-              }
-            }}
-            showInMenu
-          />,
-        ]
-      }
-    ]
-  }, [handleProductionNavigation, handleScheduleEdit])
+    if (field === 'productName' || field === 'name') {
+      return {
+        id: field,
+        header,
+        size: size || 220,
+        accessorFn: (row: any) => row?.productName || row?.name || '',
+        cell: ({ getValue }) => (
+          <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.85rem' }}>
+            {(getValue() as string) || '-'}
+          </Typography>
+        ),
+      };
+    }
+
+    if (field === 'remainingQty') {
+      return {
+        id: 'remainingQty',
+        header,
+        size: size || 120,
+        accessorFn: (row: any) => {
+          const producedQty = row?.producedQuantity || 0;
+          const quantity = row?.quantity || 0;
+          return Number(quantity) - Number(producedQty);
+        },
+        cell: ({ getValue }) => {
+          const val = getValue() as number;
+          return (
+            <Typography
+              variant="body2"
+              sx={{
+                fontWeight: 600,
+                fontSize: '0.85rem',
+                color: val > 0 ? 'warning.main' : 'text.primary',
+              }}
+            >
+              {val}
+            </Typography>
+          );
+        },
+      };
+    }
+
+    if (
+      field === 'startTime' ||
+      field === 'endTime' ||
+      field === 'documentIssuedDate' ||
+      field === 'issuedDate' ||
+      field === 'IssuedDate'
+    ) {
+      return {
+        accessorKey: field,
+        id: field,
+        header,
+        size: size || 160,
+        cell: ({ getValue }) => {
+          const val = getValue() as string;
+          return val && dayjs(val).isValid() ? dayjs(val).format('YYYY-MM-DD HH:mm') : (val || '-');
+        },
+      };
+    }
+
+    if (field === 'lastDeliveryDate') {
+      return {
+        accessorKey: field,
+        id: field,
+        header,
+        size: size || 140,
+        cell: ({ getValue }) => {
+          const val = getValue() as string;
+          return val && dayjs(val).isValid() ? dayjs(val).format('YYYY-MM-DD') : '-';
+        },
+      };
+    }
+
+    if (field === 'productionDocuments' || field === 'batches') {
+      return batchesColumnDef;
+    }
+
+    // Default generic column
+    return {
+      accessorKey: field,
+      id: field,
+      header,
+      size: size || 130,
+      cell: ({ getValue }) => {
+        const val = getValue();
+        if (val === null || val === undefined || val === '') return '-';
+        if (typeof val === 'boolean') return val ? 'Yes' : 'No';
+        return String(val);
+      },
+    };
+  }, [previlagedDocumentCodes, batchesColumnDef]);
+
+  // Combine columns from fieldFormat (if available) or fallback to default schedule columns
+  const columns: ColumnDef<any>[] = useMemo(() => {
+    if (Array.isArray(fieldFormat) && fieldFormat.length > 0) {
+      const sortedFormats = [...fieldFormat].sort(
+        (a: any, b: any) => (a?.index ?? 0) - (b?.index ?? 0)
+      );
+      const dynamicCols = sortedFormats.map(createColumnFromFieldFormat);
+
+      const hasBatchesCol = dynamicCols.some(
+        (col) => col.id === 'batchesCount' || col.id === 'productionDocuments' || col.id === 'batches'
+      );
+      const finalCols = hasBatchesCol ? dynamicCols : [...dynamicCols, batchesColumnDef];
+      return [...finalCols, actionsColumnDef];
+    }
+
+    // Fallback default columns if fieldFormat is not provided / empty
+    return [
+      {
+        accessorKey: 'code',
+        id: 'code',
+        header: 'Schedule Code',
+        size: 130,
+        cell: ({ getValue }) => getValue() || '-',
+      },
+      {
+        accessorKey: 'productCode',
+        id: 'productCode',
+        header: 'Product Code',
+        size: 130,
+        cell: ({ getValue }) => getValue() || '-',
+      },
+      {
+        id: 'productName',
+        accessorFn: (row: any) => row?.name || row?.productName || '',
+        header: 'Product Name',
+        size: 220,
+        cell: ({ getValue }) => (
+          <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.85rem' }}>
+            {getValue() as string || '-'}
+          </Typography>
+        ),
+      },
+      {
+        accessorKey: 'machineName',
+        id: 'machineName',
+        header: 'Machine',
+        size: 130,
+        cell: ({ getValue }) => getValue() || '-',
+      },
+      {
+        accessorKey: 'startTime',
+        id: 'startTime',
+        header: 'Start Date & Time',
+        size: 160,
+        cell: ({ getValue }) => {
+          const val = getValue() as string;
+          return val && dayjs(val).isValid() ? dayjs(val).format('YYYY-MM-DD HH:mm') : (val || '-');
+        },
+      },
+      {
+        accessorKey: 'endTime',
+        id: 'endTime',
+        header: 'End Date & Time',
+        size: 160,
+        cell: ({ getValue }) => {
+          const val = getValue() as string;
+          return val && dayjs(val).isValid() ? dayjs(val).format('YYYY-MM-DD HH:mm') : (val || '-');
+        },
+      },
+      {
+        accessorKey: 'quantity',
+        id: 'quantity',
+        header: 'Qty',
+        size: 90,
+        cell: ({ getValue }) => getValue() ?? 0,
+      },
+      {
+        accessorKey: 'producedQuantity',
+        id: 'producedQuantity',
+        header: 'Produced Qty',
+        size: 110,
+        cell: ({ getValue }) => getValue() ?? 0,
+      },
+      {
+        id: 'remainingQty',
+        header: 'Remaining Qty',
+        size: 120,
+        accessorFn: (row: any) => {
+          const producedQty = row?.producedQuantity || 0;
+          const quantity = row?.quantity || 0;
+          return Number(quantity) - Number(producedQty);
+        },
+        cell: ({ getValue }) => {
+          const val = getValue() as number;
+          return (
+            <Typography
+              variant="body2"
+              sx={{
+                fontWeight: 600,
+                fontSize: '0.85rem',
+                color: val > 0 ? 'warning.main' : 'text.primary',
+              }}
+            >
+              {val}
+            </Typography>
+          );
+        },
+      },
+      {
+        accessorKey: 'customerName',
+        id: 'customerName',
+        header: 'Customer',
+        size: 150,
+        cell: ({ getValue }) => getValue() || '-',
+      },
+      {
+        accessorKey: 'scheduledBy',
+        id: 'scheduledBy',
+        header: 'Scheduled By',
+        size: 140,
+        cell: ({ getValue }) => getValue() || '-',
+      },
+      {
+        accessorKey: 'approved',
+        id: 'approved',
+        header: 'Approval Status',
+        size: 120,
+        cell: ({ getValue }) => {
+          const approved = getValue();
+          return approved ? <Check color="success" fontSize="small" /> : <Close color="error" fontSize="small" />;
+        },
+      },
+      {
+        accessorKey: 'approvedBy',
+        id: 'approvedBy',
+        header: 'Approved By',
+        size: 140,
+        cell: ({ getValue }) => getValue() || '-',
+      },
+      {
+        accessorKey: 'status',
+        id: 'status',
+        header: 'Production Status',
+        size: 140,
+        cell: ({ getValue }) => {
+          const status = getValue() as string;
+          return (
+            <Chip
+              size="small"
+              color={status === 'pending' ? 'info' : status === 'completed' ? 'success' : 'warning'}
+              label={status || 'unknown'}
+              sx={{ fontWeight: 600, textTransform: 'capitalize' }}
+            />
+          );
+        },
+      },
+      {
+        accessorKey: 'voucher',
+        id: 'voucher',
+        header: 'Sales Order #',
+        size: 140,
+        cell: ({ getValue, row }) => {
+          const val = getValue() as string;
+          if (!val) return '-';
+          return (
+            <Button
+              size="small"
+              variant="text"
+              sx={{
+                color: 'primary.main',
+                textDecoration: 'underline',
+                p: 0,
+                minWidth: 0,
+                fontWeight: 600,
+                fontSize: '0.85rem',
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (previlagedDocumentCodes?.includes(String(row.original?.voucherDefinition))) {
+                  setDocumentIdToPreview(String(row.original?.voucherDefinition));
+                  setShowDocumentDetail(true);
+                  addSearchParam('detailOpen', 'true');
+                  addSearchParam('selectedDocument', val);
+                  addSearchParam('type', 'L');
+                }
+              }}
+            >
+              {val}
+            </Button>
+          );
+        },
+      },
+      {
+        accessorKey: 'lastDeliveryDate',
+        id: 'lastDeliveryDate',
+        header: 'Last Delivery Date',
+        size: 140,
+        cell: ({ getValue }) => {
+          const val = getValue() as string;
+          return val && dayjs(val).isValid() ? dayjs(val).format('YYYY-MM-DD') : '-';
+        },
+      },
+      batchesColumnDef,
+      actionsColumnDef,
+    ];
+  }, [
+    fieldFormat,
+    createColumnFromFieldFormat,
+    batchesColumnDef,
+    actionsColumnDef,
+    previlagedDocumentCodes,
+  ]);
 
   const schedulesRef = useRef(schedules);
   schedulesRef.current = schedules;
@@ -446,7 +856,7 @@ export default function ScheduleList(props: IScheduleListProps) {
       createViewDay(),
       createViewWeek(),
       createViewMonthGrid(),
-      createViewMonthAgenda()
+      createViewMonthAgenda(),
     ],
     events: [], // initially empty
     plugins: [eventsService, createCurrentTimePlugin()],
@@ -490,70 +900,69 @@ export default function ScheduleList(props: IScheduleListProps) {
           onContainer: '#dee6ff',
           container: '#426aa2',
         },
-      }
+      },
     },
     callbacks: {
       onEventClick: (event) => {
-        const row = schedulesRef.current?.find((sched: any) => sched?.id === event?.id)
-        handleProductionNavigation(row)
+        const row = schedulesRef.current?.find((sched: any) => sched?.id === event?.id);
+        handleProductionNavigation(row);
       },
     },
   });
+
   useEffect(() => {
     if (schedules && schedules.length > 0) {
       const formattedEvents = schedules?.map((row: any) => ({
         id: row?.id,
-        title: `${row?.name} [qty - ${row?.quantity}]`,
+        title: `${row?.name || row?.productName} [qty - ${row?.quantity}]`,
         start: dayjs(row.startTime).format('YYYY-MM-DD HH:mm'),
         end: dayjs(row.endTime).format('YYYY-MM-DD HH:mm'),
         location: row.machineName,
         people: [row?.customerName],
-        calendarId: row?.status
+        calendarId: row?.status,
       }));
       calendar?.events.set(formattedEvents);
     }
   }, [schedules, calendar?.events]);
+
   useEffect(() => {
     // get all events
-    eventsService.getAll()
-  }, [])
+    eventsService.getAll();
+  }, []);
+
   useEffect(() => {
     if (selectedRow && Array.isArray(schedules) && schedules.length > 0) {
       const selectedSchedule = schedules.find((schedule: any) => String(schedule?.id) === selectedRow);
       if (selectedSchedule) {
-        const formulation = selectedSchedule?.formulation
-        const productName = selectedSchedule?.name;
+        const formulation = selectedSchedule?.formulation;
+        const productName = selectedSchedule?.name || selectedSchedule?.productName;
         if (productName) {
-          setSelectedProductName(productName)
+          setSelectedProductName(productName);
         }
         if (formulation) {
-          setMixDesignToPrint(
-            {
-              id: formulation.code,
-              description: formulation.description,
-              totalCost: formulation.cost,
-              rawMaterials: formulation?.consumptions?.map((consumption: any) => (
-                {
-                  id: randomId(),
-                  itemCode: consumption?.article,
-                  itemName: consumption?.name,
-                  uomCode: consumption?.uom,
-                  uomDesc: consumption?.uomDescription,
-                  qty: consumption?.quantity,
-                  unitCost: consumption?.unitCost,
-                  totalCost: consumption?.totalCost,
-                  itemCategory: '',
-                  conversionUomCodes: [],
-                }
-              )),
-              portion: 1,
-
-            }
-          )
+          setMixDesignToPrint({
+            id: formulation.code,
+            description: formulation.description,
+            totalCost: formulation.cost,
+            rawMaterials: formulation?.consumptions?.map((consumption: any) => ({
+              id: randomId(),
+              itemCode: consumption?.article,
+              itemName: consumption?.name,
+              uomCode: consumption?.uom,
+              uomDesc: consumption?.uomDescription,
+              qty: consumption?.quantity,
+              unitCost: consumption?.unitCost,
+              totalCost: consumption?.totalCost,
+              itemCategory: '',
+              conversionUomCodes: [],
+            })),
+            portion: 1,
+          });
         }
       }
     }
-  }, [selectedRow, schedules])
+  }, [selectedRow, schedules]);
+
   return (
     <>
       <Box
@@ -566,108 +975,114 @@ export default function ScheduleList(props: IScheduleListProps) {
           gap: 1,
         }}
       >
-        {
-          (schedulesLoading || fieldFormatLoading) ? (
-            <Box
-              sx={{
-                alignSelf: 'center'
-              }}
+        {schedulesLoading || fieldFormatLoading ? (
+          <Box sx={{ alignSelf: 'center', mt: 10 }}>
+            <FadingBalls color="black" />
+          </Box>
+        ) : (
+          <>
+            <Stack
+              direction={'row'}
+              alignItems={'center'}
+              justifyContent={'space-between'}
             >
-              <FadingBalls color="black" />
-            </Box>
-          ) :
-            (
-              <>
-                <Stack
-                  direction={'row'}
-                  alignItems={'center'}
-                  justifyContent={'space-between'}
-                >
-                  {/* <Button size="small" variant="contained" disabled={rowSelectionModel.length <= 1}>
-                    Merge Schedules
-                  </Button> */}
-                  <div></div>
-                  <Stack
-                    direction={'row'}
-                    alignItems={'center'}
-                    spacing={1}
-                    alignSelf={'flex-end'}
+              <div></div>
+              <Stack
+                direction={'row'}
+                alignItems={'center'}
+                spacing={1}
+                alignSelf={'flex-end'}
+              >
+                <Tooltip title="List View">
+                  <IconButton
+                    color={viewType === 'list' ? 'success' : 'inherit'}
+                    onClick={() => setViewType('list')}
                   >
-                    <Tooltip title="List View">
-                      <IconButton
-                        color={viewType === 'list' ? "success" : 'inherit'}
-                        onClick={() => setViewType('list')}
-                      >
-                        <List />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Calendar View">
-                      <IconButton
-                        color={viewType === 'calendar' ? "success" : 'inherit'}
-                        onClick={() => setViewType('calendar')}
-                      >
-                        <CalendarMonthOutlined />
-                      </IconButton>
-                    </Tooltip>
-                  </Stack>
-                </Stack>
-                <>
-                  {
-                    viewType === 'list' ? (
-                      <StyledDataGrid
-                        columns={columns}
-                        rows={schedules || []}
-                        density="compact"
-                        getRowClassName={(params) => `row-style--sch-${params.row.status}`}
-                        disableRowSelectionOnClick
-                        checkboxSelection
-                        initialState={{
-                          columns: {
-                            columnVisibilityModel: {
-                              productCode: false,
-                              scheduledBy: false,
-                              remainingQty: false,
-                              approvedBy: false,
-                              code: false,
-                              status: false,
-                            }
-                          }
-                        }}
-                        onRowDoubleClick={(params) => {
-                          const customerCode = params.row.consignee
-                          navigate(`/schedule/orderMgmt?customer=${customerCode}&schedule=${params.row.code}`)
-                        }}
-                        rowSelectionModel={rowSelectionModel}
-                        isRowSelectable={(params: GridRowParams) => params.row.status !== 'completed'}
-                        onRowSelectionModelChange={(newRowSelectionModel) => {
-                          if (newRowSelectionModel?.length <= 1) {
-                            setRowSelectionModel(newRowSelectionModel)
-                            return;
-                          }
-                          const lastSelected = newRowSelectionModel?.at(-1);
-                          const lastSelectedDetail = schedules?.find((sch: any) => sch?.id === lastSelected)
-                          const rowWithTheSameItemExists = selectedRowsDetail?.some((item: any) => item?.productCode === lastSelectedDetail?.productCode)
-                          if (rowWithTheSameItemExists) {
-                            setRowSelectionModel(newRowSelectionModel);
-                          }
-                          else {
-                            setRowSelectionModel(newRowSelectionModel.filter((item: any) => item !== lastSelected))
-                          }
-                        }}
-                      />
-                    ) :
-                      (
-                        <ScheduleXCalendar calendarApp={calendar} />
-                      )
-                  }
-                </>
-              </>
-            )
-        }
+                    <List />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="Calendar View">
+                  <IconButton
+                    color={viewType === 'calendar' ? 'success' : 'inherit'}
+                    onClick={() => setViewType('calendar')}
+                  >
+                    <CalendarMonthOutlined />
+                  </IconButton>
+                </Tooltip>
+              </Stack>
+            </Stack>
+
+            {viewType === 'list' ? (
+              <CustomDataGrid
+                // title="Production Schedules"
+                columns={columns}
+                data={schedules || []}
+                loading={schedulesLoading || fieldFormatLoading}
+                getRowId={(row: any) => String(row.id)}
+                // selectedRowIds={rowSelectionModel}
+                enableRowSelection={false}
+                // isRowSelectable={(row: any) => row?.status !== 'completed'}
+                // onSelectionChange={(newRowSelectionModel) => {
+                //   if (newRowSelectionModel?.length <= 1) {
+                //     setRowSelectionModel(newRowSelectionModel);
+                //     return;
+                //   }
+                //   const lastSelected = newRowSelectionModel.at(-1);
+                //   const lastSelectedDetail = schedules?.find((sch: any) => String(sch?.id) === String(lastSelected));
+                //   const rowWithTheSameItemExists = selectedRowsDetail?.some(
+                //     (item: any) => item?.productCode === lastSelectedDetail?.productCode
+                //   );
+                //   if (rowWithTheSameItemExists) {
+                //     setRowSelectionModel(newRowSelectionModel);
+                //   } else {
+                //     setRowSelectionModel(newRowSelectionModel.filter((item: any) => item !== lastSelected));
+                //   }
+                // }}
+                // onRowDoubleClick={(row: any) => {
+                //   const customerCode = row?.consignee;
+                //   navigate(`/schedule/orderMgmt?customer=${customerCode}&schedule=${row?.code}`);
+                // }}
+                getRowCanExpand={(row: any) =>
+                  Array.isArray(row?.productionDocuments) && row.productionDocuments.length > 0
+                }
+                renderSubComponent={({ original }: { original: any }) => (
+                  <ScheduleBatchesDetail schedule={original} onPreviewBatch={handlePreviewBatch} />
+                )}
+                defaultExpanded={false}
+                getRowSx={(row: any) => {
+                  const hasBatches = Array.isArray(row?.productionDocuments) && row.productionDocuments.length > 0;
+                  return {
+                    ...(hasBatches
+                      ? {
+                        borderLeft: (theme: any) => `4px solid ${theme.palette.primary.main} !important`,
+                      }
+                      : {}),
+                    ...(row.status === 'completed' ? { opacity: 0.85 } : {}),
+                  };
+                }}
+                initialColumnVisibility={
+                  Array.isArray(fieldFormat) && fieldFormat.length > 0
+                    ? undefined
+                    : {
+                      productCode: false,
+                      scheduledBy: false,
+                      remainingQty: false,
+                      approvedBy: false,
+                      code: false,
+                      status: false,
+                    }
+                }
+                exportFileName="production-schedules"
+                height="calc(100vh - 195px)"
+              />
+            ) : (
+              <ScheduleXCalendar calendarApp={calendar} />
+            )}
+          </>
+        )}
       </Box>
-      <Modal
-        open={openEditForm}
-      >
+
+      <Modal open={openEditForm}>
         <Box
           sx={{
             position: 'absolute',
@@ -690,12 +1105,12 @@ export default function ScheduleList(props: IScheduleListProps) {
           />
         </Box>
       </Modal>
+
       <Dialog
         sx={{ '& .MuiDialog-paper': { width: '80%', maxHeight: 435 } }}
         maxWidth="xs"
         open={openDeleteConfirmation}
       >
-        {/* <DialogTitle>Delete</DialogTitle>  */}
         <DialogContent dividers>
           <Typography>
             Are you sure you want to delete this schedule ?
@@ -719,6 +1134,7 @@ export default function ScheduleList(props: IScheduleListProps) {
           </Button>
         </DialogActions>
       </Dialog>
+
       <Dialog
         sx={{ '& .MuiDialog-paper': { width: '80%', maxHeight: 435 } }}
         maxWidth="xs"
@@ -741,21 +1157,6 @@ export default function ScheduleList(props: IScheduleListProps) {
             size="small"
             color="primary"
             onClick={() => {
-              const row = scheduleToCutOff;
-              const producedQty = row?.producedQuantity || 0;
-              const quantity = row?.quantity || 0;
-              const remainingQty = Number(quantity) - Number(producedQty)
-              // handleScheduleChangePlant({
-              //   productCode: row?.productCode,
-              //   productName: row?.name,
-              //   qty: row?.quantity,
-              //   startDate: dayjs(row?.startTime),
-              //   endDate: dayjs(row?.endTime),
-              //   machine: row?.machineId,
-              //   code: row?.code,
-              //   formulation: Array.isArray(row?.formulation) ? row?.formulation?.at(0)?.code : row?.formulation?.code,
-              //   remainingQty,
-              // })
               setOpenCutOffConfirmation(false);
             }}
           >
@@ -763,6 +1164,7 @@ export default function ScheduleList(props: IScheduleListProps) {
           </Button>
         </DialogActions>
       </Dialog>
+
       <Menu
         open={contextMenu !== null}
         onClose={handleContextMenuClose}
@@ -790,40 +1192,37 @@ export default function ScheduleList(props: IScheduleListProps) {
           View Mix Design
         </MenuItem>
       </Menu>
-      {
-        mixDesignToPrint && (
-          <Modal
-            open={openMixDesign}
+
+      {mixDesignToPrint && (
+        <Modal open={openMixDesign}>
+          <Box
+            sx={{
+              position: 'absolute',
+              left: 100,
+              width: '85%',
+              bgcolor: 'background.paper',
+              p: 2,
+              pl: 3,
+              pr: 8,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 1,
+              overflowY: 'auto',
+              height: '100vh',
+            }}
           >
-            <Box
-              sx={{
-                position: 'absolute',
-                left: 100,
-                width: '85%',
-                bgcolor: 'background.paper',
-                p: 2,
-                pl: 3,
-                pr: 8,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 1,
-                overflowY: 'auto',
-                height: '100vh',
+            <FormulationToPrint
+              items={mixDesignToPrint?.rawMaterials}
+              productName={selectedProductName}
+              onClose={() => {
+                setOpenMixDesign(false);
+                handleContextMenuClose();
               }}
-            >
-              <FormulationToPrint
-                items={mixDesignToPrint?.rawMaterials}
-                productName={selectedProductName}
-                onClose={() => {
-                  setOpenMixDesign(false);
-                  handleContextMenuClose();
-                  // setMixDesignToPrint(null);
-                }}
-              />
-            </Box>
-          </Modal>
-        )
-      }
+            />
+          </Box>
+        </Modal>
+      )}
+
       <Drawer
         anchor="right"
         open={showDocumentDetail}
@@ -836,9 +1235,30 @@ export default function ScheduleList(props: IScheduleListProps) {
           type={'L'}
           providedDocumentDef={documentIdToPreview}
         />
-
       </Drawer>
+      <Dialog
+        open={openProducionDocument}
+        onClose={handleProductionDocumentClose}
+        fullScreen
+        TransitionComponent={Transition}
+        PaperProps={{
+          sx: { background: '#ebedef' }
+        }}
+      >
+        <MainDocumentForm
+          mode='REFERENCE'
+          providedDocumentCode={selectedSchedulDocument}
+          providedDocumentId={'107'}
+          providedDocumentTitle={sample?.name}
+          onClose={handleProductionDocumentClose}
+          customSuccessCallback={() => {
+            handleProductionDocumentClose();
+            queryClient.invalidateQueries({ queryKey: ['get_schedules'] })
+          }}
+          dialogDisplay
+        />
+      </Dialog>
       <Toaster />
     </>
-  )
+  );
 }
