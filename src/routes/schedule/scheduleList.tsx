@@ -105,8 +105,10 @@ function ScheduleActionMenu({
     setAnchorEl(event.currentTarget);
   };
 
-  const handleClose = (e?: React.MouseEvent) => {
-    e?.stopPropagation?.();
+  const handleClose = (e?: React.SyntheticEvent | Event | {}) => {
+    if (e && 'stopPropagation' in e && typeof e.stopPropagation === 'function') {
+      e.stopPropagation();
+    }
     setAnchorEl(null);
   };
 
@@ -127,7 +129,7 @@ function ScheduleActionMenu({
             handleClose(e);
             onNavigateProduction(row?.voucher);
           }}
-          disabled={row?.status === 'completed' && row?.approved}
+          disabled={!(row?.producedQuantity <= row?.quantity)}
         >
           <NoteAdd fontSize="small" sx={{ mr: 1 }} /> New Batch
         </MenuItem>

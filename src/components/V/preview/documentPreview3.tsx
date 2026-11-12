@@ -32,7 +32,7 @@ import CustomAlert from '../../common/alert';
 import uploadAttachment from '../../../api/common/uploadAttachment';
 import HideSourceIcon from '@mui/icons-material/HideSource';
 import PreviewBody from './previewBody';
-import { DocumentPrintPdf, downloadDocumentPdf, getDefaultDocumentLogoUrl, isMobileEnvironment, openOrShareDocumentPdf, printDocumentPdf, resolveDocumentPrintImages } from './documentPrintPdf';
+import { DocumentPrintPdf, downloadDocumentPdf, getDefaultDocumentLogoUrl, isMobileEnvironment, isValidDocumentNumber, openOrShareDocumentPdf, printDocumentPdf, resolveDocumentPrintImages } from './documentPrintPdf';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import DownloadIcon from '@mui/icons-material/Download';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
@@ -1233,9 +1233,41 @@ const DocumentPreview3 = (props: previewProps) => {
                         pl: 1,
                       }}
                     >
-                      <Typography variant={smallScreen ? 'body1' : "h6"}>
-                        {documentCode}
-                      </Typography>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flexWrap: 'wrap' }}>
+                        <Typography variant={smallScreen ? 'body1' : "h6"}>
+                          {documentCode}
+                        </Typography>
+                        {isValidDocumentNumber(documentAttachmentInfo?.voucher_data?.fsNumber) && (
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              color: 'text.secondary',
+                              fontWeight: 600,
+                              bgcolor: 'rgba(0, 0, 0, 0.05)',
+                              px: 0.8,
+                              py: 0.25,
+                              borderRadius: 1,
+                            }}
+                          >
+                            FS No. {String(documentAttachmentInfo.voucher_data.fsNumber).trim()}
+                          </Typography>
+                        )}
+                        {isValidDocumentNumber(documentAttachmentInfo?.voucher_data?.mrsNumber) && (
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              color: 'text.secondary',
+                              fontWeight: 600,
+                              bgcolor: 'rgba(0, 0, 0, 0.05)',
+                              px: 0.8,
+                              py: 0.25,
+                              borderRadius: 1,
+                            }}
+                          >
+                            MRS No. {String(documentAttachmentInfo.voucher_data.mrsNumber).trim()}
+                          </Typography>
+                        )}
+                      </Box>
                       <Stack
                         direction={'row'}
                         alignItems={'center'}
@@ -2121,6 +2153,16 @@ const DocumentPreview3 = (props: previewProps) => {
                                 <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500, mt: 0.5 }}>
                                   {documentAttachmentInfo?.voucher_data?.code}
                                 </Typography>
+                                {isValidDocumentNumber(documentAttachmentInfo?.voucher_data?.fsNumber) && (
+                                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500, display: 'block', mt: 0.25 }}>
+                                    FS No. {String(documentAttachmentInfo.voucher_data.fsNumber).trim()}
+                                  </Typography>
+                                )}
+                                {isValidDocumentNumber(documentAttachmentInfo?.voucher_data?.mrsNumber) && (
+                                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500, display: 'block', mt: 0.25 }}>
+                                    MRS No. {String(documentAttachmentInfo.voucher_data.mrsNumber).trim()}
+                                  </Typography>
+                                )}
                               </Box>
                               <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.45, px: 1 }}>
                                 Mobile browsers do not support embedded PDF viewer extensions inside web pages. Tap below to view in your device's PDF reader or download the file.

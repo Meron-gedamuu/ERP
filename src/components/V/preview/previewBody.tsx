@@ -26,6 +26,7 @@ import uniqueBy from '../../../Utils/uniqueBy';
 import { Block } from '@mui/icons-material';
 import VoidCredentialDialog from '../voidCredentialDialog';
 import { documentPaletteCssVars, getDocumentPalette } from './documentBrandColors';
+import { isValidDocumentNumber } from './documentPrintPdf';
 dayjs.extend(relativeTime)
 const ink = 'var(--doc-text)'
 const copper = 'var(--doc-primary)'
@@ -669,6 +670,44 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
               <Typography sx={{ fontSize: { xs: 12, sm: 13 }, fontWeight: 700, color: ink, fontVariantNumeric: 'tabular-nums', textAlign: 'left', overflowWrap: 'anywhere' }}>
                 {documentAttachment?.voucher_data?.code}
               </Typography>
+              {isValidDocumentNumber(documentAttachment?.voucher_data?.fsNumber) && (
+                <>
+                  <Typography
+                    sx={{
+                      fontSize: 10,
+                      fontWeight: 700,
+                      letterSpacing: 0.8,
+                      textTransform: 'uppercase',
+                      color: copperDark,
+                      textAlign: 'left',
+                    }}
+                  >
+                    FS No.
+                  </Typography>
+                  <Typography sx={{ fontSize: { xs: 12, sm: 13 }, fontWeight: 700, color: ink, fontVariantNumeric: 'tabular-nums', textAlign: 'left', overflowWrap: 'anywhere' }}>
+                    {String(documentAttachment?.voucher_data?.fsNumber).trim()}
+                  </Typography>
+                </>
+              )}
+              {isValidDocumentNumber(documentAttachment?.voucher_data?.mrsNumber) && (
+                <>
+                  <Typography
+                    sx={{
+                      fontSize: 10,
+                      fontWeight: 700,
+                      letterSpacing: 0.8,
+                      textTransform: 'uppercase',
+                      color: copperDark,
+                      textAlign: 'left',
+                    }}
+                  >
+                    MRS No.
+                  </Typography>
+                  <Typography sx={{ fontSize: { xs: 12, sm: 13 }, fontWeight: 700, color: ink, fontVariantNumeric: 'tabular-nums', textAlign: 'left', overflowWrap: 'anywhere' }}>
+                    {String(documentAttachment?.voucher_data?.mrsNumber).trim()}
+                  </Typography>
+                </>
+              )}
               <Typography
                 sx={{
                   fontSize: 10,

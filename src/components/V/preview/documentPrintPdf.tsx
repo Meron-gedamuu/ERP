@@ -10,6 +10,14 @@ import { getDocumentPalette } from './documentBrandColors'
 Font.registerHyphenationCallback((word) => [word])
 dayjs.extend(utc)
 
+export function isValidDocumentNumber(value: any): boolean {
+  if (value === null || value === undefined) return false
+  const str = String(value).trim()
+  if (!str) return false
+  const lower = str.toLowerCase()
+  return lower !== 'null' && lower !== 'undefined' && lower !== 'n/a' && lower !== 'none'
+}
+
 function titleCaseActivity(value?: string) {
   if (!value) return 'Prepared'
   return String(value).toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase())
@@ -215,7 +223,7 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
       marginTop: 3,
     },
     docMetaLabelBox: {
-      width: 36,
+      width: 50,
       justifyContent: 'center',
     },
     docMetaValueBox: {
@@ -1026,6 +1034,26 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
                     <Text style={styles.docMetaValue}>{voucher?.code}</Text>
                   </View>
                 </View>
+                {isValidDocumentNumber(voucher?.fsNumber) && (
+                  <View style={styles.docMetaRow}>
+                    <View style={styles.docMetaLabelBox}>
+                      <Text style={styles.docMetaLabel}>FS No.</Text>
+                    </View>
+                    <View style={styles.docMetaValueBox}>
+                      <Text style={styles.docMetaValue}>{String(voucher.fsNumber).trim()}</Text>
+                    </View>
+                  </View>
+                )}
+                {isValidDocumentNumber(voucher?.mrsNumber) && (
+                  <View style={styles.docMetaRow}>
+                    <View style={styles.docMetaLabelBox}>
+                      <Text style={styles.docMetaLabel}>MRS No.</Text>
+                    </View>
+                    <View style={styles.docMetaValueBox}>
+                      <Text style={styles.docMetaValue}>{String(voucher.mrsNumber).trim()}</Text>
+                    </View>
+                  </View>
+                )}
                 <View style={styles.docMetaRow}>
                   <View style={styles.docMetaLabelBox}>
                     <Text style={styles.docMetaLabel}>Date</Text>

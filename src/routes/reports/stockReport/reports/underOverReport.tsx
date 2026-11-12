@@ -1799,6 +1799,7 @@ export default function UnderOverReport() {
 
     const [hasRun, setHasRun] = useState(false);
     const [appliedParams, setAppliedParams] = useState<AppliedReportParams | null>(null);
+    console.log('appliedparmas', appliedParams)
 
     // Fetch Van / Store options using existing getStores API:
     // `${BASE_URL}organization/company/?type=LKUP000000490`
@@ -1811,9 +1812,9 @@ export default function UnderOverReport() {
         error: storesError,
         refetch: refetchStores,
     } = useQuery({
-        queryKey: ['stores_van', activeBranch],
+        queryKey: ['stores_van', activeBranch, query],
         queryFn: () => getStores(activeBranch),
-        enabled: vanDropdownOpened && Boolean(activeBranch),
+        enabled: (vanDropdownOpened || Boolean(query.get('van'))) && Boolean(activeBranch),
         staleTime: Infinity,
     });
 
@@ -1858,15 +1859,16 @@ export default function UnderOverReport() {
             appliedParams?.dateCriterion || 'none',
             appliedParams?.startDate || 'none',
             appliedParams?.endDate || 'none',
+            query,
         ],
         queryFn: () =>
             getUnderOverReport({
-                van: appliedParams?.van,
+                van: appliedParams?.van || query.get('van'),
                 consignee: appliedParams?.consignee,
                 startDate: appliedParams?.startDate,
                 endDate: appliedParams?.endDate,
             }),
-        enabled: hasRun && appliedParams !== null,
+        enabled: Boolean(query.get('van')) || (hasRun && appliedParams !== null),
     });
 
     const handleRunReport = () => {
@@ -1991,7 +1993,16 @@ export default function UnderOverReport() {
             handleToDate(null);
         }
     };
-
+    useEffect(() => {
+        const defaultVanCode = query.get('van')
+        if (defaultVanCode && Array.isArray(vanOptions) && vanOptions.length > 0) {
+            const defaultVan = vanOptions.find((v: any) => v.code === defaultVanCode);
+            if (defaultVan) {
+                setSelectedVan(defaultVan);
+                setHasRun(true)
+            }
+        }
+    }, [vanOptions, query])
     return (
         <Stack spacing={1} sx={{ p: { xs: 0.75, sm: 1 }, pt: { xs: 0.5, sm: 0.75 }, height: '100%' }}>
             {/* Filter Bar */}
