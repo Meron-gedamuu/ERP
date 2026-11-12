@@ -234,8 +234,15 @@ export default function DocumentReportFilter(props: any) {
             onInputChange={handleDocumentDefInputChange}
             onChange={(e: any, newval: any) => {
               handleDocumentDefChange(e, newval);
-              if (newval && newval.length > 0 && clearError) {
-                clearError('document');
+              if (newval && newval.length > 0) {
+                if (clearError) clearError('document');
+              } else {
+                if (setErrors) {
+                  setErrors((prev: any) => ({
+                    ...prev,
+                    document: 'Document is required. Please select at least one document.',
+                  }));
+                }
               }
             }}
             getOptionLabel={(option: any) => `${option.name}`}

@@ -210,7 +210,7 @@ function normalizeToPresentationCategories(raw: unknown): {
                         avgAmount: aAvg,
                         totalAmount: aTot,
                         voucherCode: art.voucherCode ? String(art.voucherCode) : (art.code ? String(art.code) : undefined),
-                        voucherDefinition: (art.voucherDefinition as string | number | undefined) ?? '106',
+                        voucherDefinition: art.voucherDefinition as string | number | undefined,
                     };
                 });
 
@@ -346,7 +346,7 @@ function normalizeToPresentationCategories(raw: unknown): {
                         avgAmount: a,
                         totalAmount: t,
                         voucherCode: art.voucherCode ? String(art.voucherCode) : (art.code ? String(art.code) : undefined),
-                        voucherDefinition: art.voucherDefinition ?? '106',
+                        voucherDefinition: art.voucherDefinition as string | number | undefined,
                     };
                 });
 
@@ -401,7 +401,7 @@ export default function ParentAndSubcategorySummary({
     data,
     tableId = 'parentAndSubcategorySummary',
     additionalInfo,
-    voucherDefinition = '106',
+    voucherDefinition,
 }: ParentAndSubcategorySummaryProps) {
     // Document Preview State
     const [previewVoucher, setPreviewVoucher] = useState<{
@@ -421,7 +421,7 @@ export default function ParentAndSubcategorySummary({
             setPreviewVoucher({
                 open: true,
                 voucherCode: String(code),
-                voucherDefinition: article.voucherDefinition || voucherDefinition || '106',
+                voucherDefinition: article.voucherDefinition || voucherDefinition,
             });
         }
     };
@@ -642,7 +642,7 @@ export default function ParentAndSubcategorySummary({
                             <DocumentPreview3
                                 handlePreviewClose={() => setPreviewVoucher({ open: false })}
                                 providedDocumentCode={previewVoucher.voucherCode}
-                                providedDocumentDef={String(previewVoucher.voucherDefinition || '106')}
+                                providedDocumentDef={previewVoucher.voucherDefinition ? String(previewVoucher.voucherDefinition) : undefined}
                                 origin="sales_report"
                                 type="L"
                             />

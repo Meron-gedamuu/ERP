@@ -13,7 +13,6 @@ import NoReportDataFound from './noReportData';
 import { useReactToPrint } from 'react-to-print';
 import { BranchContext } from '../../../components/context/branchContext';
 import * as XLSX from 'xlsx'
-import { userDocuments } from '../../../Utils/sampleDocuments';
 export default function NewDocumentReport() {
   const { reportType } = useParams()
   const { companyDetail, userDetail } = React.useContext(BranchContext)
@@ -30,12 +29,17 @@ export default function NewDocumentReport() {
     handleFromDate,
     handleToDate
   } = useDate(dateCriterion, useTime)
+
+  const normalizedDateCriterion = String(dateCriterion || '').trim().toLowerCase().replace(/[\s_-]/g, '');
+  const isShowAll = normalizedDateCriterion === 'showall' || normalizedDateCriterion === 'all';
+
   const handleDateCriterialChange = (e: SelectChangeEvent) => {
-    setDateCriterion(e.target.value)
+    const val = e.target.value;
+    setDateCriterion(val);
     setFilterErrors((prev) => {
-      const { fromDate, toDate, fromTime, toTime, ...rest } = prev
-      return rest
-    })
+      const { fromDate, toDate, fromTime, toTime, ...rest } = prev;
+      return rest;
+    });
   }
   const [item, setItem] = React.useState<any>([])
   const [itemInputValue, setItemInputValue] = React.useState('')
@@ -81,7 +85,14 @@ export default function NewDocumentReport() {
   const [documentDefInputValue, setDocumentDefInputValue] = React.useState('')
   const handleDocumentDefChange = (e: any, newvalue: any) => {
     setDocumentDef(newvalue)
-    if (newvalue && newvalue.length > 0) {
+    if (newvalue && Array.isArray(newvalue) && newvalue.length > 0) {
+      clearError('document')
+    } else if (selectedReportType?.key !== 'dailySalesReport') {
+      setFilterErrors((prev) => ({
+        ...prev,
+        document: 'Document is required. Please select at least one document.',
+      }))
+    } else {
       clearError('document')
     }
   }
@@ -195,7 +206,29 @@ export default function NewDocumentReport() {
     filterValue: string
   }[]>([])
   const { data: reportData, isFetching, refetch, isError, error } = useQuery({
-    queryKey: ['documentReport', selectedReportType, useTime],
+    queryKey: [
+      'documentReport',
+      selectedReportType?.key,
+      dateCriterion,
+      dayjs(fromDate)?.isValid() ? dayjs(fromDate).format('YYYY-MM-DD') : null,
+      dayjs(toDate)?.isValid() ? dayjs(toDate).format('YYYY-MM-DD') : null,
+      useTime,
+      documentDef,
+      branch,
+      sourceStore,
+      destinationStore,
+      item,
+      category,
+      parentCategory,
+      priceType,
+      paymentMethod,
+      itemState,
+      lastObjectState,
+      consignee,
+      otherConsignees,
+      fsFilter,
+      user,
+    ],
     queryFn: () => {
       const otherConsigneeTypes: string[] = [];
       const otherConsigneeCodes: string[] = [];
@@ -212,27 +245,41 @@ export default function NewDocumentReport() {
       });
 
       const isDailySales = selectedReportType?.key === 'dailySalesReport';
+      const normalizedDateCriterion = String(dateCriterion || '').trim().toLowerCase().replace(/[\s_-]/g, '');
+      const isShowAll = normalizedDateCriterion === 'showall' || normalizedDateCriterion === 'all';
 
       const effectiveVoucherDef = (documentDef && documentDef.length > 0)
         ? documentDef?.map((def: any) => def?.voucherDefinition)?.join(',')
-        : (selectedReportType?.key === 'parentAndSubcategorySummary' || isDailySales ? '106' : undefined);
+        : (isDailySales ? '106,108' : undefined);
 
+      const userBranches = userDetail?.organizationunitdefinition?.map((b: any) => b?.code)?.filter(Boolean)?.join(',');
       const effectiveBranch = branch?.length > 0
         ? branch?.map((b: any) => b?.code)?.join(',')
-        : (isDailySales ? 'OUD100007979' : userDetail?.organizationunitdefinition?.map((b: any) => b?.code)?.join(','));
+        : userBranches;
 
       const effectiveStore = sourceStore?.length > 0
         ? sourceStore?.map((s: any) => `${s?.code}`)?.join(',')
-        : (isDailySales ? 'OUD100007844' : undefined);
+        : undefined;
 
-      const hasCustomDate = dateCriterion !== 'daily' && fromDate && toDate;
-      const effectiveStartDate = hasCustomDate && dayjs(fromDate)?.isValid()
-        ? dayjs(fromDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD')
-        : (isDailySales ? '2025-11-01' : (dayjs(fromDate)?.isValid() ? dayjs(fromDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined));
+      let effectiveStartDate: string | undefined;
+      let effectiveEndDate: string | undefined;
 
-      const effectiveEndDate = hasCustomDate && dayjs(toDate)?.isValid()
-        ? dayjs(toDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD')
-        : (isDailySales ? '2026-11-03' : (dayjs(toDate)?.isValid() ? dayjs(toDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined));
+      if (isShowAll) {
+        // Show All sends broad date coverage so backend validator is satisfied and all records return
+        effectiveStartDate = undefined;
+        effectiveEndDate = undefined;
+      } else {
+        const formattedFrom = dayjs(fromDate)?.isValid()
+          ? dayjs(fromDate).format(useTime ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD 00:00:00')
+          : undefined;
+
+        const formattedTo = dayjs(toDate)?.isValid()
+          ? dayjs(toDate).format(useTime ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD 23:59:59')
+          : undefined;
+
+        effectiveStartDate = formattedFrom || (formattedTo ? dayjs(formattedTo).format(useTime ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD 00:00:00') : undefined);
+        effectiveEndDate = formattedTo || (formattedFrom ? dayjs(formattedFrom).format(useTime ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD 23:59:59') : undefined);
+      }
 
       return getDocumentReports({
         voucherDefinition: effectiveVoucherDef || '',
@@ -255,7 +302,6 @@ export default function NewDocumentReport() {
         paymentMethod: paymentMethod?.code,
         parentCategory: parentCategory?.code,
         fsFilter: fsFilter,
-        gslType: isDailySales ? 1 : undefined,
         store: effectiveStore,
       });
     },
@@ -275,43 +321,45 @@ export default function NewDocumentReport() {
   const validateFilters = () => {
     const newErrors: { [key: string]: string } = {};
 
-    // 1. Document validation: Document is required for all document reports (except dailySalesReport & parentAndSubcategorySummary which fallback to 106)
-    if ((!documentDef || !Array.isArray(documentDef) || documentDef.length === 0) && selectedReportType?.key !== 'dailySalesReport' && selectedReportType?.key !== 'parentAndSubcategorySummary') {
+    // 1. Document validation: Document is required across all document reports except dailySalesReport default
+    if ((!documentDef || !Array.isArray(documentDef) || documentDef.length === 0) && selectedReportType?.key !== 'dailySalesReport') {
       newErrors.document = 'Document is required. Please select at least one document.';
     }
 
-    // 2. Date criteria validation
-    if (dateCriterion === 'atdo') {
-      if (!fromDate || !dayjs(fromDate).isValid()) {
-        newErrors.fromDate = 'Date is required. Please select a date.';
-      }
-      if (useTime) {
+    // 2. Date criteria validation - Show All requires no dates
+    if (!isShowAll) {
+      if (dateCriterion === 'atdo') {
         if (!fromDate || !dayjs(fromDate).isValid()) {
-          newErrors.fromTime = 'From time is required.';
+          newErrors.fromDate = 'Date is required. Please select a date.';
+        }
+        if (useTime) {
+          if (!fromDate || !dayjs(fromDate).isValid()) {
+            newErrors.fromTime = 'From time is required.';
+          }
+          if (!toDate || !dayjs(toDate).isValid()) {
+            newErrors.toTime = 'To time is required.';
+          } else if (fromDate && dayjs(fromDate).isValid() && dayjs(fromDate).isAfter(dayjs(toDate))) {
+            newErrors.toTime = 'To time must be after From time.';
+          }
+        }
+      } else if (dateCriterion === 'cr') {
+        if (!fromDate || !dayjs(fromDate).isValid()) {
+          newErrors.fromDate = 'From date is required. Please select a start date.';
         }
         if (!toDate || !dayjs(toDate).isValid()) {
-          newErrors.toTime = 'To time is required.';
+          newErrors.toDate = 'To date is required. Please select an end date.';
         } else if (fromDate && dayjs(fromDate).isValid() && dayjs(fromDate).isAfter(dayjs(toDate))) {
-          newErrors.toTime = 'To time must be after From time.';
+          newErrors.toDate = 'To date cannot be earlier than From date.';
         }
-      }
-    } else if (dateCriterion === 'cr') {
-      if (!fromDate || !dayjs(fromDate).isValid()) {
-        newErrors.fromDate = 'From date is required. Please select a start date.';
-      }
-      if (!toDate || !dayjs(toDate).isValid()) {
-        newErrors.toDate = 'To date is required. Please select an end date.';
-      } else if (fromDate && dayjs(fromDate).isValid() && dayjs(fromDate).isAfter(dayjs(toDate))) {
-        newErrors.toDate = 'To date cannot be earlier than From date.';
-      }
-    } else if (dateCriterion !== 'showall') {
-      if (!fromDate || !dayjs(fromDate).isValid()) {
-        newErrors.fromDate = 'Valid start date is required.';
-      }
-      if (!toDate || !dayjs(toDate).isValid()) {
-        newErrors.toDate = 'Valid end date is required.';
-      } else if (fromDate && dayjs(fromDate).isValid() && dayjs(fromDate).isAfter(dayjs(toDate))) {
-        newErrors.toDate = 'To date cannot be earlier than From date.';
+      } else {
+        if (!fromDate || !dayjs(fromDate).isValid()) {
+          newErrors.fromDate = 'Valid start date is required.';
+        }
+        if (!toDate || !dayjs(toDate).isValid()) {
+          newErrors.toDate = 'Valid end date is required.';
+        } else if (fromDate && dayjs(fromDate).isValid() && dayjs(fromDate).isAfter(dayjs(toDate))) {
+          newErrors.toDate = 'To date cannot be earlier than From date.';
+        }
       }
     }
 
@@ -347,27 +395,42 @@ export default function NewDocumentReport() {
     }
   }, [reportData])
   React.useEffect(() => {
-    setFilterErrors({})
-  }, [reportType])
-  React.useEffect(() => {
-    if (selectedReportType?.key === 'dailySalesReport') {
-      refetch();
+    if ((!documentDef || !Array.isArray(documentDef) || documentDef.length === 0) && selectedReportType?.key !== 'dailySalesReport') {
+      setFilterErrors((prev) => ({
+        ...prev,
+        document: 'Document is required. Please select at least one document.',
+      }));
+    } else {
+      clearError('document');
     }
-  }, [selectedReportType?.key, fromDate, toDate]);
+  }, [reportType, documentDef, selectedReportType?.key]);
+
+  const hasInitialFetched = React.useRef(false);
+  React.useEffect(() => {
+    hasInitialFetched.current = false;
+  }, [selectedReportType?.key]);
 
   React.useEffect(() => {
-    if (Array.isArray(userDocuments) && userDocuments.length > 0) {
-      if (userDocuments.length === 1) {
-        const firstDocument = userDocuments[0]
-        setDocumentDef([firstDocument])
-      } else if ((selectedReportType?.key === 'parentAndSubcategorySummary' || selectedReportType?.key === 'dailySalesReport') && (!documentDef || documentDef.length === 0)) {
-        const defaultDoc = userDocuments.find((d: any) => String(d?.voucherDefinition) === '106') || userDocuments[0];
-        if (defaultDoc) {
-          setDocumentDef([defaultDoc]);
-        }
-      }
+    if (
+      selectedReportType?.key === 'dailySalesReport' &&
+      !hasInitialFetched.current &&
+      (fromDate || isShowAll)
+    ) {
+      hasInitialFetched.current = true;
+      refetch();
     }
-  }, [userDocuments, selectedReportType])
+  }, [selectedReportType?.key, fromDate, isShowAll, refetch]);
+
+  React.useEffect(() => {
+    if (selectedReportType?.key === 'dailySalesReport') {
+      console.log('[DocumentReportPage] reportData changed:', reportData);
+      console.log('[DocumentReportPage] isError:', isError, 'error:', error);
+    }
+  }, [reportData, isError, error, selectedReportType?.key]);
+
+  React.useEffect(() => {
+    setDocumentDef([]);
+  }, [reportType]);
   return (
     <Stack
       spacing={1}
@@ -467,9 +530,9 @@ export default function NewDocumentReport() {
               <>
                 {
                   (
-                    selectedReportType?.key === 'summerizedByPaymentMethod' || selectedReportType?.key === 'categorizedByDocumentSummerizedByItem' || selectedReportType?.key === 'parentAndSubcategorySummary' || selectedReportType?.key === 'categorizedAndSummerizedByItem' || selectedReportType?.key === 'dailySalesReport' ? 
+                    selectedReportType?.key === 'summerizedByPaymentMethod' || selectedReportType?.key === 'categorizedByDocumentSummerizedByItem' || selectedReportType?.key === 'parentAndSubcategorySummary' || selectedReportType?.key === 'categorizedAndSummerizedByItem' || selectedReportType?.key === 'dailySalesReport' ?
                       Boolean(
-                        selectedReportType?.key === 'dailySalesReport' ||
+                        (selectedReportType?.key === 'dailySalesReport') ||
                         (Array.isArray(reportData) && reportData.length > 0) ||
                         reportData?.Categories?.length ||
                         reportData?.data?.Categories?.length ||
@@ -496,6 +559,7 @@ export default function NewDocumentReport() {
                           gap: 1
                         }}
                       >
+                        <Box id="daily-sales-settings-slot" sx={{ display: 'inline-flex', alignItems: 'center' }} />
                         <Button
                           size='small'
                           onClick={handlePrint}
@@ -542,18 +606,25 @@ export default function NewDocumentReport() {
                               companyDetail?.name
                             }
                           </Typography>
-                          <Typography
-                            sx={{
-                              alignSelf: 'center'
-                            }}
-                          >
-                            {
-                              documentDef?.map((def: any) => def?.name).join(',')
-                            }
-                          </Typography>
+                          {
+                            documentDef && documentDef.length > 0 && (
+                              <Typography
+                                sx={{
+                                  alignSelf: 'center'
+                                }}
+                              >
+                                Filtered By: {
+                                  documentDef
+                                    .map((def: any) => (typeof def === 'string' ? def : def?.name || def?.label || ''))
+                                    .filter(Boolean)
+                                    .join(', ')
+                                }
+                              </Typography>
+                            )
+                          }
 
                           {
-                            reportData?.filter?.startDateTime && reportData?.filter?.endDateTime && (
+                            selectedReportType?.key !== 'dailySalesReport' && reportData?.filter?.startDateTime && reportData?.filter?.endDateTime && (
                               <Typography
                                 sx={{
                                   alignSelf: 'center'
@@ -562,7 +633,9 @@ export default function NewDocumentReport() {
                                 fontWeight={'bold'}
                               >
                                 {
-                                  `From ${reportData?.filter?.startDateTime} To ${reportData?.filter?.endDateTime}`
+                                  isShowAll || reportData?.filter?.startDateTime === '1970-01-01'
+                                    ? 'All Dates'
+                                    : `From ${reportData?.filter?.startDateTime} To ${reportData?.filter?.endDateTime}`
                                 }
                               </Typography>
                             )
@@ -578,8 +651,15 @@ export default function NewDocumentReport() {
                             selectedReportType?.key,
                             {
                               ...reportData?.additionalInfo,
-                              selectedDate: selectedReportType?.key === 'dailySalesReport' ? (toDate || '2026-11-03') : fromDate,
-                              filter: reportData?.filter || { startDateTime: fromDate, endDateTime: toDate },
+                              selectedDate: isShowAll ? 'All Dates' : (toDate || fromDate),
+                              dateCriterion,
+                              isShowAll,
+                              documentDef,
+                              selectedDocuments: documentDef,
+                              filter: reportData?.filter || {
+                                startDateTime: isShowAll ? '1970-01-01' : (dayjs(fromDate)?.isValid() ? dayjs(fromDate).format('YYYY-MM-DD') : undefined),
+                                endDateTime: isShowAll ? '2099-12-31' : (dayjs(toDate || fromDate)?.isValid() ? dayjs(toDate || fromDate).format('YYYY-MM-DD') : undefined),
+                              },
                             }
                           )
                         }

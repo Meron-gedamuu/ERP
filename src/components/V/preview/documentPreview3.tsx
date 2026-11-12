@@ -13,6 +13,8 @@ import { FadingBalls } from 'react-cssfx-loading';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import useReactRouterQuery from '../../../Utils/hooks/useQuery';
 import DocumentHistory from './documentHistory';
+import MixDesignPreview from './mixDesignPreview';
+import ScienceOutlined from '@mui/icons-material/ScienceOutlined';
 import { DrawerHeader, drawerWidth } from '../../../routes/root';
 import { NavLink, useSearchParams } from 'react-router-dom';
 import { sampleDocuments } from '../../../Utils/sampleDocuments';
@@ -156,6 +158,7 @@ const DocumentPreview3 = (props: previewProps) => {
     activeBranch === 'OUD100007836'
   ) && isEmbaskuDomain
   const [openDocumentHistory, setOpenDocumentHistory] = useState(false)
+  const [openMixDesign, setOpenMixDesign] = useState(false)
   const [documentDefTobeRefered, setDocumentDefTobeRefered] = useState<number | undefined>();
   const [referenceType, setReferenceType] = React.useState<'partial' | 'full' | 'internal' | undefined>()
   const [referenceDocumentType, setReferenceDocumentType] = React.useState<'L' | 'NL' | undefined>()
@@ -1620,6 +1623,24 @@ const DocumentPreview3 = (props: previewProps) => {
                                   </Stack>
                                 </Popover>
                               </>
+                              <Tooltip title="Formulation">
+                                <IconButton
+                                  id="mix-design-button"
+                                  size="small"
+                                  onClick={() => {
+                                    setOpenMixDesign(true);
+                                    setOpenDocumentHistory(false);
+                                  }}
+                                  sx={{
+                                    color: '#3c3c3c',
+                                    '&:hover': {
+                                      color: theme.palette.primary.main
+                                    }
+                                  }}
+                                >
+                                  <ScienceOutlined fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
                               {
                                 !documentAttachmentInfo?.voucher_data?.isVoid && filteredActivities?.length > 0 && (
                                   <>
@@ -1715,7 +1736,10 @@ const DocumentPreview3 = (props: previewProps) => {
                                     color: theme.palette.primary.main
                                   }
                                 }}
-                                onClick={() => setOpenDocumentHistory(true)}
+                                onClick={() => {
+                                  setOpenDocumentHistory(true);
+                                  setOpenMixDesign(false);
+                                }}
                               >
                                 History
                               </Button>
@@ -2319,6 +2343,18 @@ const DocumentPreview3 = (props: previewProps) => {
           <DocumentHistory
             data={documentAttachmentInfo?.activity_data}
             close={() => setOpenDocumentHistory(false)}
+          />
+        </Drawer>
+        <Drawer
+          hideBackdrop
+          anchor='right'
+          open={openMixDesign}
+          onClose={() => setOpenMixDesign(false)}
+        >
+          <DrawerHeader />
+          <MixDesignPreview
+            voucherNumber={documentAttachmentInfo?.voucher_data?.code || documentCode}
+            close={() => setOpenMixDesign(false)}
           />
         </Drawer>
         {

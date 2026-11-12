@@ -79,7 +79,18 @@ const documentReportTypes = [
     apiPath: 'getDocumentReport',
     name: 'Daily Sales Report',
     key: 'dailySalesReport',
-    reportComponent: (data: any, tableId: string, additionalInfo: any) => <DailySalesReport data={data} tableId={tableId} additionalInfo={additionalInfo} />
+    reportComponent: (data: any, tableId: string, additionalInfo: any) => (
+      <DailySalesReport
+        data={data}
+        tableId={tableId}
+        additionalInfo={additionalInfo}
+        selectedColumn={additionalInfo?.selectedColumn}
+        selectedColumns={additionalInfo?.selectedColumns}
+        columnCount={additionalInfo?.columnCount}
+        selectedDate={additionalInfo?.selectedDate}
+        documentDef={additionalInfo?.documentDef}
+      />
+    )
   },
   {
     id: 11,
