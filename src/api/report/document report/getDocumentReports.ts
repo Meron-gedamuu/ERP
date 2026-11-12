@@ -30,13 +30,18 @@ async function getDocumentReports(queryData: queryDataType) {
         voucherDefinition, path, startDateTime,
         endDateTime, user, item, consignee, voidState,
         category, itemState, sourceStore, destinationStore, priceType, branch, lastState, paymentMethod, parentCategory, referenced,
-        otherConsignee, otherConsigneeType, fsFilter, gslType, store
+        otherConsignee, otherConsigneeType, gslType, store
     } = queryData
     const cleanPath = path ? path.replace(/\/+$/, '') : ''
     const endpointPath = cleanPath === 'getDocumentReport' ? 'getDocumentReport' : `${cleanPath}/`
     let url = `${BASE_URL}voucher/report/${endpointPath}?voucherDefinition=${voucherDefinition}`
-    if (startDateTime && endDateTime) url = `${url}&startDateTime=${startDateTime}&endDateTime=${endDateTime}`
-    if (startDateTime && !endDateTime) url = `${url}&startDateTime=${startDateTime}&endDateTime=${startDateTime}`
+    if (startDateTime && endDateTime) {
+        url = `${url}&startDateTime=${startDateTime}&endDateTime=${endDateTime}`
+    } else if (startDateTime && !endDateTime) {
+        url = `${url}&startDateTime=${startDateTime}&endDateTime=${startDateTime}`
+    } else if (!startDateTime && endDateTime) {
+        url = `${url}&startDateTime=${endDateTime}&endDateTime=${endDateTime}`
+    }
     if (user) url = `${url}&userCode=${user}`
     if (item) url = `${url}&articleCode=${item}`
     if (consignee) url = `${url}&consigneeCode=${consignee}`
@@ -47,7 +52,9 @@ async function getDocumentReports(queryData: queryDataType) {
     if (lastState) url = `${url}&objectStateCode=${lastState}`
     if (sourceStore) url = `${url}&sourceStoreCode=${sourceStore}`
     if (destinationStore) url = `${url}&destinationStoreCode=${destinationStore}`
-    if (priceType) url = `${url}&type=${priceType}`
+    if (priceType) {
+        url = `${url}&type=${priceType}`
+    }
     if (branch) url = `${url}&orgUnitCode=${branch}`
     if (itemState) url = `${url}&articleStateCode=${itemState}`
     if (parentCategory) url = `${url}&artParentCategory=${parentCategory}`
@@ -63,7 +70,7 @@ async function getDocumentReports(queryData: queryDataType) {
     // if (fsFilter) url = `${url}&fsFilter=${fsFilter}`
     if (gslType) url = `${url}&gslType=${gslType}`
     if (store) url = `${url}&store=${store}`
-    // console.log('[getDocumentReports] Request URL:', url);
+    console.log('[getDocumentReports] Request URL:', url);
     try {
         const { data } = await axios.get(
             url
