@@ -67,6 +67,7 @@ import getVehicleCommissionReport, {
     VehicleCommissionTransaction,
     VehicleCommissionMonthInfo,
     VehicleOption,
+    VehicleCommissionPagination,
 } from "../../../api/report/paymentReports/getVehicleCommissionReport";
 import NoReportDataFound from "../documentReport/noReportData";
 import DocumentPreview3 from "../../../components/V/preview/documentPreview3";
@@ -212,7 +213,7 @@ function getVehicleRowMetrics(
         (schoolCommissionRate > 0 ? Math.round(totalCommissionAmount / schoolCommissionRate) : 0)
     );
 
-    let txs = Array.isArray(record.transactions) ? record.transactions : [];
+    const txs = Array.isArray(record.transactions) ? record.transactions : [];
     if (txs.length === 0 && paymentInfoList.length > 0) {
         paymentInfoList.forEach((pi) => {
             if (Array.isArray(pi.transactions) && pi.transactions.length > 0) {
@@ -292,8 +293,10 @@ export default function VehicleCommissionReport() {
             startDate: startDate && startDate.isValid() ? startDate.format("YYYY-MM-DD") : undefined,
             endDate: endDate && endDate.isValid() ? endDate.format("YYYY-MM-DD") : undefined,
             detail,
+            page: page + 1,       // backend is 1-indexed; MUI page is 0-indexed
+            limit: rowsPerPage,
         };
-    }, [effectiveVehicleCode, month, startDate, endDate, detail]);
+    }, [effectiveVehicleCode, month, startDate, endDate, detail, page, rowsPerPage]);
 
     // Fetch confirmed endpoint: GET /api/voucher/report/transport/vehicle-commission
     const {
@@ -316,6 +319,10 @@ export default function VehicleCommissionReport() {
         if (Array.isArray(apiResponse)) return apiResponse as VehicleCommissionRecord[];
         return [];
     }, [apiResponse]);
+
+    // Server-side pagination metadata
+    const serverPagination: VehicleCommissionPagination | null = apiResponse?.pagination ?? null;
+    const serverTotal = serverPagination?.total ?? rawRecords.length;
 
     // Vehicle options for Autocomplete (deduplicated from API)
     const availableVehicles: VehicleOption[] = useMemo(() => {
@@ -397,6 +404,7 @@ export default function VehicleCommissionReport() {
                 totalStudents: Number(backendSum.totalStudents ?? calcTotalStudents),
                 totalExpectedCommissionAmount: expComm,
                 totalVehicleAmount: Number(backendSum.totalVehicleAmount ?? calcVehicleAmount),
+                totalApprovedVehicleAmount: Number(backendSum.totalApprovedVehicleAmount ?? 0),
                 totalCommissionAmount: commPaid,
                 totalAmount: remAmount,
                 totalRemainingAmount: remAmount,
@@ -411,6 +419,7 @@ export default function VehicleCommissionReport() {
             totalStudents: calcTotalStudents,
             totalExpectedCommissionAmount: calcExpectedCommission,
             totalVehicleAmount: calcVehicleAmount,
+            totalApprovedVehicleAmount: 0,
             totalCommissionAmount: calcCommissionAmount,
             totalAmount: remAmount,
             totalRemainingAmount: remAmount,
@@ -421,6 +430,7 @@ export default function VehicleCommissionReport() {
     const footerTotals = useMemo(() => {
         let totalExpectedCommissionAmount = 0;
         let totalVehicleAmount = 0;
+        let totalApprovedVehicleAmount = 0;
         let totalCommissionAmount = 0;
         let totalRemainingCommission = 0;
         let studentCount = 0;
@@ -429,6 +439,7 @@ export default function VehicleCommissionReport() {
             const m = getVehicleRowMetrics(r, month);
             totalExpectedCommissionAmount += m.totalExpectedCommissionAmount;
             totalVehicleAmount += m.totalAmountPaidForVehicle;
+            totalApprovedVehicleAmount += Number(r.approvedAmountPaidForVehicle ?? 0);
             totalCommissionAmount += m.totalCommissionAmount;
             totalRemainingCommission += m.totalRemainingCommission;
             studentCount += m.studentCount;
@@ -437,17 +448,16 @@ export default function VehicleCommissionReport() {
         return {
             totalExpectedCommissionAmount,
             totalVehicleAmount,
+            totalApprovedVehicleAmount,
             totalCommissionAmount,
             totalRemainingCommission,
             studentCount,
         };
     }, [filteredRecords, month]);
 
-    // Paginated records
-    const paginatedRecords = useMemo(() => {
-        const start = page * rowsPerPage;
-        return filteredRecords.slice(start, start + rowsPerPage);
-    }, [filteredRecords, page, rowsPerPage]);
+    // With server-side pagination, rawRecords is already the current page of data.
+    // Apply a local text search filter on top of the server page.
+    const paginatedRecords = filteredRecords;
 
     // Toggle expand row
     const toggleExpandRow = (key: string) => {
@@ -502,9 +512,10 @@ export default function VehicleCommissionReport() {
                 "Driver Name": item.driverName || "-",
                 "Student Count": metrics.studentCount,
                 "Total Vehicle Payment": metrics.totalAmountPaidForVehicle,
-                "Total Expected Commission": metrics.totalExpectedCommissionAmount,
-                "Total Commission Paid": metrics.totalCommissionAmount,
-                "Total Remaining Commission": metrics.totalRemainingCommission,
+                "Approved Vehicle Amount": item.approvedAmountPaidForVehicle ?? 0,
+                "Total Expected ወተመህ": metrics.totalExpectedCommissionAmount,
+                "Total ወተመህ Paid": metrics.totalCommissionAmount,
+                "Total Remaining ወተመህ": metrics.totalRemainingCommission,
                 "Vehicle Code": item.vehicleCode || "-",
             };
         });
@@ -887,13 +898,30 @@ export default function VehicleCommissionReport() {
                     </Paper>
                 </Grid>
 
-                {/* 5. Total Expected Commission */}
+                {/* 4b. Total Approved Vehicle Amount */}
+                <Grid item xs={6} sm={4} md={3}>
+                    <Paper variant="outlined" sx={{ py: 1, px: 1.5, borderRadius: 1.5, background: "white", height: "100%" }}>
+                        <Stack direction="row" justifyContent="space-between" alignItems="center">
+                            <Box>
+                                <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400, fontSize: "0.78rem" }}>
+                                    Total Approved Vehicle Amount
+                                </Typography>
+                                <Typography variant="h6" sx={{ color: "success.main", fontWeight: 600, fontSize: "1.15rem" }}>
+                                    ETB {formatCurrency(summaryMetrics.totalApprovedVehicleAmount)}
+                                </Typography>
+                            </Box>
+                            <CheckCircleOutline color="success" sx={{ fontSize: 22 }} />
+                        </Stack>
+                    </Paper>
+                </Grid>
+
+                {/* 5. Total Expected ወተመህ */}
                 <Grid item xs={6} sm={4} md={4}>
                     <Paper variant="outlined" sx={{ py: 1, px: 1.5, borderRadius: 1.5, background: "white", height: "100%" }}>
                         <Stack direction="row" justifyContent="space-between" alignItems="center">
                             <Box>
                                 <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400, fontSize: "0.78rem" }}>
-                                    Total Expected Commission
+                                    Total Expected ወተመህ
                                 </Typography>
                                 <Typography variant="h6" sx={{ color: "black", fontWeight: 600, fontSize: "1.15rem" }}>
                                     ETB {formatCurrency(summaryMetrics.totalExpectedCommissionAmount)}
@@ -904,13 +932,13 @@ export default function VehicleCommissionReport() {
                     </Paper>
                 </Grid>
 
-                {/* 6. Total Commission Paid */}
+                {/* 6. Total ወተመህ Paid */}
                 <Grid item xs={6} sm={4} md={4}>
                     <Paper variant="outlined" sx={{ py: 1, px: 1.5, borderRadius: 1.5, background: "white", height: "100%" }}>
                         <Stack direction="row" justifyContent="space-between" alignItems="center">
                             <Box>
                                 <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400, fontSize: "0.78rem" }}>
-                                    Total Commission Paid
+                                    Total ወተመህ Paid
                                 </Typography>
                                 <Typography variant="h6" sx={{ color: "black", fontWeight: 600, fontSize: "1.15rem" }}>
                                     ETB {formatCurrency(summaryMetrics.totalCommissionAmount)}
@@ -1057,7 +1085,7 @@ export default function VehicleCommissionReport() {
                             flex: isFullscreen ? 1 : "none",
                         }}
                     >
-                        <Table size="small" aria-label="vehicle commission table">
+                        <Table size="small" aria-label="vehicle ወተመህ table">
                             <TableHead sx={{ bgcolor: "#f8f9fa" }}>
                                 <TableRow>
                                     <TableCell sx={{ width: 44, p: 0.5 }}>
@@ -1080,13 +1108,16 @@ export default function VehicleCommissionReport() {
                                         Total Vehicle Payment
                                     </TableCell>
                                     <TableCell align="right" sx={{ fontWeight: "bold" }}>
-                                        Total Expected Commission
+                                        Approved Vehicle Amount
                                     </TableCell>
                                     <TableCell align="right" sx={{ fontWeight: "bold" }}>
-                                        Total Commission Paid
+                                        Total Expected ወተመህ
                                     </TableCell>
                                     <TableCell align="right" sx={{ fontWeight: "bold" }}>
-                                        Total Remaining Commission
+                                        Total ወተመህ Paid
+                                    </TableCell>
+                                    <TableCell align="right" sx={{ fontWeight: "bold" }}>
+                                        Total Remaining ወተመህ
                                     </TableCell>
                                 </TableRow>
                             </TableHead>
@@ -1171,17 +1202,22 @@ export default function VehicleCommissionReport() {
                                                     ETB {formatCurrency(metrics.totalAmountPaidForVehicle)}
                                                 </TableCell>
 
-                                                {/* 6. Total Expected Commission */}
+                                                {/* 5b. Approved Amount Paid for Vehicle */}
+                                                <TableCell align="right" sx={{ fontWeight: 400, color: (item.approvedAmountPaidForVehicle ?? 0) > 0 ? "success.main" : "inherit" }}>
+                                                    ETB {formatCurrency(item.approvedAmountPaidForVehicle ?? 0)}
+                                                </TableCell>
+
+                                                {/* 6. Total Expected ወተመህ */}
                                                 <TableCell align="right" sx={{ fontWeight: 400, color: metrics.totalExpectedCommissionAmount > 0 ? "warning.dark" : "inherit" }}>
                                                     ETB {formatCurrency(metrics.totalExpectedCommissionAmount)}
                                                 </TableCell>
 
-                                                {/* 7. Total Commission Paid */}
+                                                {/* 7. Total ወተመህ Paid */}
                                                 <TableCell align="right" sx={{ fontWeight: 400, color: metrics.totalCommissionAmount > 0 ? "warning.dark" : "inherit" }}>
                                                     ETB {formatCurrency(metrics.totalCommissionAmount)}
                                                 </TableCell>
 
-                                                {/* 8. Total Remaining Commission */}
+                                                {/* 8. Total Remaining ወተመህ */}
                                                 <TableCell
                                                     align="right"
                                                     sx={{
@@ -1212,7 +1248,7 @@ export default function VehicleCommissionReport() {
                                                                             mb: 0.75,
                                                                         }}
                                                                     >
-                                                                        Monthly Transport & Commission Breakdown
+                                                                        Monthly Transport & ወተመህ Breakdown
                                                                     </Typography>
 
                                                                     <TableContainer
@@ -1233,7 +1269,7 @@ export default function VehicleCommissionReport() {
                                                                                         Vehicle Transport Paid
                                                                                     </TableCell>
                                                                                     <TableCell align="right" sx={{ fontWeight: "bold" }}>
-                                                                                        Commission Amount
+                                                                                        ወተመህ Amount
                                                                                     </TableCell>
                                                                                     <TableCell align="right" sx={{ fontWeight: "bold" }}>
                                                                                         Total Amount
@@ -1346,7 +1382,7 @@ export default function VehicleCommissionReport() {
                                                                             mb: 0.75,
                                                                         }}
                                                                     >
-                                                                        Transaction Breakdown (Vehicle Payment & School Commission)
+                                                                        Transaction Breakdown (Vehicle Payment & School ወተመህ)
                                                                     </Typography>
 
                                                                     {!detail ? (
@@ -1372,7 +1408,7 @@ export default function VehicleCommissionReport() {
                                                                                         <TableCell sx={{ fontWeight: "bold" }}>Date</TableCell>
                                                                                         <TableCell align="right" sx={{ fontWeight: "bold" }}>Amount</TableCell>
                                                                                         <TableCell sx={{ fontWeight: "bold" }}>Parent Receipt</TableCell>
-                                                                                        <TableCell align="center" sx={{ fontWeight: "bold" }}>Status</TableCell>
+                                                                                        <TableCell align="center" sx={{ fontWeight: "bold" }}>Approved Check</TableCell>
                                                                                     </TableRow>
                                                                                 </TableHead>
                                                                                 <TableBody>
@@ -1449,16 +1485,13 @@ export default function VehicleCommissionReport() {
                                                                                                     )}
                                                                                                 </TableCell>
 
-                                                                                                {/* Status */}
+                                                                                                {/* Approved Check */}
                                                                                                 <TableCell align="center" sx={{ fontWeight: 400 }}>
-                                                                                                    <Stack direction="row" spacing={0.5} justifyContent="center">
-                                                                                                        {tx.isIssued && (
-                                                                                                            <Chip size="small" label="Issued" color="success" sx={{ fontWeight: 400, height: 20 }} />
-                                                                                                        )}
-                                                                                                        {tx.isApproved && (
-                                                                                                            <Chip size="small" label="Approved" color="info" sx={{ fontWeight: 400, height: 20 }} />
-                                                                                                        )}
-                                                                                                    </Stack>
+                                                                                                    {tx.isApproved ? (
+                                                                                                        <Chip size="small" label="Approved" color="success" sx={{ fontWeight: 400, height: 20 }} />
+                                                                                                    ) : (
+                                                                                                        <Chip size="small" label="Pending" color="default" variant="outlined" sx={{ fontWeight: 400, height: 20 }} />
+                                                                                                    )}
                                                                                                 </TableCell>
                                                                                             </TableRow>
                                                                                         );
@@ -1483,7 +1516,7 @@ export default function VehicleCommissionReport() {
                                 <TableRow>
                                     <TableCell />
                                     <TableCell colSpan={4} sx={{ fontSize: "0.95rem", fontWeight: "bold" }}>
-                                        Grand Total ({filteredRecords.length.toLocaleString()} Vehicles, {summaryMetrics.activeVehiclesWithTransactions} Active)
+                                        Grand Total ({serverTotal.toLocaleString()} Vehicles, {summaryMetrics.activeVehiclesWithTransactions} Active)
                                     </TableCell>
                                     <TableCell align="center" sx={{ fontSize: "0.95rem", fontWeight: "bold" }}>
                                         {footerTotals.studentCount}
@@ -1493,6 +1526,12 @@ export default function VehicleCommissionReport() {
                                         sx={{ fontSize: "0.95rem", fontWeight: "bold", color: "primary.main" }}
                                     >
                                         ETB {formatCurrency(footerTotals.totalVehicleAmount)}
+                                    </TableCell>
+                                    <TableCell
+                                        align="right"
+                                        sx={{ fontSize: "0.95rem", fontWeight: "bold", color: "success.main" }}
+                                    >
+                                        ETB {formatCurrency(footerTotals.totalApprovedVehicleAmount)}
                                     </TableCell>
                                     <TableCell
                                         align="right"
@@ -1525,7 +1564,7 @@ export default function VehicleCommissionReport() {
                     <TablePagination
                         rowsPerPageOptions={[10, 25, 50, 100]}
                         component="div"
-                        count={filteredRecords.length}
+                        count={serverTotal}
                         rowsPerPage={rowsPerPage}
                         page={page}
                         onPageChange={(_, newPage) => setPage(newPage)}
