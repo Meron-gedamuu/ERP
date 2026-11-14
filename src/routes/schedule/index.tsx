@@ -6,10 +6,10 @@ import Typography from "@mui/material/Typography";
 import * as React from "react";
 import Slide from '@mui/material/Slide';
 import { TransitionProps } from '@mui/material/transitions';
-import { Box, Dialog, Divider, Modal, SelectChangeEvent } from "@mui/material";
+import { Box, Chip, Dialog, Divider, IconButton, Modal, SelectChangeEvent, Tab, Tabs, Tooltip } from "@mui/material";
 import ScheduleForm from "./scheduleForm";
 import ScheduleList from "./scheduleList";
-import { FilterList, LocalShippingOutlined } from "@mui/icons-material";
+import { Close, FilterList, LocalShippingOutlined } from "@mui/icons-material";
 import { useQuery } from "@tanstack/react-query";
 import getSchedules from "../../api/schedule/getSchedules";
 import dayjs, { Dayjs } from "dayjs";
@@ -17,6 +17,7 @@ import ScheduleFilters from "./filterSchedule";
 import OrderMgmt from "./orderMgmt";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 import { useNavigate } from "react-router-dom";
+import PlantScheduleList from "./plantScheduleList";
 export const Transition = React.forwardRef(function Transition(
   props: TransitionProps & {
     children: React.ReactElement<unknown>;
@@ -28,6 +29,33 @@ export const Transition = React.forwardRef(function Transition(
 interface IScheduleProps {
   showHeader: boolean
 }
+interface TabPanelProps {
+  children?: React.ReactNode;
+  index: number;
+  value: number;
+}
+function CustomTabPanel(props: TabPanelProps) {
+  const { children, value, index, ...other } = props;
+  return (
+    <div
+      role="tabpanel"
+      hidden={value !== index}
+      id={`schedule-tabpanel-${index}`}
+      aria-labelledby={`schedule-tab-${index}`}
+      {...other}
+    >
+      {value === index && <Box sx={{ p: 1 }}>{children}</Box>}
+    </div>
+  );
+}
+
+function a11yProps(index: number) {
+  return {
+    id: `schedule-tab-${index}`,
+    'aria-controls': `schedule-tabpanel-${index}`,
+  };
+}
+
 export default function Schedule(props: IScheduleProps) {
   const { showHeader } = props
   const { smallScreen } = useSmallScreen()
@@ -37,6 +65,37 @@ export default function Schedule(props: IScheduleProps) {
   };
   const handleClose = () => {
     setOpenScheduleForm(false);
+  };
+  const [value, setValue] = React.useState(0);
+  const [selectedScheduleCodeForProduction, setSelectedScheduleCodeForProduction] = React.useState<string | null>(null);
+  const [selectedScheduleCodeForPlant, setSelectedScheduleCodeForPlant] = React.useState<string | null>(null);
+
+  // Plant Schedule -> Production Schedule
+  const handleSelectScheduleCodeFromPlant = (scheduleCode: string) => {
+    setSelectedScheduleCodeForProduction(scheduleCode);
+    setSelectedScheduleCodeForPlant(null);
+    setValue(0);
+  };
+
+  const handleClearProductionScheduleFilter = () => {
+    setSelectedScheduleCodeForProduction(null);
+    setValue(1);
+  };
+
+  // Production Schedule -> Plant Schedule
+  const handleSelectScheduleCodeFromProduction = (scheduleCode: string) => {
+    setSelectedScheduleCodeForPlant(scheduleCode);
+    setSelectedScheduleCodeForProduction(null);
+    setValue(1);
+  };
+
+  const handleClearPlantScheduleFilter = () => {
+    setSelectedScheduleCodeForPlant(null);
+    setValue(0);
+  };
+
+  const handleChange = (event: React.SyntheticEvent, newValue: number) => {
+    setValue(newValue);
   };
   const navigate = useNavigate()
   const [openFilter, setOpenFilter] = React.useState(false)
@@ -97,6 +156,18 @@ export default function Schedule(props: IScheduleProps) {
       endTime: endTime ? endTime?.format('YYYY-MM-DD HH:mm:ss.SSS') as string : undefined,
     }),
   })
+
+  const filteredProductionSchedules = React.useMemo(() => {
+    const list = schedules?.data;
+    if (!Array.isArray(list)) return [];
+    if (!selectedScheduleCodeForProduction) return list;
+    const target = selectedScheduleCodeForProduction.trim().toLowerCase();
+    return list.filter((item: Record<string, unknown>) => {
+      const code = String(item?.code || item?.scheduleCode || '').trim().toLowerCase();
+      return code === target || code.includes(target);
+    });
+  }, [schedules?.data, selectedScheduleCodeForProduction]);
+
   const handleFilterClick = () => {
     //  if(product || machine || user || customer || status || startTime || endTime){
     refetchSchedule();
@@ -183,10 +254,95 @@ export default function Schedule(props: IScheduleProps) {
             </Paper>
           )
         }
-        <ScheduleList
-          schedules={schedules}
-          schedulesLoading={schedulesLoading}
-        />
+
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="space-between"
+          flexWrap="wrap"
+          gap={1}
+        >
+          <Tabs value={value} onChange={handleChange} aria-label="schedule tabs">
+            <Tab label="Production Schedule" {...a11yProps(0)} />
+            <Tab label="Plant Schedule" {...a11yProps(1)} />
+          </Tabs>
+          {selectedScheduleCodeForProduction && value === 0 && (
+            <Chip
+              size="small"
+              label={`Schedule: ${selectedScheduleCodeForProduction}`}
+              color="primary"
+              onDelete={handleClearProductionScheduleFilter}
+              sx={{ mr: 1, fontWeight: 600, fontFamily: "monospace" }}
+            />
+          )}
+          {selectedScheduleCodeForPlant && value === 1 && (
+            <Chip
+              size="small"
+              label={`Schedule: ${selectedScheduleCodeForPlant}`}
+              color="primary"
+              onDelete={handleClearPlantScheduleFilter}
+              sx={{ mr: 1, fontWeight: 600, fontFamily: "monospace" }}
+            />
+          )}
+        </Stack>
+
+        <CustomTabPanel value={value} index={0}>
+          {selectedScheduleCodeForProduction && (
+            <Paper
+              variant="outlined"
+              sx={{
+                p: 1,
+                mb: 1,
+                bgcolor: "#f0f4f8",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                borderRadius: 1.5,
+                borderLeft: "4px solid",
+                borderLeftColor: "primary.main",
+              }}
+            >
+              <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                <Typography variant="body2" sx={{ fontWeight: 500, color: "text.primary" }}>
+                  Filtered by Schedule Code:
+                </Typography>
+                <Chip
+                  size="small"
+                  label={selectedScheduleCodeForProduction}
+                  color="primary"
+                  onDelete={handleClearProductionScheduleFilter}
+                  sx={{ fontWeight: 600, fontFamily: "monospace" }}
+                />
+                <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                  ({filteredProductionSchedules.length} {filteredProductionSchedules.length === 1 ? 'record' : 'records'} found)
+                </Typography>
+              </Stack>
+              <Tooltip title="Clear filter and return to Plant Schedule">
+                <IconButton
+                  size="small"
+                  onClick={handleClearProductionScheduleFilter}
+                  aria-label="Clear filter and return to Plant Schedule"
+                  sx={{ border: "1px solid", borderColor: "divider", bgcolor: "white" }}
+                >
+                  <Close fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            </Paper>
+          )}
+          <ScheduleList
+            schedules={filteredProductionSchedules}
+            schedulesLoading={schedulesLoading}
+            onSelectScheduleCode={handleSelectScheduleCodeFromProduction}
+            highlightScheduleCode={selectedScheduleCodeForProduction}
+          />
+        </CustomTabPanel>
+        <CustomTabPanel value={value} index={1}>
+          <PlantScheduleList
+            onSelectScheduleCode={handleSelectScheduleCodeFromPlant}
+            filterScheduleCode={selectedScheduleCodeForPlant}
+            onClearScheduleCodeFilter={handleClearPlantScheduleFilter}
+          />
+        </CustomTabPanel>
       </Stack>
       <Dialog
         open={openScheduleForm}

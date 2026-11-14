@@ -1,6 +1,6 @@
 import { GridActionsCellItem, GridColDef, GridRenderCellParams, GridRowParams, GridRowSelectionModel } from "@mui/x-data-grid"
 import { StyledDataGrid } from "../../components/common/styledDataGrid"
-import { Box, Button, Chip, Dialog, DialogActions, DialogContent, Drawer, IconButton, Menu, MenuItem, Modal, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, Button, Chip, Dialog, DialogActions, DialogContent, Drawer, IconButton, InputAdornment, Menu, MenuItem, Modal, Stack, TextField, Tooltip, Typography } from "@mui/material";
 import { useCalendarApp, ScheduleXCalendar } from '@schedule-x/react'
 import {
   createViewDay,
@@ -12,7 +12,7 @@ import {
 import { createEventsServicePlugin } from '@schedule-x/events-service'
 import '@schedule-x/theme-default/dist/index.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarMonthOutlined, Check, Close, ContentCut, Delete, Edit, EventAvailable, List, NoteAdd, SwapVert, Visibility } from "@mui/icons-material";
+import { CalendarMonthOutlined, Check, Close, ContentCut, Delete, Edit, EventAvailable, List, NoteAdd, Search, SwapVert, Visibility } from "@mui/icons-material";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FadingBalls } from "react-cssfx-loading";
 import dayjs, { Dayjs } from "dayjs";
@@ -29,6 +29,7 @@ import updateSchedule from "../../api/schedule/updateSchedule";
 import React from "react";
 import { DrawerHeader } from "../root";
 import DocumentPreview3 from "../../components/V/preview/documentPreview3";
+import HighlightText from "./highlightText";
 const productionDocumentCode = '147'
 const sample = sampleDocuments?.find((sample: any) => sample?.voucherDef === productionDocumentCode)
 export interface IScheduleToEdit {
@@ -41,13 +42,18 @@ export interface IScheduleToEdit {
   code: string,
   formulation: string
   remainingQty?: number
+  dispatchedQuantity?: number
+  dispatchRemaining?: number
 }
 interface IScheduleListProps {
   schedules: any
   schedulesLoading: boolean
+  onSelectScheduleCode?: (scheduleCode: string) => void
+  highlightScheduleCode?: string | null
 }
 export default function ScheduleList(props: IScheduleListProps) {
-  const { schedules, schedulesLoading } = props;
+  const { schedules, schedulesLoading, onSelectScheduleCode, highlightScheduleCode } = props;
+  const [searchText, setSearchText] = useState('');
   const access = JSON.parse(localStorage.getItem('access') as string)
   const [viewType, setViewType] = useState<'list' | 'calendar'>('list')
   const eventsService = useState(() => createEventsServicePlugin())[0]
@@ -191,72 +197,186 @@ export default function ScheduleList(props: IScheduleListProps) {
     removePrams('detailOpen')
     removePrams('selectedDocument')
   }
+
+  const displayedSchedules = useMemo(() => {
+    if (!Array.isArray(schedules)) return [];
+    if (!searchText.trim()) return schedules;
+    const q = searchText.trim().toLowerCase();
+    return schedules.filter((row: any) => {
+      return Object.values(row).some((val) => {
+        if (val == null) return false;
+        if (typeof val === 'object') {
+          if (val.code && String(val.code).toLowerCase().includes(q)) return true;
+          if (val.name && String(val.name).toLowerCase().includes(q)) return true;
+          if (val.description && String(val.description).toLowerCase().includes(q)) return true;
+          return false;
+        }
+        return String(val).toLowerCase().includes(q);
+      });
+    });
+  }, [schedules, searchText]);
+
+  const renderMultiLineHeader = (firstLine: string, secondLine: string) => {
+    return () => (
+      <Box
+        sx={{
+          lineHeight: 1.15,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          textAlign: 'inherit',
+          fontWeight: 'bold',
+        }}
+      >
+        <span style={{ whiteSpace: 'nowrap', fontWeight: 'bold' }}>{firstLine}</span>
+        <span style={{ whiteSpace: 'nowrap', fontWeight: 'bold' }}>{secondLine}</span>
+      </Box>
+    );
+  };
+
   const columns: GridColDef[] = useMemo(() => {
     return [
       {
         field: 'code',
         headerName: 'Schedule Code',
-        width: 100
+        renderHeader: renderMultiLineHeader('Schedule', 'Code'),
+        width: 155,
+        renderCell: (params: GridRenderCellParams) => {
+          const code = params.value || params.row?.code || params.row?.scheduleCode;
+          if (!code) return "—";
+          return onSelectScheduleCode ? (
+            <Button
+              variant="text"
+              size="small"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectScheduleCode(String(code));
+              }}
+              sx={{
+                p: 0,
+                minWidth: 0,
+                textTransform: "none",
+                fontFamily: "monospace",
+                fontSize: "0.82rem",
+                textDecoration: "underline",
+                color: "primary.main",
+                fontWeight: 600,
+                cursor: "pointer",
+                "&:hover": {
+                  textDecoration: "underline",
+                  bgcolor: "transparent",
+                },
+              }}
+            >
+              <HighlightText text={code} query={searchText} />
+            </Button>
+          ) : (
+            <Typography variant="body2" sx={{ fontFamily: "monospace", fontSize: "0.82rem" }}>
+              <HighlightText text={code} query={searchText} />
+            </Typography>
+          );
+        }
       },
       {
         field: 'productCode',
         headerName: 'Product Code',
-        width: 150
+        renderHeader: renderMultiLineHeader('Product', 'Code'),
+        width: 100,
+        renderCell: (params: GridRenderCellParams) => <HighlightText text={params.value} query={searchText} />,
       },
       {
         field: 'name',
         headerName: 'Product Name',
-        flex: 2,
+        renderHeader: renderMultiLineHeader('Product', 'Name'),
+        flex: 1.5,
+        minWidth: 160,
+        renderCell: (params: GridRenderCellParams) => <HighlightText text={params.value} query={searchText} />,
       },
       {
         field: 'machineName',
         headerName: 'Machine',
-        width: 150,
+        width: 95,
+        renderCell: (params: GridRenderCellParams) => <HighlightText text={params.value} query={searchText} />,
       },
       {
         field: 'startTime',
         headerName: 'Start Date & Time',
-        flex: 2,
+        renderHeader: renderMultiLineHeader('Start Date', '& Time'),
+        width: 135,
+        renderCell: (params: GridRenderCellParams) => <HighlightText text={params.value} query={searchText} />,
       },
       {
         field: 'endTime',
         headerName: 'End Date & Time',
-        flex: 2,
+        renderHeader: renderMultiLineHeader('End Date', '& Time'),
+        width: 135,
+        renderCell: (params: GridRenderCellParams) => <HighlightText text={params.value} query={searchText} />,
       },
       {
         field: 'quantity',
         headerName: 'Qty',
-        width: 100,
+        width: 70,
+        renderCell: (params: GridRenderCellParams) => <HighlightText text={params.value} query={searchText} />,
       },
       {
         field: 'producedQuantity',
         headerName: 'Produced Qty',
-        width: 100,
+        renderHeader: renderMultiLineHeader('Produced', 'Qty'),
+        width: 75,
+        renderCell: (params: GridRenderCellParams) => <HighlightText text={params.value} query={searchText} />,
       },
       {
         field: 'remainingQty',
         headerName: 'Remaining Qty',
-        width: 100,
+        renderHeader: renderMultiLineHeader('Remaining', 'Qty'),
+        width: 80,
         valueGetter: (_, row) => {
           const producedQty = row?.producedQuantity || 0;
           const quantity = row?.quantity || 0;
           return Number(quantity) - Number(producedQty)
-        }
+        },
+        renderCell: (params: GridRenderCellParams) => <HighlightText text={params.value} query={searchText} />,
+      },
+      {
+        field: 'dispatchedQuantity',
+        headerName: 'Dispatch',
+        width: 75,
+        valueGetter: (_, row) => {
+          return row?.dispatchedQuantity != null ? Number(row.dispatchedQuantity) : 0;
+        },
+        renderCell: (params: GridRenderCellParams) => <HighlightText text={params.value} query={searchText} />,
+      },
+      {
+        field: 'dispatchRemaining',
+        headerName: 'Dispatch Remaining',
+        renderHeader: renderMultiLineHeader('Dispatch', 'Remaining'),
+        width: 80,
+        valueGetter: (_, row) => {
+          const quantity = Number(row?.quantity || 0);
+          const dispatched = row?.dispatchedQuantity != null ? Number(row.dispatchedQuantity) : 0;
+          return quantity - dispatched;
+        },
+        renderCell: (params: GridRenderCellParams) => <HighlightText text={params.value} query={searchText} />,
       },
       {
         field: 'customerName',
         headerName: 'Customer',
-        flex: 2,
+        flex: 1,
+        minWidth: 140,
+        renderCell: (params: GridRenderCellParams) => <HighlightText text={params.value} query={searchText} />,
       },
       {
         field: 'scheduledBy',
         headerName: 'Scheduled By',
-        width: 150,
+        renderHeader: renderMultiLineHeader('Scheduled', 'By'),
+        width: 100,
+        renderCell: (params: GridRenderCellParams) => <HighlightText text={params.value} query={searchText} />,
       },
       {
         field: 'approved',
         headerName: 'Approval Status',
-        width: 70,
+        renderHeader: renderMultiLineHeader('Approval', 'Status'),
+        width: 75,
         renderCell: (prams: GridRenderCellParams) => {
           const approved = prams.value
           return (
@@ -267,23 +387,27 @@ export default function ScheduleList(props: IScheduleListProps) {
       {
         field: 'approvedBy',
         headerName: 'Approved By',
-        width: 150,
+        renderHeader: renderMultiLineHeader('Approved', 'By'),
+        width: 100,
+        renderCell: (params: GridRenderCellParams) => <HighlightText text={params.value} query={searchText} />,
       },
       {
         field: 'status',
         headerName: 'Production Status',
-        width: 150,
+        renderHeader: renderMultiLineHeader('Production', 'Status'),
+        width: 110,
         renderCell: (params: GridRenderCellParams) => {
           const status = params.value;
           return (
-            <Chip size="small" color={status === 'pending' ? 'info' : status === 'completed' ? 'success' : 'warning'} label={status} />
+            <Chip size="small" color={status === 'pending' ? 'info' : status === 'completed' ? 'success' : 'warning'} label={<HighlightText text={status} query={searchText} />} />
           )
         }
       },
       {
         field: 'voucher',
         headerName: 'Sales Order #',
-        width: 120,
+        renderHeader: renderMultiLineHeader('Sales Order', '#'),
+        width: 105,
         renderCell: (params: GridRenderCellParams) => {
           return (
             <Button
@@ -303,7 +427,7 @@ export default function ScheduleList(props: IScheduleListProps) {
                 }
               }}
             >
-              {params.value}
+              <HighlightText text={params.value} query={searchText} />
             </Button>
           )
         }
@@ -311,15 +435,21 @@ export default function ScheduleList(props: IScheduleListProps) {
       {
         field: 'lastDeliveryDate',
         headerName: 'Last Delivery Date',
-        width: 150,
+        renderHeader: renderMultiLineHeader('Last Delivery', 'Date'),
+        width: 120,
         valueFormatter: (value: any) => {
           return dayjs(value).isValid() ? value : '-'
-        }
+        },
+        renderCell: (params: GridRenderCellParams) => {
+          const val = params.value ? (dayjs(params.value).isValid() ? params.value : '-') : '-';
+          return <HighlightText text={val} query={searchText} />;
+        },
       },
       {
         field: 'actions',
         type: 'actions',
-        width: 80,
+        headerName: 'Actions',
+        width: 65,
         getActions: (params) => [
           <GridActionsCellItem
             icon={<NoteAdd fontSize="small" />}
@@ -445,7 +575,7 @@ export default function ScheduleList(props: IScheduleListProps) {
         ]
       }
     ]
-  }, [handleProductionNavigation, handleScheduleEdit])
+  }, [handleProductionNavigation, handleScheduleEdit, onSelectScheduleCode, searchText])
 
   const schedulesRef = useRef(schedules);
   schedulesRef.current = schedules;
@@ -590,10 +720,30 @@ export default function ScheduleList(props: IScheduleListProps) {
                   direction={'row'}
                   alignItems={'center'}
                   justifyContent={'space-between'}
+                  flexWrap={'wrap'}
+                  gap={1}
                 >
-                  <Button size="small" variant="contained" disabled={rowSelectionModel.length <= 1}>
-                    Merge Schedules
-                  </Button>
+                  <TextField
+                    size="small"
+                    placeholder="Quick search..."
+                    value={searchText}
+                    onChange={(e) => setSearchText(e.target.value)}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <Search fontSize="small" sx={{ color: "text.secondary" }} />
+                        </InputAdornment>
+                      ),
+                      endAdornment: searchText && (
+                        <InputAdornment position="end">
+                          <IconButton size="small" onClick={() => setSearchText("")} sx={{ p: 0.25 }}>
+                            <Close fontSize="small" />
+                          </IconButton>
+                        </InputAdornment>
+                      ),
+                    }}
+                    sx={{ width: { xs: 200, sm: 260 } }}
+                  />
                   <Stack
                     direction={'row'}
                     alignItems={'center'}
@@ -623,19 +773,57 @@ export default function ScheduleList(props: IScheduleListProps) {
                     viewType === 'list' ? (
                       <StyledDataGrid
                         columns={columns}
-                        rows={schedules || []}
+                        rows={displayedSchedules || []}
                         density="compact"
-                        getRowClassName={(params) => `row-style--sch-${params.row.status}`}
+                        columnHeaderHeight={48}
+                        sx={{
+                          '& .MuiDataGrid-columnHeaders': {
+                            fontWeight: 'bold',
+                          },
+                          '& .MuiDataGrid-columnHeader': {
+                            fontWeight: 'bold',
+                          },
+                          '& .MuiDataGrid-columnHeaderTitleContainer': {
+                            overflow: 'visible',
+                            lineHeight: 'normal',
+                            fontWeight: 'bold',
+                          },
+                          '& .MuiDataGrid-columnHeaderTitle': {
+                            fontWeight: 'bold',
+                            whiteSpace: 'normal',
+                            lineHeight: 1.15,
+                          },
+                          '& .row-style--highlighted': {
+                            backgroundColor: '#fff9c4 !important',
+                          },
+                          '& .row-style--highlighted .MuiDataGrid-cell': {
+                            backgroundColor: '#fff9c4 !important',
+                          },
+                          '& .row-style--highlighted:hover': {
+                            backgroundColor: '#fff59d !important',
+                          },
+                          '& .row-style--highlighted:hover .MuiDataGrid-cell': {
+                            backgroundColor: '#fff59d !important',
+                          },
+                        }}
+                        getRowClassName={(params) => {
+                          const isRedirectMatched = Boolean(
+                            highlightScheduleCode && (
+                              String(params.row?.code || '').trim().toLowerCase() === highlightScheduleCode.trim().toLowerCase() ||
+                              String(params.row?.scheduleCode || '').trim().toLowerCase() === highlightScheduleCode.trim().toLowerCase()
+                            )
+                          );
+                          return `${isRedirectMatched ? 'row-style--highlighted' : ''} row-style--sch-${params.row.status}`;
+                        }}
                         disableRowSelectionOnClick
                         checkboxSelection
                         initialState={{
                           columns: {
                             columnVisibilityModel: {
                               productCode: false,
+                              endTime: false,
                               scheduledBy: false,
-                              remainingQty: false,
                               approvedBy: false,
-                              code: false,
                               status: false,
                             }
                           }
