@@ -19,7 +19,7 @@ import StudentPaymentReport from "./paymentReports/StudentPaymentReport"
 import VehicleCommissionReport from "./paymentReports/vehicleCommissionReport"
 import UnderOverReport from "./stockReport/reports/underOverReport"
 function groupReport(inputData: any) {
-    const outputArr: any = []
+    const outputArr: any[] = []
     inputData?.forEach((data: any) => {
         const reportExists = outputArr?.findIndex((output: any) => output?.type === data?.type);
         const existingReport = outputArr?.find((output: any) => output?.type === data?.type);
@@ -44,8 +44,56 @@ interface ReportTypeList {
     module?: string,
     createdBy: string,
     reportPath: string,
+    hidden: boolean,
     reportUi: () => ReactNode
 }
+const access = JSON.parse(localStorage.getItem('access') as string)
+
+// Document Reports
+export const hasSummerizedByItemAccess = access?.find((acc: any) => acc.description === 'Summerized by Item')
+console.log('hasSummerizedByItemAccess', hasSummerizedByItemAccess)
+export const hasSummerizedByConsigneeAccess = access?.find((acc: any) => acc.description === 'Summerized by Consignee')
+export const hasCategorizedAndSummerizedByItemAccess = access?.find((acc: any) => acc.description === 'Categorized and Summerized by Item')
+export const hasCategorizedByItemAndSummerizedByConsigneeAccess = access?.find((acc: any) => acc.description === 'Categorized by Item and summerized by Consignee')
+export const hasCategorizedByConsigneeAndSummerizedByItemAccess = access?.find((acc: any) => acc.description === 'Categorized by Consignee and summerized by Item')
+export const hasRemovedItemAccess = access?.find((acc: any) => acc.description === 'Removed Item')
+export const hasCategorizedByDocumentSummerizedByItemAccess = access?.find((acc: any) => acc.description === 'Categorized by Document summerized by Item')
+export const hasSummerizedByPaymentMethodAccess = access?.find((acc: any) => acc.description === 'Summerized By Payment Method')
+export const hasParentAndSubcategorySummaryAccess = access?.find((acc: any) => acc.description === 'Parent and Subcategory Summary')
+export const hasDailySalesReportAccess = access?.find((acc: any) => acc.description === 'Daily Sales Report')
+
+// Stock Reports
+export const hasStockBalanceReportAccess = access?.find((acc: any) => acc.description === 'Stock Balance Report')
+export const hasUnderOverReportAccess = access?.find((acc: any) => acc.description === 'Under Over Report')
+export const hasBinCardReportAccess = access?.find((acc: any) => acc.description === 'Bin Card Report')
+export const hasSerialBinCardReportAccess = access?.find((acc: any) => acc.description === 'Serial Bin Card Report')
+export const hasExpiredItemsReportAccess = access?.find((acc: any) => acc.description === 'Expired Items Report')
+export const hasMinStockLevelReportAccess = access?.find((acc: any) => acc.description === 'Min Stock Level Report')
+export const hasBeggningReportAccess = access?.find((acc: any) => acc.description === 'Beggning Report')
+
+// General Reports
+export const hasReferenceReportAccess = access?.find((acc: any) => acc.description === 'Reference Report')
+export const hasPriceOverrideReportAccess = access?.find((acc: any) => acc.description === 'Price Override Report')
+
+// General Sales Reports
+export const hasSummerizedSalesReportAccess = access?.find((acc: any) => acc.description === 'Summerized Sales Report')
+export const hasDetailedSalesReportAccess = access?.find((acc: any) => acc.description === 'Detailed Sales Report')
+
+// Payment Reports
+export const hasPaymentTrackingAccess = access?.find((acc: any) => acc.description === 'Payment Tracking')
+export const hasPaymentStatusAccess = access?.find((acc: any) => acc.description === 'Payment Status')
+export const hasStudentPaymentReportAccess = access?.find((acc: any) => acc.description === 'Student Payment Report')
+export const hasVehicleCommissionReportAccess = access?.find((acc: any) => acc.description === 'ወተመህ Revenue Report')
+export const hasWetemehRevenueReportAccess = hasVehicleCommissionReportAccess
+
+// Receivable Reports
+export const hasReceivableAgingSummaryAccess = access?.find((acc: any) => acc.description === 'Receivable Aging Summary')
+export const hasEnhancedArAgingAnalysisAccess = access?.find((acc: any) => acc.description === 'Enhanced AR Aging Analysis')
+export const hasReceivableDetailAccess = access?.find((acc: any) => acc.description === 'Receivable Detail')
+
+// Payable Reports
+export const hasPayableAgingSummaryAccess = access?.find((acc: any) => acc.description === 'Payable Aging Summary')
+export const hasPayableDetailAccess = access?.find((acc: any) => acc.description === 'Payable Detail')
 export const reportTypes: ReportTypeList[] = [
     {
         id: 1,
@@ -53,6 +101,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Document Report',
         createdBy: 'System Generated',
         reportPath: '/summerizedByItem',
+        hidden: !hasSummerizedByItemAccess,
         reportUi: () => <NewDocumentReport />
     },
     {
@@ -61,6 +110,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Document Report',
         createdBy: 'System Generated',
         reportPath: '/summerizedByConsignee',
+        hidden: !hasSummerizedByConsigneeAccess,
         reportUi: () => <NewDocumentReport />
     },
     {
@@ -69,6 +119,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Document Report',
         createdBy: 'System Generated',
         reportPath: '/categorizedAndSummerizedByItem',
+        hidden: !hasCategorizedAndSummerizedByItemAccess,
         reportUi: () => <NewDocumentReport />
     },
     {
@@ -77,6 +128,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Document Report',
         createdBy: 'System Generated',
         reportPath: '/categorizedAndSummerizedByConsignee',
+        hidden: !hasCategorizedByItemAndSummerizedByConsigneeAccess,
         reportUi: () => <NewDocumentReport />
     },
     {
@@ -85,6 +137,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Document Report',
         createdBy: 'System Generated',
         reportPath: '/categorizedByConsigneeAndSummerizedByItem',
+        hidden: !hasCategorizedByConsigneeAndSummerizedByItemAccess,
         reportUi: () => <NewDocumentReport />
     },
     {
@@ -93,6 +146,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Document Report',
         createdBy: 'System Generated',
         reportPath: '/removedItem',
+        hidden: !hasRemovedItemAccess,
         reportUi: () => <NewDocumentReport />
     },
     {
@@ -101,6 +155,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Document Report',
         createdBy: 'System Generated',
         reportPath: '/categorizedByDocumentSummerizedByItem',
+        hidden: !hasCategorizedByDocumentSummerizedByItemAccess,
         reportUi: () => <NewDocumentReport />
     },
     {
@@ -109,6 +164,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Document Report',
         createdBy: 'System Generated',
         reportPath: '/summerizedByPaymentMethod',
+        hidden: !hasSummerizedByPaymentMethodAccess,
         reportUi: () => <NewDocumentReport />
     },
     {
@@ -117,6 +173,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Document Report',
         createdBy: 'System Generated',
         reportPath: '/parentAndSubcategorySummary',
+        hidden: !hasParentAndSubcategorySummaryAccess,
         reportUi: () => <NewDocumentReport />
     },
     {
@@ -125,6 +182,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Document Report',
         createdBy: 'System Generated',
         reportPath: '/dailySalesReport',
+        hidden: !hasDailySalesReportAccess,
         reportUi: () => <NewDocumentReport />
     },
     {
@@ -133,6 +191,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Stock Report',
         createdBy: 'System Generated',
         reportPath: '/stockBalance',
+        hidden: !hasStockBalanceReportAccess,
         reportUi: () => <StockBalanceReport />
     },
     {
@@ -141,6 +200,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Stock Report',
         createdBy: 'System Generated',
         reportPath: '/underover',
+        hidden: !hasUnderOverReportAccess,
         reportUi: () => <UnderOverReport />
     },
     {
@@ -149,6 +209,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Stock Report',
         createdBy: 'System Generated',
         reportPath: '/binCard',
+        hidden: !hasBinCardReportAccess,
         reportUi: () => <BinCardReport />
     },
     {
@@ -157,6 +218,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Stock Report',
         createdBy: 'System Generated',
         reportPath: '/serialBinCard',
+        hidden: !hasSerialBinCardReportAccess,
         reportUi: () => <SerialBinCardReport />
     },
     {
@@ -165,6 +227,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Stock Report',
         createdBy: 'System Generated',
         reportPath: '/expiredItems',
+        hidden: !hasExpiredItemsReportAccess,
         reportUi: () => <ExpiredItemsReport />
     },
     {
@@ -173,6 +236,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Stock Report',
         createdBy: 'System Generated',
         reportPath: '/minStockLevel',
+        hidden: !hasMinStockLevelReportAccess,
         reportUi: () => <MinStockLevelReport />
     },
     {
@@ -181,6 +245,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Stock Report',
         createdBy: 'System Generated',
         reportPath: '/beggning',
+        hidden: !hasBeggningReportAccess,
         reportUi: () => <BeggningBalanceReport />
     },
     {
@@ -189,6 +254,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'General Report',
         createdBy: 'System Generated',
         reportPath: '/reference',
+        hidden: !hasReferenceReportAccess,
         reportUi: () => <ReferenceReport />
     },
     {
@@ -197,6 +263,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Genearl Sales Report',
         createdBy: 'System Generated',
         reportPath: '/summerizedSalesReport',
+        hidden: !hasSummerizedSalesReportAccess,
         reportUi: () => <SummerizedSalesReport />
     },
     {
@@ -205,6 +272,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Genearl Sales Report',
         createdBy: 'System Generated',
         reportPath: '/detailedSalesReport',
+        hidden: !hasDetailedSalesReportAccess,
         reportUi: () => <DetailedSalesReport />
     },
     {
@@ -213,6 +281,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Payment Report',
         createdBy: 'System Generated',
         reportPath: '/paymentReport',
+        hidden: !hasPaymentTrackingAccess,
         reportUi: () => <PaymentTrackingReport />
     },
     {
@@ -221,6 +290,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Payment Report',
         createdBy: 'System Generated',
         reportPath: '/paymentStatus',
+        hidden: !hasPaymentStatusAccess,
         reportUi: () => <PaymentStatusReport />
     },
     {
@@ -229,6 +299,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Payment Report',
         createdBy: 'System Generated',
         reportPath: '/studentPaymentReport',
+        hidden: !hasStudentPaymentReportAccess,
         reportUi: () => <StudentPaymentReport />
     },
     {
@@ -237,6 +308,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Payment Report',
         createdBy: 'System Generated',
         reportPath: '/vehicleCommissionReport',
+        hidden: !hasVehicleCommissionReportAccess,
         reportUi: () => <VehicleCommissionReport />
     },
     {
@@ -245,6 +317,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Receivable Report',
         createdBy: 'System Generated',
         reportPath: '/receivableSummary',
+        hidden: !hasReceivableAgingSummaryAccess,
         reportUi: () => <AgingSummaryReport type="receivable" title="Receivable Aging Summary" />
     },
     {
@@ -253,6 +326,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Receivable Report',
         createdBy: 'System Generated',
         reportPath: '/creditAndCollectionAging',
+        hidden: !hasEnhancedArAgingAnalysisAccess,
         reportUi: () => <CreditAndCollectionAgingReport title="Enhanced AR Aging Analysis" />
     },
     {
@@ -261,6 +335,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Receivable Report',
         createdBy: 'System Generated',
         reportPath: '/receivableDetail',
+        hidden: !hasReceivableDetailAccess,
         reportUi: () => <ReceivableDetailReport type="receivable" title="Receivable Detail" />
     },
     {
@@ -269,6 +344,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Payable Report',
         createdBy: 'System Generated',
         reportPath: '/payableSummary',
+        hidden: !hasPayableAgingSummaryAccess,
         reportUi: () => <AgingSummaryReport type="payable" title="Payable Aging Summary" />
     },
     {
@@ -277,6 +353,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Payable Report',
         createdBy: 'System Generated',
         reportPath: '/payableDetail',
+        hidden: !hasPayableDetailAccess,
         reportUi: () => <ReceivableDetailReport type="payable" title="Payable Detail" />
     },
     {
@@ -285,8 +362,9 @@ export const reportTypes: ReportTypeList[] = [
         type: 'General Report',
         createdBy: 'System Generated',
         reportPath: '/priceOverride',
+        hidden: !hasPriceOverrideReportAccess,
         reportUi: () => <PriceOverrideReport />
     },
 ]
-export const groupedReport = groupReport(reportTypes)
-export default reportTypes
+export const groupedReport = groupReport(reportTypes.filter(rep => !rep.hidden))
+export default reportTypes.filter(rep => !rep.hidden)

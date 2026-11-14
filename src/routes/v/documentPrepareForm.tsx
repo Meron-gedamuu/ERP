@@ -4747,7 +4747,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                     </>
                                   ) :
                                     (
-                                      smallScreen ? (
+                                      mediumScreen ? (
                                         <Stack spacing={1}>
                                           {lineItemRows?.map((row) => (
                                             <Box
