@@ -28,6 +28,8 @@ export interface VehicleCommissionQueryParams {
     detail?: boolean;
     paymentStatus?: PaymentStatusFilter | string;
     searchText?: string;
+    page?: number;
+    limit?: number;
     [key: string]: unknown;
 }
 
@@ -103,8 +105,18 @@ export interface VehicleCommissionSummary {
     [key: string]: unknown;
 }
 
+export interface VehicleCommissionPagination {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNext: boolean;
+    hasPrev: boolean;
+}
+
 export interface VehicleCommissionResponse {
     summary?: VehicleCommissionSummary;
+    pagination?: VehicleCommissionPagination;
     data?: VehicleCommissionRecord[];
 }
 
@@ -135,6 +147,8 @@ export async function getVehicleCommissionReport(
         endDate,
         detail = true,
         paymentStatus,
+        page,
+        limit,
     } = params;
 
     let url = `${BASE_URL}voucher/report/transport/vehicle-commission?detail=${Boolean(detail)}`;
@@ -161,6 +175,9 @@ export async function getVehicleCommissionReport(
     if (paymentStatus && paymentStatus !== 'ALL') {
         url += `&paymentStatus=${encodeURIComponent(paymentStatus)}`;
     }
+
+    if (page !== undefined) url += `&page=${page}`;
+    if (limit !== undefined) url += `&limit=${limit}`;
 
     try {
         const { data } = await axios.get(url, { withCredentials: true });
