@@ -260,7 +260,7 @@ export default function ScheduleList(props: IScheduleListProps) {
                 fontSize: "0.82rem",
                 textDecoration: "underline",
                 color: "primary.main",
-                fontWeight: 600,
+                fontWeight: 400,
                 cursor: "pointer",
                 "&:hover": {
                   textDecoration: "underline",
@@ -271,7 +271,7 @@ export default function ScheduleList(props: IScheduleListProps) {
               <HighlightText text={code} query={searchText} />
             </Button>
           ) : (
-            <Typography variant="body2" sx={{ fontFamily: "monospace", fontSize: "0.82rem" }}>
+            <Typography variant="body2" sx={{ fontFamily: "monospace", fontSize: "0.82rem", fontWeight: 400 }}>
               <HighlightText text={code} query={searchText} />
             </Typography>
           );

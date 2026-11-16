@@ -226,11 +226,13 @@ function ScheduleEntriesTable({
     entries,
     onPreviewSalesCode,
     onSelectScheduleCode,
+    highlightScheduleCode,
     searchText,
 }: {
     entries: PlantScheduleEntry[];
     onPreviewSalesCode?: (salesCode: string, voucherDef?: number) => void;
     onSelectScheduleCode?: (scheduleCode: string) => void;
+    highlightScheduleCode?: string | null;
     searchText?: string;
 }) {
     if (!entries || entries.length === 0) {
@@ -258,10 +260,21 @@ function ScheduleEntriesTable({
                 <TableBody>
                     {entries.map((entry, idx) => {
                         const remaining = (entry.scheduleQuantity ?? 0) - (entry.scheduleProducedQuantity ?? 0);
+                        const isTransactionMatched = Boolean(
+                            highlightScheduleCode &&
+                            entry.scheduleCode &&
+                            entry.scheduleCode.trim().toLowerCase() === highlightScheduleCode.trim().toLowerCase()
+                        );
                         return (
                             <TableRow
                                 key={entry.id ?? idx}
                                 hover
+                                sx={{
+                                    backgroundColor: isTransactionMatched ? "#fffde7 !important" : "inherit",
+                                    "&:hover": {
+                                        backgroundColor: isTransactionMatched ? "#fff9c4 !important" : undefined,
+                                    },
+                                }}
                             >
                                 <TableCell sx={{ fontWeight: 400, color: "text.secondary", pl: 3 }}>
                                     {entry.fifoSequence ?? idx + 1}
@@ -820,15 +833,6 @@ export default function PlantScheduleList({
                                             const rowKey = String(globalIndex);
                                             const isExpanded = Boolean(expandedRows[rowKey]);
                                             const scheduleCount = Array.isArray(item.schedules) ? item.schedules.length : 0;
-                                            const isRedirectMatched = Boolean(
-                                                filterScheduleCode &&
-                                                Array.isArray(item.schedules) &&
-                                                item.schedules.some(
-                                                    (s) =>
-                                                        s.scheduleCode &&
-                                                        s.scheduleCode.trim().toLowerCase() === filterScheduleCode.trim().toLowerCase()
-                                                )
-                                            );
 
                                             return (
                                                 <React.Fragment key={item.pk || rowKey}>
@@ -836,16 +840,7 @@ export default function PlantScheduleList({
                                                     <TableRow
                                                         hover
                                                         sx={{
-                                                            backgroundColor: isRedirectMatched
-                                                                ? "#fffde7 !important"
-                                                                : isExpanded
-                                                                ? "action.hover"
-                                                                : "inherit",
-                                                            "&:hover": {
-                                                                backgroundColor: isRedirectMatched
-                                                                    ? "#fff9c4 !important"
-                                                                    : undefined,
-                                                            },
+                                                            backgroundColor: isExpanded ? "action.hover" : "inherit",
                                                             "& > *": { borderBottom: "unset" },
                                                         }}
                                                     >
@@ -1049,6 +1044,7 @@ export default function PlantScheduleList({
                                                                                 entries={item.schedules}
                                                                                 onPreviewSalesCode={handleOpenPreview}
                                                                                 onSelectScheduleCode={onSelectScheduleCode}
+                                                                                highlightScheduleCode={filterScheduleCode}
                                                                                 searchText={searchText}
                                                                             />
                                                                         </Box>
