@@ -223,7 +223,7 @@ export default function ScheduleEditForm(props: IScheduleEditFormProps) {
                         </Stack>
 
                     </Grid>
-                    <Grid
+                    {/* <Grid
                         item
                         xs={12}
                         sm={6}
@@ -244,11 +244,11 @@ export default function ScheduleEditForm(props: IScheduleEditFormProps) {
                             disabled={mode === 'EDIT' ? Boolean(editData.machine) : false}
                             disableClearable={mode === 'CHANGE_PLANT'}
                         />
-                    </Grid>
+                    </Grid> */}
                     <Grid
                         item
                         xs={12}
-                        sm={6}
+                        sm={12}
                     >
                         <TextField
                             label="Qty"

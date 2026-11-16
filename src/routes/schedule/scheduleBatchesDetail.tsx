@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Box,
   Button,
@@ -17,8 +17,10 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableContainer,
   TableHead,
   TableRow,
+  TextField,
   Tooltip,
   Typography,
   alpha,
@@ -27,11 +29,15 @@ import {
 } from '@mui/material';
 import {
   AccessTime as AccessTimeIcon,
+  Add as AddIcon,
   Bolt as BoltIcon,
   CheckCircle as CheckCircleIcon,
   Close as CloseIcon,
+  DeleteOutline as DeleteOutlineIcon,
+  Edit as EditIcon,
   InfoOutlined as InfoIcon,
   Print as PrintIcon,
+  Remove as RemoveIcon,
   RestartAlt as RestartAltIcon,
   Schedule as ScheduleIcon,
   Science as ScienceIcon,
@@ -43,12 +49,24 @@ import dayjs, { Dayjs } from 'dayjs';
 import toast from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import updateDateExtns from '../../api/document/updateDateExtns';
+import updateVoucherFormulation from '../../api/menu/updateVoucherFormulation';
 import FormulationToPrint from '../item/formulationToPrint';
 
 export interface IScheduleBatchesDetailProps {
   schedule: any;
   onPreviewBatch: (batch: any) => void;
   onSaveBatchTime?: (batchCode: string, times: { startTime: Dayjs | null; endTime: Dayjs | null }) => void;
+}
+
+export interface IEditableConsumption {
+  id?: number | string;
+  article: string;
+  articleName?: string;
+  quantity: number | string;
+  unitCost: number | string;
+  totalCost: number;
+  uom: string;
+  uomDescription?: string;
 }
 
 export const getStartEndDefinitions = (definitions?: any[]) => {
@@ -184,10 +202,18 @@ export default function ScheduleBatchesDetail({
   const [startIsNowSwitch, setStartIsNowSwitch] = useState<boolean>(false);
   const [isSubmittingTime, setIsSubmittingTime] = useState<boolean>(false);
 
-  // Mix Design Modal State
+  // Mix Design (View) Modal State
   const [mixDesignModalOpen, setMixDesignModalOpen] = useState(false);
   const [selectedBatchMixDesign, setSelectedBatchMixDesign] = useState<any | null>(null);
   const [mixDesignViewMode, setMixDesignViewMode] = useState<'TABLE' | 'PRINT'>('TABLE');
+
+  // Edit Formula (Mix Design) Modal State
+  const [editFormulaModalOpen, setEditFormulaModalOpen] = useState(false);
+  const [selectedBatchForEdit, setSelectedBatchForEdit] = useState<any | null>(null);
+  const [editPortion, setEditPortion] = useState<number | string>(1);
+  const [editMixTime, setEditMixTime] = useState<number | string>(0);
+  const [editConsumptions, setEditConsumptions] = useState<IEditableConsumption[]>([]);
+  const [isSubmittingFormula, setIsSubmittingFormula] = useState<boolean>(false);
 
   if (batches.length === 0) {
     return null;
@@ -304,6 +330,161 @@ export default function ScheduleBatchesDetail({
 
   const durationInfo = calculateDuration();
 
+  // --- Edit Formula Handlers ---
+  const handleOpenEditFormulaModal = (batch: any) => {
+    setSelectedBatchForEdit(batch);
+    const mix = batch?.mixDesign;
+    setEditPortion(mix?.portion ?? 1);
+    setEditMixTime(mix?.mixTime ?? 0);
+
+    const initialConsumptions: IEditableConsumption[] = (mix?.consumptions || []).map((c: any) => {
+      const qty = c.quantity ?? 0;
+      const uCost = Number(c.unitCost ?? 0);
+      const tCost = Number(c.totalCost ?? (Number(qty) * uCost));
+      return {
+        id: c.id || c.code || c.article,
+        article: c.article,
+        articleName: c.articleName || c.name || c.article,
+        quantity: qty,
+        unitCost: uCost,
+        totalCost: tCost,
+        uom: c.uom,
+        uomDescription: c.uomDescription || c.uom,
+      };
+    });
+    setEditConsumptions(initialConsumptions);
+    setEditFormulaModalOpen(true);
+  };
+
+  const handleCloseEditFormulaModal = () => {
+    if (isSubmittingFormula) return;
+    setEditFormulaModalOpen(false);
+    setSelectedBatchForEdit(null);
+  };
+
+  const handleEditQtyChange = (index: number, value: string) => {
+    setEditConsumptions((prev) => {
+      const next = [...prev];
+      const item = { ...next[index] };
+      item.quantity = value;
+      const numQty = parseFloat(value) || 0;
+      const numCost = parseFloat(String(item.unitCost)) || 0;
+      item.totalCost = parseFloat((numQty * numCost).toFixed(2));
+      next[index] = item;
+      return next;
+    });
+  };
+
+  const handleEditStepQty = (index: number, step: number) => {
+    setEditConsumptions((prev) => {
+      const next = [...prev];
+      const item = { ...next[index] };
+      const currentVal = parseFloat(String(item.quantity ?? 0)) || 0;
+      const nextVal = Math.max(0, parseFloat((currentVal + step).toFixed(4)));
+      item.quantity = nextVal;
+      const numCost = parseFloat(String(item.unitCost)) || 0;
+      item.totalCost = parseFloat((nextVal * numCost).toFixed(2));
+      next[index] = item;
+      return next;
+    });
+  };
+
+  const handleEditUnitCostChange = (index: number, value: string) => {
+    setEditConsumptions((prev) => {
+      const next = [...prev];
+      const item = { ...next[index] };
+      item.unitCost = value;
+      const numCost = parseFloat(value) || 0;
+      const numQty = parseFloat(String(item.quantity)) || 0;
+      item.totalCost = parseFloat((numQty * numCost).toFixed(2));
+      next[index] = item;
+      return next;
+    });
+  };
+
+  const handleRemoveConsumption = (index: number) => {
+    setEditConsumptions((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleResetEditFormulaDefaults = () => {
+    if (!selectedBatchForEdit) return;
+    const mix = selectedBatchForEdit.mixDesign;
+    setEditPortion(mix?.portion ?? 1);
+    setEditMixTime(mix?.mixTime ?? 0);
+    const initialConsumptions: IEditableConsumption[] = (mix?.consumptions || []).map((c: any) => {
+      const qty = c.quantity ?? 0;
+      const uCost = Number(c.unitCost ?? 0);
+      const tCost = Number(c.totalCost ?? (Number(qty) * uCost));
+      return {
+        id: c.id || c.code || c.article,
+        article: c.article,
+        articleName: c.articleName || c.name || c.article,
+        quantity: qty,
+        unitCost: uCost,
+        totalCost: tCost,
+        uom: c.uom,
+        uomDescription: c.uomDescription || c.uom,
+      };
+    });
+    setEditConsumptions(initialConsumptions);
+  };
+
+  const totalEditFormulationCost = useMemo(() => {
+    return editConsumptions.reduce((acc, curr) => acc + (Number(curr.totalCost) || 0), 0);
+  }, [editConsumptions]);
+
+  const handleSaveFormula = async () => {
+    if (!selectedBatchForEdit) return;
+
+    const numPortion = Number(editPortion);
+    if (!numPortion || numPortion <= 0 || isNaN(numPortion)) {
+      toast.error('Portion must be greater than 0');
+      return;
+    }
+
+    if (editConsumptions.length === 0) {
+      toast.error('At least one raw material consumption is required');
+      return;
+    }
+
+    for (const item of editConsumptions) {
+      const q = Number(item.quantity);
+      if (isNaN(q) || q < 0) {
+        toast.error(`Invalid quantity for item ${item.articleName || item.article}`);
+        return;
+      }
+    }
+
+    setIsSubmittingFormula(true);
+    try {
+      await updateVoucherFormulation({
+        voucherCode: selectedBatchForEdit.voucherCode,
+        formulationData: {
+          portion: numPortion,
+          mixTime: Number(editMixTime) || 0,
+          totalCost: parseFloat(totalEditFormulationCost.toFixed(2)),
+          consumptions: editConsumptions.map((item) => ({
+            article: item.article,
+            quantity: Number(item.quantity) || 0,
+            unitCost: Number(item.unitCost) || 0,
+            totalCost: Number(item.totalCost) || 0,
+            uom: item.uom,
+          })),
+        },
+      });
+
+      queryClient.invalidateQueries({ queryKey: ['get_schedules'] });
+      toast.success(`Formula updated for ${selectedBatchForEdit.voucherCode}`);
+      setEditFormulaModalOpen(false);
+      setSelectedBatchForEdit(null);
+    } catch (err: any) {
+      console.error('Failed to update formulation:', err);
+      toast.error(err?.message || 'Failed to update formula');
+    } finally {
+      setIsSubmittingFormula(false);
+    }
+  };
+
   return (
     <Box
       sx={{
@@ -380,7 +561,7 @@ export default function ScheduleBatchesDetail({
                 fontWeight: 800,
                 fontSize: '0.72rem',
                 py: 0.75,
-                width: 220,
+                width: 300,
                 textAlign: 'center',
               }}
             >
@@ -578,6 +759,32 @@ export default function ScheduleBatchesDetail({
                           }}
                         >
                           Mix Design
+                        </Button>
+                      </Tooltip>
+                    )}
+
+                    {hasMixDesign && (
+                      <Tooltip title="Edit Formula / Mix Design">
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          color="warning"
+                          disableElevation
+                          startIcon={<EditIcon sx={{ fontSize: '14px !important' }} />}
+                          onClick={() => handleOpenEditFormulaModal(batch)}
+                          sx={{
+                            textTransform: 'none',
+                            fontSize: '0.72rem',
+                            fontWeight: 600,
+                            py: 0.25,
+                            px: 1,
+                            height: 26,
+                            borderRadius: 1.5,
+                            whiteSpace: 'nowrap',
+                            boxShadow: 'none',
+                          }}
+                        >
+                          Edit Formula
                         </Button>
                       </Tooltip>
                     )}
@@ -1234,7 +1441,7 @@ export default function ScheduleBatchesDetail({
         </DialogActions>
       </Dialog>
 
-      {/* Mix Design Modal */}
+      {/* Mix Design (View) Modal */}
       <Dialog
         open={mixDesignModalOpen}
         onClose={() => setMixDesignModalOpen(false)}
@@ -1310,6 +1517,26 @@ export default function ScheduleBatchesDetail({
               }}
             >
               {mixDesignViewMode === 'PRINT' ? 'Standard View' : 'Printable View'}
+            </Button>
+            <Button
+              size="small"
+              variant="outlined"
+              color="warning"
+              startIcon={<EditIcon sx={{ fontSize: 16 }} />}
+              onClick={() => {
+                const batch = selectedBatchMixDesign;
+                setMixDesignModalOpen(false);
+                handleOpenEditFormulaModal(batch);
+              }}
+              sx={{
+                textTransform: 'none',
+                fontSize: '0.75rem',
+                borderRadius: 1.5,
+                height: 30,
+                fontWeight: 600,
+              }}
+            >
+              Edit Formula
             </Button>
             <IconButton size="small" onClick={() => setMixDesignModalOpen(false)}>
               <CloseIcon fontSize="small" />
@@ -1453,7 +1680,21 @@ export default function ScheduleBatchesDetail({
           )}
         </DialogContent>
 
-        <DialogActions sx={{ py: 1.5, px: 3, justifyContent: 'flex-end', borderTop: `1px solid ${alpha(theme.palette.divider, 0.1)}` }}>
+        <DialogActions sx={{ py: 1.5, px: 3, justifyContent: 'space-between', borderTop: `1px solid ${alpha(theme.palette.divider, 0.1)}` }}>
+          <Button
+            size="small"
+            variant="outlined"
+            color="warning"
+            startIcon={<EditIcon sx={{ fontSize: 16 }} />}
+            onClick={() => {
+              const batch = selectedBatchMixDesign;
+              setMixDesignModalOpen(false);
+              handleOpenEditFormulaModal(batch);
+            }}
+            sx={{ textTransform: 'none', borderRadius: 1.5, fontWeight: 600 }}
+          >
+            Edit Formula
+          </Button>
           <Button
             size="small"
             variant="outlined"
@@ -1462,6 +1703,342 @@ export default function ScheduleBatchesDetail({
           >
             Close
           </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Edit Formula (Mix Design) Modal */}
+      <Dialog
+        open={editFormulaModalOpen}
+        onClose={handleCloseEditFormulaModal}
+        fullWidth
+        maxWidth="md"
+        PaperProps={{
+          sx: {
+            borderRadius: { xs: 2, sm: 2.5 },
+            boxShadow: '0 20px 60px rgba(0,0,0,0.18)',
+            overflow: 'hidden',
+            maxHeight: '92vh',
+            display: 'flex',
+            flexDirection: 'column',
+          },
+        }}
+      >
+        <DialogTitle
+          sx={{
+            py: 1.5,
+            px: { xs: 2, sm: 3 },
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            borderBottom: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
+            backgroundColor: alpha(theme.palette.warning.main, 0.05),
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+            <Box
+              sx={{
+                width: 36,
+                height: 36,
+                borderRadius: 2,
+                backgroundColor: alpha(theme.palette.warning.main, 0.12),
+                color: theme.palette.warning.dark,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <EditIcon sx={{ fontSize: 20 }} />
+            </Box>
+            <Box>
+              <Typography
+                variant="h6"
+                sx={{
+                  fontWeight: 700,
+                  fontSize: { xs: '0.95rem', sm: '1.05rem' },
+                  lineHeight: 1.2,
+                }}
+              >
+                Edit Formula (Mix Design)
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Voucher: {selectedBatchForEdit?.voucherCode} • Product: {schedule?.productName || schedule?.name || 'N/A'}
+              </Typography>
+            </Box>
+          </Box>
+          <IconButton size="small" onClick={handleCloseEditFormulaModal} disabled={isSubmittingFormula}>
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        </DialogTitle>
+
+        <DialogContent sx={{ p: { xs: 1.5, sm: 2.5 }, display: 'flex', flexDirection: 'column', gap: 2, overflowY: 'auto' }}>
+          {/* Parameters & Cost Bar */}
+          <Paper
+            elevation={0}
+            sx={{
+              p: 1.5,
+              borderRadius: 2,
+              backgroundColor: alpha(theme.palette.action.hover, 0.04),
+              border: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
+              display: 'grid',
+              gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(4, 1fr)' },
+              gap: 2,
+              alignItems: 'center',
+            }}
+          >
+            <Box>
+              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, display: 'block', mb: 0.5 }}>
+                BATCH QUANTITY
+              </Typography>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                {selectedBatchForEdit?.quantity} {schedule?.uomDescription || ''}
+              </Typography>
+            </Box>
+
+            <Box>
+              <TextField
+                size="small"
+                label="Portion"
+                type="number"
+                value={editPortion}
+                onChange={(e) => setEditPortion(e.target.value)}
+                inputProps={{ min: 0.01, step: 'any' }}
+                fullWidth
+              />
+            </Box>
+
+            <Box>
+              <TextField
+                size="small"
+                label="Mix Time (mins)"
+                type="number"
+                value={editMixTime}
+                onChange={(e) => setEditMixTime(e.target.value)}
+                inputProps={{ min: 0, step: 1 }}
+                fullWidth
+              />
+            </Box>
+
+            <Box sx={{ textAlign: { xs: 'left', sm: 'right' } }}>
+              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, display: 'block' }}>
+                TOTAL FORMULATION COST
+              </Typography>
+              <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'primary.main', fontSize: '1.05rem' }}>
+                {totalEditFormulationCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </Typography>
+            </Box>
+          </Paper>
+
+          {/* Consumptions Form Table */}
+          <TableContainer
+            component={Paper}
+            variant="outlined"
+            sx={{
+              borderRadius: 1.5,
+              borderColor: alpha(theme.palette.divider, 0.15),
+              maxHeight: 420,
+              overflow: 'auto',
+            }}
+          >
+            <Table size="small" stickyHeader>
+              <TableHead>
+                <TableRow sx={{ '& th': { bgcolor: alpha(theme.palette.action.hover, 0.08), fontWeight: 800, fontSize: '0.74rem', py: 1 } }}>
+                  <TableCell sx={{ width: 40 }}>#</TableCell>
+                  <TableCell>ARTICLE</TableCell>
+                  <TableCell>RAW MATERIAL NAME</TableCell>
+                  <TableCell align="center" sx={{ width: 170 }}>QUANTITY</TableCell>
+                  <TableCell>UOM</TableCell>
+                  <TableCell align="right" sx={{ width: 120 }}>UNIT COST</TableCell>
+                  <TableCell align="right" sx={{ width: 120 }}>TOTAL COST</TableCell>
+                  <TableCell align="center" sx={{ width: 50 }}>ACTION</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {editConsumptions.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} align="center" sx={{ py: 3, color: 'text.secondary' }}>
+                      No raw material consumptions in this formula
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  editConsumptions.map((item, index) => {
+                    const isEven = index % 2 === 0;
+                    return (
+                      <TableRow
+                        key={item.id || item.article || index}
+                        hover
+                        sx={{
+                          bgcolor: isEven ? 'transparent' : alpha(theme.palette.action.hover, 0.02),
+                          '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.03) },
+                        }}
+                      >
+                        <TableCell sx={{ fontSize: '0.78rem', py: 0.75 }}>{index + 1}</TableCell>
+                        <TableCell sx={{ fontSize: '0.78rem', py: 0.75, fontWeight: 600, color: 'text.secondary' }}>
+                          {item.article}
+                        </TableCell>
+                        <TableCell sx={{ fontSize: '0.78rem', py: 0.75, fontWeight: 600 }}>
+                          {item.articleName}
+                        </TableCell>
+                        <TableCell align="center" sx={{ py: 0.75 }}>
+                          <Stack direction="row" alignItems="center" justifyContent="center" spacing={0.5}>
+                            <IconButton
+                              size="small"
+                              onClick={() => handleEditStepQty(index, -1)}
+                              sx={{
+                                p: 0.5,
+                                border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+                                borderRadius: 1,
+                                bgcolor: theme.palette.background.paper,
+                                '&:hover': { bgcolor: alpha(theme.palette.action.hover, 0.1) },
+                              }}
+                            >
+                              <RemoveIcon sx={{ fontSize: 13 }} />
+                            </IconButton>
+                            <TextField
+                              size="small"
+                              type="number"
+                              value={item.quantity}
+                              onChange={(e) => handleEditQtyChange(index, e.target.value)}
+                              inputProps={{
+                                min: 0,
+                                step: 'any',
+                                style: {
+                                  textAlign: 'center',
+                                  fontSize: '0.82rem',
+                                  padding: '4px 6px',
+                                  width: 60,
+                                  fontWeight: 600,
+                                },
+                              }}
+                              sx={{
+                                width: 72,
+                                '& .MuiOutlinedInput-root': {
+                                  borderRadius: 1,
+                                  bgcolor: theme.palette.background.paper,
+                                },
+                              }}
+                            />
+                            <IconButton
+                              size="small"
+                              onClick={() => handleEditStepQty(index, 1)}
+                              sx={{
+                                p: 0.5,
+                                border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+                                borderRadius: 1,
+                                bgcolor: theme.palette.background.paper,
+                                '&:hover': { bgcolor: alpha(theme.palette.action.hover, 0.1) },
+                              }}
+                            >
+                              <AddIcon sx={{ fontSize: 13 }} />
+                            </IconButton>
+                          </Stack>
+                        </TableCell>
+                        <TableCell sx={{ fontSize: '0.78rem', py: 0.75 }}>
+                          <Chip
+                            size="small"
+                            label={item.uomDescription || item.uom || '-'}
+                            sx={{ height: 20, fontSize: '0.68rem', fontWeight: 600 }}
+                          />
+                        </TableCell>
+                        <TableCell align="right" sx={{ py: 0.75 }}>
+                          <TextField
+                            size="small"
+                            type="number"
+                            value={item.unitCost}
+                            onChange={(e) => handleEditUnitCostChange(index, e.target.value)}
+                            inputProps={{
+                              min: 0,
+                              step: 'any',
+                              style: {
+                                textAlign: 'right',
+                                fontSize: '0.8rem',
+                                padding: '4px 6px',
+                                width: 75,
+                              },
+                            }}
+                            sx={{
+                              width: 85,
+                              '& .MuiOutlinedInput-root': {
+                                borderRadius: 1,
+                              },
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell align="right" sx={{ fontSize: '0.8rem', py: 0.75, fontWeight: 700, color: 'primary.main' }}>
+                          {Number(item.totalCost || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </TableCell>
+                        <TableCell align="center" sx={{ py: 0.75 }}>
+                          <Tooltip title="Remove Raw Material">
+                            <IconButton
+                              size="small"
+                              color="error"
+                              onClick={() => handleRemoveConsumption(index)}
+                              sx={{ p: 0.5 }}
+                            >
+                              <DeleteOutlineIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </DialogContent>
+
+        <DialogActions
+          sx={{
+            py: 1.5,
+            px: { xs: 2, sm: 3 },
+            justifyContent: 'space-between',
+            borderTop: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
+          }}
+        >
+          <Button
+            size="small"
+            variant="outlined"
+            color="inherit"
+            onClick={handleResetEditFormulaDefaults}
+            disabled={isSubmittingFormula}
+            sx={{ textTransform: 'none', borderRadius: 1.5 }}
+          >
+            Reset to Defaults
+          </Button>
+          <Stack direction="row" spacing={1.5}>
+            <Button
+              size="small"
+              variant="outlined"
+              color="inherit"
+              onClick={handleCloseEditFormulaModal}
+              disabled={isSubmittingFormula}
+              sx={{ textTransform: 'none', borderRadius: 1.5 }}
+            >
+              Cancel
+            </Button>
+            <Button
+              size="small"
+              variant="contained"
+              color="primary"
+              onClick={handleSaveFormula}
+              disabled={isSubmittingFormula}
+              startIcon={
+                isSubmittingFormula ? (
+                  <CircularProgress size={16} color="inherit" />
+                ) : (
+                  <CheckCircleIcon sx={{ fontSize: 18 }} />
+                )
+              }
+              sx={{
+                textTransform: 'none',
+                borderRadius: 1.5,
+                fontWeight: 600,
+                px: 2.5,
+              }}
+            >
+              {isSubmittingFormula ? 'Updating...' : 'Update Formula'}
+            </Button>
+          </Stack>
         </DialogActions>
       </Dialog>
     </Box>
