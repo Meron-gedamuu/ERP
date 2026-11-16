@@ -43,11 +43,11 @@ import {
 import getPlantSchedules from "../../api/schedule/getMachineSchedules";
 import { DrawerHeader } from "../root";
 import DocumentPreview3 from "../../components/V/preview/documentPreview3";
-import getMixDesign from "../../api/voucher/getMixDesign";
 import FormulationToPrint from "../item/formulationToPrint";
 import { IRawMaterialsRow } from "../item/formulation/formulationForm";
 import { randomId } from "@mui/x-data-grid-generator";
 import HighlightText from "./highlightText";
+import { IFormulationData } from "../item/itemForm";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -82,6 +82,8 @@ interface PlantScheduleItem {
     productName: string;
     salesCode: string;
     schedules: PlantScheduleEntry[];
+    formulation?: any
+
 }
 
 interface PlantScheduleEntry {
@@ -410,46 +412,45 @@ export default function PlantScheduleList({
 
     // Mix Design preview state (matches Production Schedule tab layout & styling)
     const [openMixDesign, setOpenMixDesign] = useState<boolean>(false);
-    const [mixDesignLoading, setMixDesignLoading] = useState<boolean>(false);
-    const [mixDesignItems, setMixDesignItems] = useState<IRawMaterialsRow[]>([]);
+    const [mixDesignDetail, setMixDesignDetial] = useState<IFormulationData | null>(null)
     const [selectedProductName, setSelectedProductName] = useState<string>("");
     const [selectedPlantName, setSelectedPlantName] = useState<string | undefined>(undefined);
     const [selectedMixTime, setSelectedMixTime] = useState<string | undefined>(undefined);
 
-    const handleOpenMixDesign = async (item: PlantScheduleItem) => {
-        setSelectedProductName(item.productName || item.productCode || "Product");
-        setSelectedPlantName(item.machineName || `Plant ${item.machineId}`);
-        setSelectedMixTime(item.recipeMixTime ? `${item.recipeMixTime}s` : undefined);
-        setOpenMixDesign(true);
-        setMixDesignLoading(true);
+    // const handleOpenMixDesign = async (item: PlantScheduleItem) => {
+    //     setSelectedProductName(item.productName || item.productCode || "Product");
+    //     setSelectedPlantName(item.machineName || `Plant ${item.machineId}`);
+    //     setSelectedMixTime(item.recipeMixTime ? `${item.recipeMixTime}s` : undefined);
+    //     setOpenMixDesign(true);
+    //     setMixDesignLoading(true);
 
-        try {
-            const res = await getMixDesign({
-                recipeCode: item.pk_recipe,
-                productCode: item.productCode,
-                plantId: item.machineId,
-            });
+    //     try {
+    //         const res = await getMixDesign({
+    //             recipeCode: item.pk_recipe,
+    //             productCode: item.productCode,
+    //             plantId: item.machineId,
+    //         });
 
-            const rows: IRawMaterialsRow[] = (res.consumptions || []).map((c) => ({
-                id: randomId(),
-                itemCode: c.article || "",
-                itemName: c.name || "",
-                uomCode: c.uom || "",
-                uomDesc: c.uomDescription || c.uom || "",
-                qty: Number(c.quantity || 0),
-                unitCost: Number(c.unitCost || 0),
-                totalCost: Number(c.totalCost || 0),
-                itemCategory: "",
-                conversionUomCodes: [],
-            }));
+    //         const rows: IRawMaterialsRow[] = (res.consumptions || []).map((c) => ({
+    //             id: randomId(),
+    //             itemCode: c.article || "",
+    //             itemName: c.name || "",
+    //             uomCode: c.uom || "",
+    //             uomDesc: c.uomDescription || c.uom || "",
+    //             qty: Number(c.quantity || 0),
+    //             unitCost: Number(c.unitCost || 0),
+    //             totalCost: Number(c.totalCost || 0),
+    //             itemCategory: "",
+    //             conversionUomCodes: [],
+    //         }));
 
-            setMixDesignItems(rows);
-        } catch {
-            setMixDesignItems([]);
-        } finally {
-            setMixDesignLoading(false);
-        }
-    };
+    //         setMixDesignItems(rows);
+    //     } catch {
+    //         setMixDesignItems([]);
+    //     } finally {
+    //         setMixDesignLoading(false);
+    //     }
+    // };
 
     // ── Fetch ────────────────────────────────────────────────────────────────
     const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
@@ -993,7 +994,34 @@ export default function PlantScheduleList({
                                                                                     <Button
                                                                                         variant="text"
                                                                                         size="small"
-                                                                                        onClick={() => handleOpenMixDesign(item)}
+                                                                                        onClick={() => {
+                                                                                            const formulation = item?.formulation
+                                                                                            setSelectedProductName(item?.productName)
+                                                                                            setMixDesignDetial(
+                                                                                                {
+                                                                                                    id: formulation.code,
+                                                                                                    description: formulation?.description,
+                                                                                                    totalCost: formulation.cost,
+                                                                                                    rawMaterials: formulation?.consumptions?.map((consumption: any) => (
+                                                                                                        {
+                                                                                                            id: randomId(),
+                                                                                                            itemCode: consumption?.article,
+                                                                                                            itemName: consumption?.name,
+                                                                                                            uomCode: consumption?.uom,
+                                                                                                            uomDesc: consumption?.uomDescription,
+                                                                                                            qty: consumption?.quantity,
+                                                                                                            unitCost: consumption?.unitCost,
+                                                                                                            totalCost: consumption?.totalCost,
+                                                                                                            itemCategory: '',
+                                                                                                            conversionUomCodes: [],
+                                                                                                        }
+                                                                                                    )),
+                                                                                                    portion: 1,
+
+                                                                                                }
+                                                                                            )
+                                                                                            setOpenMixDesign(true)
+                                                                                        }}
                                                                                         sx={{
                                                                                             p: 0,
                                                                                             minWidth: 0,
@@ -1115,46 +1143,38 @@ export default function PlantScheduleList({
             </Drawer>
 
             {/* Mix Design Preview Modal (following Production Schedule tab layout & styling) */}
-            <Modal
-                open={openMixDesign}
-                onClose={() => setOpenMixDesign(false)}
-            >
-                <Box
-                    sx={{
-                        position: "absolute",
-                        top: 0,
-                        left: { xs: 0, sm: 100 },
-                        width: { xs: "100%", sm: "calc(100% - 120px)", md: "85%" },
-                        bgcolor: "background.paper",
-                        p: { xs: 1.5, sm: 2 },
-                        pl: { xs: 2, sm: 3 },
-                        pr: { xs: 2, sm: 8 },
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 1,
-                        overflowY: "auto",
-                        height: "100vh",
-                        boxSizing: "border-box",
-                    }}
-                >
-                    {mixDesignLoading ? (
-                        <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
-                            <FadingBalls color="black" />
-                            <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-                                Loading Mix Design...
-                            </Typography>
+            {
+                mixDesignDetail && (
+                    <Modal
+                        open={openMixDesign}
+                    >
+                        <Box
+                            sx={{
+                                position: 'absolute',
+                                left: 100,
+                                width: '85%',
+                                bgcolor: 'background.paper',
+                                p: 2,
+                                pl: 3,
+                                pr: 8,
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 1,
+                                overflowY: 'auto',
+                                height: '100vh',
+                            }}
+                        >
+                            <FormulationToPrint
+                                items={mixDesignDetail?.rawMaterials}
+                                productName={selectedProductName}
+                                onClose={() => {
+                                    setOpenMixDesign(false);
+                                }}
+                            />
                         </Box>
-                    ) : (
-                        <FormulationToPrint
-                            items={mixDesignItems}
-                            productName={selectedProductName}
-                            plantName={selectedPlantName}
-                            mixTime={selectedMixTime}
-                            onClose={() => setOpenMixDesign(false)}
-                        />
-                    )}
-                </Box>
-            </Modal>
+                    </Modal>
+                )
+            }
         </Stack>
     );
 }
