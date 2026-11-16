@@ -281,7 +281,7 @@ export default function LinteitemToSchedule(props: LinteitemToScheduleProps) {
                                       options={productionMachines || []}
                                       renderInput={(params) => <TextField {...params} label="Machine" />}
                                       getOptionLabel={(option: any) => `${option?.name}`}
-                                      value={machine?.rowId === lineItem?.lineitemCode ? machine : null}
+                                      defaultValue={machine?.rowId === lineItem?.lineitemCode ? machine : null}
                                       inputValue={machineInputValue}
                                       onInputChange={(event, newInputValue) => {
                                         setMachineInputValue(newInputValue);
@@ -346,10 +346,10 @@ export default function LinteitemToSchedule(props: LinteitemToScheduleProps) {
                                                 flexGrow: 1,
                                                 width: '100%'
                                               }}
-                                              options={(lineItem?.formulations?.filter((formula) => formula?.plant === machine?.id)) || []}
+                                              options={(lineItem?.formulations?.filter((formula) => String(formula?.plant) === String(machine?.id))) || []}
                                               renderInput={(params) => <TextField {...params} label="Mix Design" />}
                                               getOptionLabel={(option: any) => `${option?.name}`}
-                                              value={formula?.rowId === lineItem?.lineitemCode ? formula : null}
+                                              defaultValue={formula?.rowId === lineItem?.lineitemCode ? formula : null}
                                               inputValue={formulaInputValue}
                                               onInputChange={(event, newInputValue) => {
                                                 setFormulaInputValue(newInputValue);

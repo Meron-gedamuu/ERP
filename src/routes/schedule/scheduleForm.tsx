@@ -492,6 +492,8 @@ export default function ScheduleForm(props: ItemsFromReferencedProps) {
                                   {
                                     name: fDef?.description,
                                     id: fDef?.code,
+                                    plant: fDef?.plant,
+
                                   }
                                 ))
                               }))
