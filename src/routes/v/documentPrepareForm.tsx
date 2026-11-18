@@ -1929,8 +1929,11 @@ export default function MainDocumentForm(props: DocumentProps) {
         }
         const lineitemId = lineItemRows?.filter(item => item?.itemCode === code)?.at(-1)?.id as string   // if items exist with the same code choose the last one
         const existingLineItemDetail = lineItemRows?.find((lineitem) => lineitem.id === lineitemId) as ROW
-        const { unitAmnt: existinUnitAmnt, unitPrice: existingUnitPrice, taxAmount: existingTaxAmount, totalAmount: existingTotalAmount, taxId: existingTaxId, taxValue: existingTaxValue, taxDescription: existingTaxDescription, Qty: existingQty, uomCode: existingUomCode } = existingLineItemDetail
         const itemDetail = multipleItemDetails?.at(0)
+        if (!existingLineItemDetail || !itemDetail) {
+          return;
+        }
+        const { unitAmnt: existinUnitAmnt, unitPrice: existingUnitPrice, taxAmount: existingTaxAmount, totalAmount: existingTotalAmount, taxId: existingTaxId, taxValue: existingTaxValue, taxDescription: existingTaxDescription, Qty: existingQty, uomCode: existingUomCode } = existingLineItemDetail
         const conversionFactor = (enableUomConversion && itemDetail?.conversion_definition?.at(0)?.toQty) ? itemDetail?.conversion_definition?.at(0)?.toQty : 1
         const itemValue = ((itemDetail?.article_info?.priceValue || 0) * conversionFactor) || 0
         const itemTaxValue = Number(itemDetail?.article_info?.tax?.at(0)?.taxAmount)
@@ -2836,7 +2839,8 @@ export default function MainDocumentForm(props: DocumentProps) {
       const filteredReferedItems = referedLineItems?.filter((lt: any) => referedLineitemCodes?.includes(lt?.code))
       // reset the quanitity value 
       const referedAndSelectedLIneitems = filteredReferedItems?.map((lt: any) => {
-        const { Qty, unitAmnt, referringLineitemCode, totalAmount, taxAmount, taxableAmount, unitPrice } = getReferedLineitemDetail(lt?.code) as ROW
+        const refLineItem = (getReferedLineitemDetail(lt?.code) || {}) as ROW
+        const { Qty, unitAmnt, referringLineitemCode, totalAmount, taxAmount, taxableAmount, unitPrice } = refLineItem
         return {
           ...lt,
           Qty: Qty,

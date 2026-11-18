@@ -178,6 +178,7 @@ export default function InventoryCount() {
   const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
   const navigate = useNavigate();
   const [enableSalesCreationWithoutExtns, setEnableSalesCreationWithoutExtns] = useState(false)
+  const [defaultGslType, setDefaultGslType] = useState<1 | 2>(1)
   const userAllowedCountActivites = userDocuments?.find((ud: any) => ud?.voucherDefinition === '109')?.ActivityDefn?.map((ad: any) => ad?.objectstateCode)
   const userHasCountPreparePrevilage = userAllowedCountActivites?.includes("OSD000000043")
   const userHasCommitPrevilage = userAllowedCountActivites?.includes("OSD000000101")
@@ -190,7 +191,7 @@ export default function InventoryCount() {
   const [salesType, setSalesType] = useState<'sales' | 'return'>('return')
   const [includeCost, setIncludeCost] = useState(false)
   const [hideFilter, setHideFilter] = useState(false)
-  const [type, setType] = useState<1 | 2>(1)
+  const [type, setType] = useState<1 | 2>(defaultGslType)
   const [openPeriod, setOpenPeriod] = useState(false)
   const [openModal, setOPenModal] = useState(true)
   const [openSalesExt, setOpenSalesExt] = useState(false)
@@ -239,6 +240,10 @@ export default function InventoryCount() {
   const { data: salesCreationSetting, isFetching: salesCreationSettingFetching, } = useQuery({
     queryKey: ['sales_creation_settings'],
     queryFn: () => getConfiguration({ reference: '104', attribute: 'Enable Sales Creation Without Extns' }),
+  })
+  const { data: defaultGslTypeSetting, isFetching: defaultGslTypeFetching, } = useQuery({
+    queryKey: ['default_gsl_type'],
+    queryFn: () => getConfiguration({ reference: 'inventory_count', attribute: 'Default Gsl Type' }),
   })
   const [columns, setColumns] = useState<GridColDef[]>([])
   const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
@@ -533,16 +538,16 @@ export default function InventoryCount() {
     }
     setCountType(null)
   }, [stockBalanceTypes])
-  useEffect(() => {
-    if (stores && Array.isArray(stores) && stores?.length === 1) {
-      const defaultStore = stores[0]
-      if (defaultStore) {
-        setStore(defaultStore)
-        return;
-      }
-    }
-    setStore(null)
-  }, [stores])
+  // useEffect(() => {
+  //   if (stores && Array.isArray(stores) && stores?.length === 1) {
+  //     const defaultStore = stores[0]
+  //     if (defaultStore) {
+  //       setStore(defaultStore)
+  //       return;
+  //     }
+  //   }
+  //   setStore(null)
+  // }, [stores])
   useEffect(() => {
     if (Array.isArray(salesCreationSetting) && salesCreationSetting.length > 0) {
       const conf = salesCreationSetting[0]
@@ -554,6 +559,17 @@ export default function InventoryCount() {
       }
     }
   }, [salesCreationSetting])
+  useEffect(() => {
+    if (Array.isArray(defaultGslTypeSetting) && defaultGslTypeSetting.length > 0) {
+      const conf = defaultGslTypeSetting[0]
+      if (conf?.currentValue === '2') {
+        setType(2)
+      }
+      else {
+        setType(1)
+      }
+    }
+  }, [defaultGslTypeSetting])
   return (
     <>
       {
