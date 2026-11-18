@@ -9,6 +9,8 @@ import CategorizedByDocumentSummerizedByItem from "../routes/reports/documentRep
 import ParentAndSubcategorySummary from "../routes/reports/documentReport/reportTypes/ParentAndSubcategorySummary"
 import DailySalesReport from "../routes/reports/documentReport/reportTypes/dailySalesReport"
 import StudentPaymentReport from "../routes/reports/paymentReports/StudentPaymentReport"
+import SummerizedByUser from "../routes/reports/documentReport/reportTypes/summerizedByUser"
+import CategorizedByUserAndSummerizedByItem from "../routes/reports/documentReport/reportTypes/categorizedByUserAndSummerizedByItem"
 
 const documentReportTypes = [
   {
@@ -91,6 +93,20 @@ const documentReportTypes = [
         documentDef={additionalInfo?.documentDef}
       />
     )
+  },
+  {
+    id: 12,
+    apiPath: 'summarizedByUser',
+    name: 'Summerized by User',
+    key: 'summerizedByUser',
+    reportComponent: (data: any, tableId: string, additionalInfo: any) => <SummerizedByUser data={data} tableId={tableId} additionalInfo={additionalInfo} />
+  },
+  {
+    id: 13,
+    apiPath: 'categorizedByUserAndSummarizedByArticle',
+    name: 'Categorized by User and summerized by Item',
+    key: 'categorizedByUserAndSummerizedByItem',
+    reportComponent: (data: any, tableId: string, additionalInfo: any) => <CategorizedByUserAndSummerizedByItem data={data} tableId={tableId} additionalInfo={additionalInfo} />
   },
   {
     id: 11,
