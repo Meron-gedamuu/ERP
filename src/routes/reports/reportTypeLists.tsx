@@ -365,6 +365,23 @@ export const reportTypes: ReportTypeList[] = [
         hidden: !hasPriceOverrideReportAccess,
         reportUi: () => <PriceOverrideReport />
     },
+    {
+        id: 22,
+        name: 'Summerized by User',
+        type: 'Document Report',
+        createdBy: 'System Generated',
+        reportPath: '/summerizedByUser',
+        reportUi: () => <NewDocumentReport />
+    },
+    {
+        id: 23,
+        name: 'Categorized by User and summerized by Item',
+        type: 'Document Report',
+        createdBy: 'System Generated',
+        reportPath: '/categorizedByUserAndSummerizedByItem',
+        reportUi: () => <NewDocumentReport />
+    },
+
 ]
 export const groupedReport = groupReport(reportTypes.filter(rep => !rep.hidden))
 export default reportTypes.filter(rep => !rep.hidden)

@@ -17,6 +17,7 @@ export default function NewDocumentReport() {
   const { reportType } = useParams()
   const { companyDetail, userDetail } = React.useContext(BranchContext)
   const selectedReportType = documentReportTypes?.find((report) => report.key === reportType)
+  const isMockReport = selectedReportType?.key === 'summerizedByUser' || selectedReportType?.key === 'categorizedByUserAndSummerizedByItem';
   // report criteria props
   const [dateCriterion, setDateCriterion] = React.useState<string>('daily')
   const [useTime, setUseTime] = React.useState(false)
@@ -87,7 +88,7 @@ export default function NewDocumentReport() {
     setDocumentDef(newvalue)
     if (newvalue && Array.isArray(newvalue) && newvalue.length > 0) {
       clearError('document')
-    } else if (selectedReportType?.key !== 'dailySalesReport') {
+    } else if (selectedReportType?.key !== 'dailySalesReport' && !isMockReport) {
       setFilterErrors((prev) => ({
         ...prev,
         document: 'Document is required. Please select at least one document.',
@@ -322,7 +323,7 @@ export default function NewDocumentReport() {
     const newErrors: { [key: string]: string } = {};
 
     // 1. Document validation: Document is required across all document reports except dailySalesReport default
-    if ((!documentDef || !Array.isArray(documentDef) || documentDef.length === 0) && selectedReportType?.key !== 'dailySalesReport') {
+    if ((!documentDef || !Array.isArray(documentDef) || documentDef.length === 0) && selectedReportType?.key !== 'dailySalesReport' && !isMockReport) {
       newErrors.document = 'Document is required. Please select at least one document.';
     }
 
@@ -395,7 +396,7 @@ export default function NewDocumentReport() {
     }
   }, [reportData])
   React.useEffect(() => {
-    if ((!documentDef || !Array.isArray(documentDef) || documentDef.length === 0) && selectedReportType?.key !== 'dailySalesReport') {
+    if ((!documentDef || !Array.isArray(documentDef) || documentDef.length === 0) && selectedReportType?.key !== 'dailySalesReport' && !isMockReport) {
       setFilterErrors((prev) => ({
         ...prev,
         document: 'Document is required. Please select at least one document.',
@@ -403,7 +404,7 @@ export default function NewDocumentReport() {
     } else {
       clearError('document');
     }
-  }, [reportType, documentDef, selectedReportType?.key]);
+  }, [reportType, documentDef, selectedReportType?.key, isMockReport]);
 
   const hasInitialFetched = React.useRef(false);
   React.useEffect(() => {
@@ -510,8 +511,10 @@ export default function NewDocumentReport() {
         }}
       >
         {isError && (
-          <Alert severity="error" sx={{ mb: 1 }}>
-            {(error as any)?.message || 'Error fetching report data from backend'}
+          <Alert severity={isMockReport ? "info" : "error"} sx={{ mb: 1 }}>
+            {isMockReport
+              ? 'Backend API not yet connected. Showing preview with mock data.'
+              : ((error as any)?.message || 'Error fetching report data from backend')}
           </Alert>
         )}
         {
@@ -530,8 +533,10 @@ export default function NewDocumentReport() {
               <>
                 {
                   (
+                    isMockReport ||
                     selectedReportType?.key === 'summerizedByPaymentMethod' || selectedReportType?.key === 'categorizedByDocumentSummerizedByItem' || selectedReportType?.key === 'parentAndSubcategorySummary' || selectedReportType?.key === 'categorizedAndSummerizedByItem' || selectedReportType?.key === 'dailySalesReport' ?
                       Boolean(
+                        isMockReport ||
                         (selectedReportType?.key === 'dailySalesReport') ||
                         (Array.isArray(reportData) && reportData.length > 0) ||
                         reportData?.Categories?.length ||
