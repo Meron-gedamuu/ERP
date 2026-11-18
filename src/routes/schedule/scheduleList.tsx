@@ -13,7 +13,7 @@ import { createEventsServicePlugin } from '@schedule-x/events-service'
 import '@schedule-x/theme-default/dist/index.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarMonthOutlined, Check, Close, ContentCut, Delete, Edit, EventAvailable, List, NoteAdd, Search, SwapVert, Visibility } from "@mui/icons-material";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FadingBalls } from "react-cssfx-loading";
 import dayjs, { Dayjs } from "dayjs";
 import { createCurrentTimePlugin } from '@schedule-x/current-time'
@@ -30,6 +30,7 @@ import React from "react";
 import { DrawerHeader } from "../root";
 import DocumentPreview3 from "../../components/V/preview/documentPreview3";
 import HighlightText from "./highlightText";
+import getConsigneesForDocumentBrowser from "../../api/consignees/getConsigneesForDocumentBrowser";
 const productionDocumentCode = '147'
 const sample = sampleDocuments?.find((sample: any) => sample?.voucherDef === productionDocumentCode)
 export interface IScheduleToEdit {
@@ -198,11 +199,127 @@ export default function ScheduleList(props: IScheduleListProps) {
     removePrams('selectedDocument')
   }
 
+  const { data: consigneeList } = useQuery({
+    queryKey: ['consigneeList'],
+    queryFn: () => getConsigneesForDocumentBrowser({ gslType: 6 }),
+  });
+
+  const customerSiteMap = useMemo(() => {
+    const map: Record<string, string> = {};
+
+    // 1. From consigneeList (customers with gslType: 6)
+    if (Array.isArray(consigneeList)) {
+      consigneeList.forEach((c: any) => {
+        const site = c?.remark || c?.site || c?.project;
+        if (site && typeof site === 'string' && site.trim()) {
+          const cleanSite = site.trim();
+          if (c?.OrganizationCode) map[String(c.OrganizationCode).trim().toLowerCase()] = cleanSite;
+          if (c?.tradeName) map[String(c.tradeName).trim().toLowerCase()] = cleanSite;
+          if (c?.name) map[String(c.name).trim().toLowerCase()] = cleanSite;
+        }
+      });
+    }
+
+    // 2. From schedules records directly if site fields exist on any record
+    if (Array.isArray(schedules)) {
+      schedules.forEach((row: any) => {
+        const directSite =
+          row?.site ||
+          row?.siteName ||
+          row?.site_name ||
+          row?.project ||
+          row?.projectName ||
+          row?.project_name ||
+          row?.lqprojectname1 ||
+          row?.customerSite;
+        if (directSite && typeof directSite === 'string' && directSite.trim()) {
+          const cleanSite = directSite.trim();
+          if (row?.consignee) map[String(row.consignee).trim().toLowerCase()] = cleanSite;
+          if (row?.customer) map[String(row.customer).trim().toLowerCase()] = cleanSite;
+          if (row?.customerName) map[String(row.customerName).trim().toLowerCase()] = cleanSite;
+        }
+      });
+    }
+
+    return map;
+  }, [consigneeList, schedules]);
+
+  const getCustomerWithSite = useCallback((row: any): string => {
+    const customerName = (
+      row?.customerName ||
+      row?.customerTradeName ||
+      row?.customer?.name ||
+      row?.customer?.tradeName ||
+      ''
+    ).trim();
+
+    // 1. Direct site on row
+    let rawSite =
+      row?.site ||
+      row?.siteName ||
+      row?.site_name ||
+      row?.project ||
+      row?.projectName ||
+      row?.project_name ||
+      row?.lqprojectname1 ||
+      row?.customerSite ||
+      row?.customer?.site ||
+      row?.customer?.siteName ||
+      row?.customer?.project ||
+      row?.consignee?.site ||
+      row?.consigneeDetails?.site ||
+      row?.consigneeDetails?.remark ||
+      null;
+
+    // 2. Matched site from customer data
+    if (!rawSite) {
+      if (row?.consignee && customerSiteMap[String(row.consignee).trim().toLowerCase()]) {
+        rawSite = customerSiteMap[String(row.consignee).trim().toLowerCase()];
+      } else if (row?.customer && customerSiteMap[String(row.customer).trim().toLowerCase()]) {
+        rawSite = customerSiteMap[String(row.customer).trim().toLowerCase()];
+      } else if (customerName && customerSiteMap[customerName.toLowerCase()]) {
+        rawSite = customerSiteMap[customerName.toLowerCase()];
+      }
+    }
+
+    let site: string | null = null;
+    if (typeof rawSite === 'string') {
+      const trimmed = rawSite.trim();
+      if (
+        trimmed &&
+        trimmed !== '—' &&
+        trimmed !== '-' &&
+        trimmed !== 'N/A' &&
+        trimmed.toLowerCase() !== 'null' &&
+        trimmed.toLowerCase() !== 'undefined'
+      ) {
+        site = trimmed;
+      }
+    } else if (rawSite && typeof rawSite === 'object' && rawSite.name) {
+      site = String(rawSite.name).trim();
+    }
+
+    if (!customerName) {
+      return site || '—';
+    }
+
+    if (site) {
+      if (customerName.toLowerCase().endsWith(site.toLowerCase())) {
+        return customerName;
+      }
+      return `${customerName} - ${site}`;
+    }
+
+    return customerName;
+  }, [customerSiteMap]);
+
   const displayedSchedules = useMemo(() => {
     if (!Array.isArray(schedules)) return [];
     if (!searchText.trim()) return schedules;
     const q = searchText.trim().toLowerCase();
     return schedules.filter((row: any) => {
+      const customerDisplay = getCustomerWithSite(row);
+      if (customerDisplay && customerDisplay.toLowerCase().includes(q)) return true;
       return Object.values(row).some((val) => {
         if (val == null) return false;
         if (typeof val === 'object') {
@@ -214,7 +331,7 @@ export default function ScheduleList(props: IScheduleListProps) {
         return String(val).toLowerCase().includes(q);
       });
     });
-  }, [schedules, searchText]);
+  }, [schedules, searchText, getCustomerWithSite]);
 
   const renderMultiLineHeader = (firstLine: string, secondLine: string) => {
     return () => (
@@ -361,8 +478,9 @@ export default function ScheduleList(props: IScheduleListProps) {
       {
         field: 'customerName',
         headerName: 'Customer',
-        flex: 1,
-        minWidth: 140,
+        flex: 1.2,
+        minWidth: 160,
+        valueGetter: (_, row) => getCustomerWithSite(row),
         renderCell: (params: GridRenderCellParams) => <HighlightText text={params.value} query={searchText} />,
       },
       {
@@ -575,7 +693,7 @@ export default function ScheduleList(props: IScheduleListProps) {
         ]
       }
     ]
-  }, [handleProductionNavigation, handleScheduleEdit, onSelectScheduleCode, searchText])
+  }, [handleProductionNavigation, handleScheduleEdit, onSelectScheduleCode, searchText, getCustomerWithSite])
 
   const schedulesRef = useRef(schedules);
   schedulesRef.current = schedules;
