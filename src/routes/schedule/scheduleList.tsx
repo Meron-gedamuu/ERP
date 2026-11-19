@@ -12,7 +12,7 @@ import {
 import { createEventsServicePlugin } from '@schedule-x/events-service'
 import '@schedule-x/theme-default/dist/index.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarMonthOutlined, Check, Close, ContentCut, Delete, Edit, EventAvailable, List, NoteAdd, Search, SwapVert, Visibility } from "@mui/icons-material";
+import { CalendarMonthOutlined, Check, Close, ContentCut, Delete, Edit, EventAvailable, List, NoteAdd, PublishedWithChanges, Search, SwapVert, Visibility } from "@mui/icons-material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FadingBalls } from "react-cssfx-loading";
 import dayjs, { Dayjs } from "dayjs";
@@ -20,6 +20,7 @@ import { createCurrentTimePlugin } from '@schedule-x/current-time'
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { sampleDocuments } from "../../Utils/sampleDocuments";
 import ScheduleEditForm from "./scheduleEditForm";
+import ScheduleConversionModal from "./scheduleConversionModal";
 import deleteSchedule from "../../api/schedule/deleteSchedule";
 import toast, { Toaster } from 'react-hot-toast'
 import { IFormulationData } from "../item/itemForm";
@@ -93,6 +94,8 @@ export default function ScheduleList(props: IScheduleListProps) {
     setScheduleToEdit(scheduleEditData)
     setOpenEditForm(true)
   }
+  const [openConversionModal, setOpenConversionModal] = useState(false);
+  const [scheduleToConvert, setScheduleToConvert] = useState<any>(null);
   const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
   const selectedRowsDetail = React.useMemo(() => {
     return schedules?.filter((item: any) => rowSelectionModel?.includes(item?.id))
@@ -244,6 +247,64 @@ export default function ScheduleList(props: IScheduleListProps) {
     return map;
   }, [consigneeList, schedules]);
 
+  const handleScheduleConvert = useCallback((row: any) => {
+    if (!row) return;
+
+    // 1. customer: resolve from consignee, customer, or customerCode
+    const customer =
+      (typeof row?.consignee === 'object' ? row?.consignee?.code || row?.consignee?.OrganizationCode : row?.consignee) ||
+      (typeof row?.customer === 'object' ? row?.customer?.code || row?.customer?.OrganizationCode || row?.customer?.id : row?.customer) ||
+      row?.customerCode ||
+      row?.consigneeCode ||
+      '';
+
+    // 2. sourceArticle: resolve product code or article code
+    const sourceArticle =
+      (typeof row?.productCode === 'object' ? row?.productCode?.code : row?.productCode) ||
+      (typeof row?.article === 'object' ? row?.article?.code || row?.article?.articleCode : row?.article) ||
+      row?.articleCode ||
+      '';
+
+    // 3. site: resolve direct site or through customerSiteMap
+    let rawSite =
+      row?.site ||
+      row?.siteName ||
+      row?.site_name ||
+      row?.project ||
+      row?.projectName ||
+      row?.customerSite ||
+      row?.customer?.site;
+
+    if (!rawSite || rawSite === 'null' || rawSite === 'undefined') {
+      if (row?.consignee && customerSiteMap[String(row.consignee).trim().toLowerCase()]) {
+        rawSite = customerSiteMap[String(row.consignee).trim().toLowerCase()];
+      } else if (customer && customerSiteMap[String(customer).trim().toLowerCase()]) {
+        rawSite = customerSiteMap[String(customer).trim().toLowerCase()];
+      }
+    }
+
+    const site =
+      (typeof rawSite === 'object' ? rawSite?.name || rawSite?.code || rawSite?.site : rawSite) || '';
+
+    // 4. scheduleCode: resolve from code, scheduleCode, or id
+    const scheduleCode = String(row?.code || row?.scheduleCode || row?.id || '');
+
+    const resolvedSchedule = {
+      ...row,
+      customer,
+      consignee: customer,
+      customerName: row?.customerName || '',
+      sourceArticle,
+      productCode: sourceArticle,
+      site: site && site !== 'null' && site !== 'undefined' ? site : '',
+      scheduleCode,
+      code: scheduleCode,
+    };
+
+    setScheduleToConvert(resolvedSchedule);
+    setOpenConversionModal(true);
+  }, [customerSiteMap]);
+
   const getCustomerWithSite = useCallback((row: any): string => {
     const customerName = (
       row?.customerName ||
@@ -314,10 +375,17 @@ export default function ScheduleList(props: IScheduleListProps) {
   }, [customerSiteMap]);
 
   const displayedSchedules = useMemo(() => {
-    if (!Array.isArray(schedules)) return [];
-    if (!searchText.trim()) return schedules;
+    const rawList = Array.isArray(schedules)
+      ? schedules
+      : Array.isArray(schedules?.data)
+      ? schedules.data
+      : Array.isArray(schedules?.result)
+      ? schedules.result
+      : [];
+    if (!rawList.length) return [];
+    if (!searchText.trim()) return rawList;
     const q = searchText.trim().toLowerCase();
-    return schedules.filter((row: any) => {
+    return rawList.filter((row: any) => {
       const customerDisplay = getCustomerWithSite(row);
       if (customerDisplay && customerDisplay.toLowerCase().includes(q)) return true;
       return Object.values(row).some((val) => {
@@ -640,6 +708,15 @@ export default function ScheduleList(props: IScheduleListProps) {
             showInMenu
           />,
           <GridActionsCellItem
+            icon={<PublishedWithChanges fontSize="small" />}
+            label="Convert"
+            onClick={() => {
+              handleScheduleConvert(params.row)
+            }}
+            disabled={updateScheduleMutation.isPending || params.row?.status === 'completed'}
+            showInMenu
+          />,
+          <GridActionsCellItem
             icon={<ContentCut fontSize="small" />}
             label="Cut Off"
             onClick={() => {
@@ -693,7 +770,7 @@ export default function ScheduleList(props: IScheduleListProps) {
         ]
       }
     ]
-  }, [handleProductionNavigation, handleScheduleEdit, onSelectScheduleCode, searchText, getCustomerWithSite])
+  }, [handleProductionNavigation, handleScheduleEdit, handleScheduleConvert, onSelectScheduleCode, searchText, getCustomerWithSite])
 
   const schedulesRef = useRef(schedules);
   schedulesRef.current = schedules;
@@ -823,7 +900,7 @@ export default function ScheduleList(props: IScheduleListProps) {
         }}
       >
         {
-          schedulesLoading ? (
+          schedulesLoading && (!displayedSchedules || displayedSchedules.length === 0) ? (
             <Box
               sx={{
                 alignSelf: 'center'
@@ -890,6 +967,7 @@ export default function ScheduleList(props: IScheduleListProps) {
                   {
                     viewType === 'list' ? (
                       <StyledDataGrid
+                        loading={Boolean(schedulesLoading)}
                         columns={columns}
                         rows={displayedSchedules || []}
                         density="compact"
@@ -1151,6 +1229,35 @@ export default function ScheduleList(props: IScheduleListProps) {
         />
 
       </Drawer>
+      <Modal
+        open={openConversionModal}
+        onClose={() => setOpenConversionModal(false)}
+      >
+        <Box
+          sx={{
+            position: 'absolute',
+            left: { xs: 20, sm: 60, md: 100 },
+            width: { xs: 'calc(100% - 40px)', sm: 'calc(100% - 120px)', md: '85%' },
+            maxHeight: '92vh',
+            overflowY: 'auto',
+            bgcolor: 'background.paper',
+            p: 2,
+            pl: 3,
+            pr: { xs: 3, md: 8 },
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 1,
+            top: 10,
+            boxShadow: 24,
+            borderRadius: 1,
+          }}
+        >
+          <ScheduleConversionModal
+            schedule={scheduleToConvert}
+            onClose={() => setOpenConversionModal(false)}
+          />
+        </Box>
+      </Modal>
       <Toaster />
     </>
   )

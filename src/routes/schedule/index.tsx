@@ -144,7 +144,7 @@ export default function Schedule(props: IScheduleProps) {
   const handleEndTimeChange = (newValue: Dayjs | null) => {
     setEndTime(newValue)
   }
-  const { data: schedules, isFetching: schedulesLoading, refetch: refetchSchedule } = useQuery({
+  const { data: schedules, isLoading: schedulesLoading, refetch: refetchSchedule } = useQuery({
     queryKey: ['get_schedules'],
     queryFn: () => getSchedules({
       article: product?.ArticleCode,
@@ -155,18 +155,25 @@ export default function Schedule(props: IScheduleProps) {
       startTime: startTime ? startTime?.format('YYYY-MM-DD HH:mm:ss.SSS') as string : undefined,
       endTime: endTime ? endTime?.format('YYYY-MM-DD HH:mm:ss.SSS') as string : undefined,
     }),
+    staleTime: 5 * 60 * 1000,
   })
 
   const filteredProductionSchedules = React.useMemo(() => {
-    const list = schedules?.data;
-    if (!Array.isArray(list)) return [];
+    const list = Array.isArray(schedules)
+      ? schedules
+      : Array.isArray(schedules?.data)
+      ? schedules.data
+      : Array.isArray(schedules?.result)
+      ? schedules.result
+      : [];
+    if (!list.length) return [];
     if (!selectedScheduleCodeForProduction) return list;
     const target = selectedScheduleCodeForProduction.trim().toLowerCase();
     return list.filter((item: Record<string, unknown>) => {
       const code = String(item?.code || item?.scheduleCode || '').trim().toLowerCase();
       return code === target || code.includes(target);
     });
-  }, [schedules?.data, selectedScheduleCodeForProduction]);
+  }, [schedules, selectedScheduleCodeForProduction]);
 
   const handleFilterClick = () => {
     //  if(product || machine || user || customer || status || startTime || endTime){

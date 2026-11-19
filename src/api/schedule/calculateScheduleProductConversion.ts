@@ -1,27 +1,38 @@
 import axios from '../axios'
 import BASE_URL from '../apiConfig'
+
 interface Filters {
     sourceArticle?: string,
     site?: string,
     customer?: string,
-    scheduleCode?: number,
+    scheduleCode?: number | string,
     targetArticle: string,
+    sourceQty?: number | string,
 }
+
 async function getScheduleProductConversion(input: Filters) {
-    const { sourceArticle, site, customer, scheduleCode, targetArticle } = input
-    let url = `${BASE_URL}schedule/conversion/calculate?targetArticle=${targetArticle}`
-    if (site) {
-        url = `${url}&site=${site}`
+    const { sourceArticle, site, customer, scheduleCode, targetArticle, sourceQty } = input
+    const params = new URLSearchParams()
+    if (targetArticle !== undefined && targetArticle !== null && targetArticle !== '') {
+        params.append('targetArticle', String(targetArticle))
     }
-    if (sourceArticle) {
-        url = `${url}&sourceArticle=${sourceArticle}`
+    if (sourceArticle !== undefined && sourceArticle !== null && sourceArticle !== '') {
+        params.append('sourceArticle', String(sourceArticle))
     }
-    if (customer) {
-        url = `${url}&customer=${customer}`
+    if (site !== undefined && site !== null && site !== '') {
+        params.append('site', String(site))
     }
-    if (scheduleCode) {
-        url = `${url}&scheduleCode=${scheduleCode}`
+    if (customer !== undefined && customer !== null && customer !== '') {
+        params.append('customer', String(customer))
     }
+    if (scheduleCode !== undefined && scheduleCode !== null && scheduleCode !== '') {
+        params.append('scheduleCode', String(scheduleCode))
+    }
+    if (sourceQty !== undefined && sourceQty !== null && sourceQty !== '') {
+        params.append('sourceQty', String(sourceQty))
+    }
+
+    const url = `${BASE_URL}schedule/conversion/calculate?${params.toString()}`
 
     try {
         const { data } = await axios.get(
@@ -29,7 +40,8 @@ async function getScheduleProductConversion(input: Filters) {
         )
         return data
     } catch (error: any) {
-        throw new Error(error?.response.data.message)
+        throw new Error(error?.response?.data?.message || error?.message)
     }
 }
+
 export default getScheduleProductConversion

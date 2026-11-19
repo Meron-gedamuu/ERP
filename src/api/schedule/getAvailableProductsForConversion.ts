@@ -1,26 +1,32 @@
 import axios from '../axios'
 import BASE_URL from '../apiConfig'
+
 interface Filters {
+    customer?: string,
     sourceArticle?: string,
     site?: string,
-    customer?: string,
-    scheduleCode?: number,
+    scheduleCode?: number | string,
 }
+
 async function getAvailableProductsConversion(input: Filters) {
-    const { sourceArticle, site, customer, scheduleCode } = input
-    let url = `${BASE_URL}schedule/conversion/available?`
-    if (site) {
-        url = `${url}&site=${site}`
+    const { customer, sourceArticle, site, scheduleCode } = input
+    const queryParts: string[] = []
+
+    if (customer !== undefined && customer !== null && customer !== '') {
+        queryParts.push(`customer=${encodeURIComponent(customer)}`)
     }
-    if (sourceArticle) {
-        url = `${url}&sourceArticle=${sourceArticle}`
+    if (sourceArticle !== undefined && sourceArticle !== null && sourceArticle !== '') {
+        queryParts.push(`sourceArticle=${encodeURIComponent(sourceArticle)}`)
     }
-    if (customer) {
-        url = `${url}&customer=${customer}`
+    if (site !== undefined && site !== null && site !== '') {
+        queryParts.push(`site=${encodeURIComponent(site)}`)
     }
-    if (scheduleCode) {
-        url = `${url}&scheduleCode=${scheduleCode}`
+    if (scheduleCode !== undefined && scheduleCode !== null && scheduleCode !== '') {
+        queryParts.push(`scheduleCode=${encodeURIComponent(scheduleCode)}`)
     }
+
+    const queryString = queryParts.length > 0 ? `?${queryParts.join('&')}` : ''
+    const url = `${BASE_URL}schedule/conversion/available${queryString}`
 
     try {
         const { data } = await axios.get(
@@ -28,7 +34,8 @@ async function getAvailableProductsConversion(input: Filters) {
         )
         return data
     } catch (error: any) {
-        throw new Error(error?.response.data.message)
+        throw new Error(error?.response?.data?.message || error?.message)
     }
 }
+
 export default getAvailableProductsConversion

@@ -39,6 +39,7 @@ import {
     LocalShippingOutlined,
     HourglassBottomOutlined,
     Close,
+    PublishedWithChanges,
 } from "@mui/icons-material";
 import getPlantSchedules from "../../api/schedule/getMachineSchedules";
 import { DrawerHeader } from "../root";
@@ -48,6 +49,7 @@ import { IRawMaterialsRow } from "../item/formulation/formulationForm";
 import { randomId } from "@mui/x-data-grid-generator";
 import HighlightText from "./highlightText";
 import { IFormulationData } from "../item/itemForm";
+import ScheduleConversionModal from "./scheduleConversionModal";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -395,6 +397,46 @@ export default function PlantScheduleList({
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(25);
     const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
+
+    // Conversion modal state
+    const [openConversionModal, setOpenConversionModal] = useState(false);
+    const [scheduleToConvert, setScheduleToConvert] = useState<any>(null);
+
+    const handlePlantScheduleConvert = (item: PlantScheduleItem) => {
+        if (!item) return;
+
+        const customer = String(item.pk_Customer || item.customerName || '').trim();
+        const sourceArticle = String(item.productCode || '').trim();
+        const site = String(item.site || item.lqprojectname1 || '').trim();
+        const totalQty = Number(item.qty || 0);
+        const producedQty = Number(item.qty_now || 0);
+        const remainingQty = Number(item.remainingQty ?? Math.max(0, totalQty - producedQty));
+
+        const resolvedSchedule = {
+            ...item,
+            customer,
+            consignee: customer,
+            customerCode: customer,
+            customerName: item.customerName || item.customerTradeName || '',
+            sourceArticle,
+            productCode: sourceArticle,
+            productName: item.productName || sourceArticle,
+            site: site && site !== 'null' && site !== 'undefined' ? site : '',
+            quantity: totalQty,
+            qty: totalQty,
+            producedQuantity: producedQty,
+            qty_now: producedQty,
+            remainingQty,
+            machineId: item.machineId,
+            machineName: item.machineName || (item.machineId ? `Plant ${item.machineId}` : ''),
+            status: item.status === 2 ? 'completed' : item.status === 1 ? 'in_progress' : 'pending',
+            scheduleCode: undefined,
+            code: undefined,
+        };
+
+        setScheduleToConvert(resolvedSchedule);
+        setOpenConversionModal(true);
+    };
 
     // Document preview state
     const [previewDocCode, setPreviewDocCode] = useState<string | null>(null);
@@ -825,6 +867,7 @@ export default function PlantScheduleList({
                                             <TableCell sx={{ fontWeight: "bold" }}>Oper. Date</TableCell>
                                             <TableCell align="center" sx={{ fontWeight: "bold" }}>Status</TableCell>
                                             <TableCell align="center" sx={{ fontWeight: "bold" }}>Schedules</TableCell>
+                                            <TableCell align="center" sx={{ fontWeight: "bold" }}>Action</TableCell>
                                         </TableRow>
                                     </TableHead>
 
@@ -970,12 +1013,39 @@ export default function PlantScheduleList({
                                                                 <Typography variant="caption" color="text.disabled">—</Typography>
                                                             )}
                                                         </TableCell>
+
+                                                        {/* Action */}
+                                                        <TableCell align="center">
+                                                            <Tooltip title="Convert">
+                                                                <span>
+                                                                    <Button
+                                                                        size="small"
+                                                                        variant="outlined"
+                                                                        color="primary"
+                                                                        startIcon={<PublishedWithChanges fontSize="small" />}
+                                                                        onClick={() => handlePlantScheduleConvert(item)}
+                                                                        disabled={item.status === 2}
+                                                                        sx={{
+                                                                            textTransform: "none",
+                                                                            py: 0.25,
+                                                                            px: 1,
+                                                                            fontSize: "0.75rem",
+                                                                            fontWeight: 600,
+                                                                            borderRadius: 1,
+                                                                            whiteSpace: "nowrap",
+                                                                        }}
+                                                                    >
+                                                                        Convert
+                                                                    </Button>
+                                                                </span>
+                                                            </Tooltip>
+                                                        </TableCell>
                                                     </TableRow>
 
                                                     {/* ── Expanded detail row ──────────────── */}
                                                     {isExpanded && (
                                                         <TableRow sx={{ bgcolor: "#fafafa" }}>
-                                                            <TableCell colSpan={14} sx={{ py: 1.5, pl: { xs: 2, sm: 6 }, pr: 2 }}>
+                                                            <TableCell colSpan={15} sx={{ py: 1.5, pl: { xs: 2, sm: 6 }, pr: 2 }}>
                                                                 <Collapse in={isExpanded} timeout="auto" unmountOnExit>
                                                                     <Stack spacing={1.5}>
                                                                         {/* Meta info */}
@@ -1101,7 +1171,7 @@ export default function PlantScheduleList({
                                             <TableCell align="right" sx={{ fontWeight: "bold", color: stats.totalRemaining > 0 ? "error.main" : "text.secondary" }}>
                                                 {formatNumber(stats.totalRemaining)}
                                             </TableCell>
-                                            <TableCell colSpan={3} />
+                                            <TableCell colSpan={4} />
                                         </TableRow>
                                     </TableFooter>
                                 </Table>
@@ -1175,6 +1245,37 @@ export default function PlantScheduleList({
                     </Modal>
                 )
             }
+            {/* Conversion Modal */}
+            <Modal
+                open={openConversionModal}
+                onClose={() => setOpenConversionModal(false)}
+            >
+                <Box
+                    sx={{
+                        position: 'absolute',
+                        left: { xs: 20, sm: 60, md: 100 },
+                        width: { xs: 'calc(100% - 40px)', sm: 'calc(100% - 120px)', md: '85%' },
+                        maxHeight: '92vh',
+                        overflowY: 'auto',
+                        bgcolor: 'background.paper',
+                        p: 2,
+                        pl: 3,
+                        pr: { xs: 3, md: 8 },
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 1,
+                        top: 10,
+                        boxShadow: 24,
+                        borderRadius: 1,
+                    }}
+                >
+                    <ScheduleConversionModal
+                        schedule={scheduleToConvert}
+                        excludeScheduleCode
+                        onClose={() => setOpenConversionModal(false)}
+                    />
+                </Box>
+            </Modal>
         </Stack>
     );
 }
