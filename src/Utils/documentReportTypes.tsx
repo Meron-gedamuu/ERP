@@ -11,6 +11,7 @@ import DailySalesReport from "../routes/reports/documentReport/reportTypes/daily
 import StudentPaymentReport from "../routes/reports/paymentReports/StudentPaymentReport"
 import SummerizedByUser from "../routes/reports/documentReport/reportTypes/summerizedByUser"
 import CategorizedByUserAndSummerizedByItem from "../routes/reports/documentReport/reportTypes/categorizedByUserAndSummerizedByItem"
+import SummarizedDailySalesReport from "../routes/reports/documentReport/reportTypes/summarizedDailySalesReport"
 
 const documentReportTypes = [
   {
@@ -107,6 +108,19 @@ const documentReportTypes = [
     name: 'Categorized by User and summerized by Item',
     key: 'categorizedByUserAndSummerizedByItem',
     reportComponent: (data: any, tableId: string, additionalInfo: any) => <CategorizedByUserAndSummerizedByItem data={data} tableId={tableId} additionalInfo={additionalInfo} />
+  },
+  {
+    id: 14,
+    apiPath: 'summarizedDailyReport',
+    name: 'Summarized Daily Sales Report',
+    key: 'summarizedDailySalesReport',
+    reportComponent: (data: any, tableId: string, additionalInfo: any) => (
+      <SummarizedDailySalesReport
+        data={data}
+        tableId={tableId}
+        additionalInfo={additionalInfo}
+      />
+    )
   },
   {
     id: 11,

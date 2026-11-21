@@ -5,6 +5,9 @@ interface queryDataType {
     voucherDefinition: string;
     startDateTime?: string;
     endDateTime?: string;
+    fromDate?: string;
+    toDate?: string;
+    branchCode?: string;
     user?: string;
     item?: string;
     consignee?: string;
@@ -28,14 +31,20 @@ interface queryDataType {
 async function getDocumentReports(queryData: queryDataType) {
     const {
         voucherDefinition, path, startDateTime,
-        endDateTime, user, item, consignee, voidState,
+        endDateTime, fromDate, toDate, branchCode, user, item, consignee, voidState,
         category, itemState, sourceStore, destinationStore, priceType, branch, lastState, paymentMethod, parentCategory, referenced,
         otherConsignee, otherConsigneeType, gslType, store
     } = queryData
     const cleanPath = path ? path.replace(/\/+$/, '') : ''
-    const endpointPath = cleanPath === 'getDocumentReport' ? 'getDocumentReport' : `${cleanPath}/`
+    const endpointPath = (cleanPath === 'getDocumentReport' || cleanPath === 'summarizedDailyReport') ? cleanPath : `${cleanPath}/`
     let url = `${BASE_URL}voucher/report/${endpointPath}?voucherDefinition=${voucherDefinition}`
-    if (startDateTime && endDateTime) {
+    if (fromDate && toDate) {
+        url = `${url}&fromDate=${encodeURIComponent(fromDate)}&toDate=${encodeURIComponent(toDate)}`
+    } else if (fromDate && !toDate) {
+        url = `${url}&fromDate=${encodeURIComponent(fromDate)}`
+    } else if (!fromDate && toDate) {
+        url = `${url}&toDate=${encodeURIComponent(toDate)}`
+    } else if (startDateTime && endDateTime) {
         url = `${url}&startDateTime=${startDateTime}&endDateTime=${endDateTime}`
     } else if (startDateTime && !endDateTime) {
         url = `${url}&startDateTime=${startDateTime}&endDateTime=${startDateTime}`
@@ -55,7 +64,12 @@ async function getDocumentReports(queryData: queryDataType) {
     if (priceType) {
         url = `${url}&type=${priceType}`
     }
-    if (branch) url = `${url}&orgUnitCode=${branch}`
+    const effectiveBranchCode = branchCode || (cleanPath === 'summarizedDailyReport' ? branch : undefined)
+    if (effectiveBranchCode) {
+        url = `${url}&branchCode=${effectiveBranchCode}`
+    } else if (branch) {
+        url = `${url}&orgUnitCode=${branch}`
+    }
     if (itemState) url = `${url}&articleStateCode=${itemState}`
     if (parentCategory) url = `${url}&artParentCategory=${parentCategory}`
     if (paymentMethod) {

@@ -385,6 +385,15 @@ export const reportTypes: ReportTypeList[] = [
         reportUi: () => <NewDocumentReport />,
         hidden: hasCategorizedByUserSummerizedByItem,
     },
+    {
+        id: 27,
+        name: 'Summarized Daily Sales Report',
+        type: 'Document Report',
+        createdBy: 'System Generated',
+        reportPath: '/summarizedDailySalesReport',
+        hidden: false,
+        reportUi: () => <NewDocumentReport />
+    },
 
 ]
 export const groupedReport = groupReport(reportTypes.filter(rep => !rep.hidden))
