@@ -482,7 +482,7 @@ const sideNavs = [
         path: '*',
         name: 'document',
         dataToPass: null,
-        hidden: !groupedDocuments.length,
+        hidden: !(groupedDocuments?.length > 0),
         children: groupedDocuments?.map((module: any) => (
             {
                 description: module?.moduleDescription,

@@ -94,6 +94,8 @@ export const hasReceivableDetailAccess = access?.find((acc: any) => acc.descript
 // Payable Reports
 export const hasPayableAgingSummaryAccess = access?.find((acc: any) => acc.description === 'Payable Aging Summary')
 export const hasPayableDetailAccess = access?.find((acc: any) => acc.description === 'Payable Detail')
+export const hasSummerizedByUserAccess = access?.find((acc: any) => acc.description === 'Categorized by User and summerized by Item')
+export const hasCategorizedByUserSummerizedByItem = access?.find((acc: any) => acc.description === 'Payable Detail')
 export const reportTypes: ReportTypeList[] = [
     {
         id: 1,
@@ -371,7 +373,8 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Document Report',
         createdBy: 'System Generated',
         reportPath: '/summerizedByUser',
-        reportUi: () => <NewDocumentReport />
+        reportUi: () => <NewDocumentReport />,
+        hidden: hasSummerizedByUserAccess,
     },
     {
         id: 23,
@@ -379,7 +382,8 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Document Report',
         createdBy: 'System Generated',
         reportPath: '/categorizedByUserAndSummerizedByItem',
-        reportUi: () => <NewDocumentReport />
+        reportUi: () => <NewDocumentReport />,
+        hidden: hasCategorizedByUserSummerizedByItem,
     },
 
 ]

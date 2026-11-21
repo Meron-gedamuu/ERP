@@ -723,6 +723,10 @@ export default function MainDocumentForm(props: DocumentProps) {
     const doc = sampleDocuments.find((sampleDoc: any) => sampleDoc?.voucherDef === dId as string)
     const documentType = doc?.isLineitem ? 'L' : 'NL'
     const documentDateCriteria = doc?.documentFilterCriteria?.toLowerCase()
+    if (location?.state?.navigateBackUrl) {
+      navigate(location?.state?.navigateBackUrl);
+      return;
+    }
     navigate(`/document/${title?.replace(/\s/g, '-')}/view?dateCriteria=${documentDateCriteria || 'showall'}&type=${documentType || 'L'}`)
   }
   const [consignee, setConsignee] = React.useState<any>(null)
@@ -1081,6 +1085,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   }, [doucmentTitle])
   const navigate = useNavigate();
   const location = useLocation();
+  console.log('location', location?.state?.navigateBackUrl)
   const isPostApproval = query.get('isPostApproval') === 'true' || location?.state?.isPostApproval
   const [documentViewState, setDocumentViewState] = React.useState('')
   const initialRowState: ROW[] = [
@@ -2287,6 +2292,10 @@ export default function MainDocumentForm(props: DocumentProps) {
       if (mode !== 'CREATE' && !enableAttachment) {
         const documentDef = data?.data?.data?.voucher_data?.voucherDefinition
         const documentDetail = sampleDocuments?.find((sample: any) => sample?.voucherDef == documentDef)
+        if (location?.state?.navigateBackUrl) {
+          navigate(location?.state?.navigateBackUrl);
+          return;
+        }
         navigate(`/document/${documentDetail.name.replace(/\s/g, '-')}/view${documentViewState}`)
       }
       if (onClose) {

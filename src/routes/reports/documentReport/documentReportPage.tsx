@@ -197,6 +197,10 @@ export default function NewDocumentReport() {
   const handleFsFilterChange = (e: SelectChangeEvent<any>) => {
     setFsFilter(e.target.value as 'nonreciept' | 'reciept' | 'all')
   }
+  const [voidState, setVoidState] = React.useState<string>('False')
+  const handleVoidStateChange = (e: SelectChangeEvent<any>) => {
+    setVoidState(e.target.value)
+  }
   const exportTableToExcel = (tableId: string, fileName = 'table.xlsx') => {
     const table = document.getElementById(tableId);
     const workbook = XLSX.utils.table_to_book(table);
@@ -229,6 +233,7 @@ export default function NewDocumentReport() {
       otherConsignees,
       fsFilter,
       user,
+      voidState,
     ],
     queryFn: () => {
       const otherConsigneeTypes: string[] = [];
@@ -290,7 +295,7 @@ export default function NewDocumentReport() {
         consignee: Array.isArray(consignee) ? consignee.map((c: any) => c?.code).join(',') : consignee?.code,
         otherConsignee: otherConsigneeCodes.length > 0 ? otherConsigneeCodes.join(',') : undefined,
         otherConsigneeType: otherConsigneeTypes.length > 0 ? otherConsigneeTypes.join(',') : undefined,
-        voidState: selectedReportType?.key === 'removedItem' ? undefined : 'False',
+        voidState: (selectedReportType?.key === 'removedItem' || voidState === 'All') ? undefined : (voidState || 'False'),
         startDateTime: effectiveStartDate,
         endDateTime: effectiveEndDate,
         category: category?.map((cat: any) => cat?.code)?.join(','),
@@ -431,6 +436,7 @@ export default function NewDocumentReport() {
 
   React.useEffect(() => {
     setDocumentDef([]);
+    setVoidState('False');
   }, [reportType]);
   return (
     <Stack
@@ -499,6 +505,8 @@ export default function NewDocumentReport() {
         setUseTime={setUseTime}
         fsFilter={fsFilter}
         handleFsFilterChange={handleFsFilterChange}
+        voidState={voidState}
+        handleVoidStateChange={handleVoidStateChange}
         errors={filterErrors}
         setErrors={setFilterErrors}
         clearError={clearError}

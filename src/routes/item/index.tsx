@@ -5,7 +5,7 @@ import AddIcon from '@mui/icons-material/Add'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import TableRowsIcon from '@mui/icons-material/TableRows';
 import ViewAgendaIcon from '@mui/icons-material/ViewAgenda';
-import { GridColDef, GridRowSelectionModel, GridRowModel, GridToolbarContainer, GridToolbarQuickFilter, GridToolbarExport } from '@mui/x-data-grid';
+import { GridColDef, GridRowSelectionModel, GridRowModel, GridToolbarContainer, GridToolbarQuickFilter, GridToolbarExport, GridRow, GridRowProps } from '@mui/x-data-grid';
 import ItemCardView from './itemCardView';
 import getItemsForDocumentBrowser from '../../api/Warehouse/item/getItemsForDocumentBrowser';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -76,6 +76,33 @@ function ItemGridToolbar({ viewMode, onViewModeChange }: { viewMode?: 'grid' | '
     </GridToolbarContainer>
   );
 }
+
+const isValidColor = (color: any): boolean => {
+  if (!color || typeof color !== 'string') return false;
+  const trimmed = color.trim();
+  if (!trimmed || trimmed.toLowerCase() === 'inherit' || trimmed.toLowerCase() === 'initial' || trimmed.toLowerCase() === 'unset') {
+    return false;
+  }
+  if (typeof CSS !== 'undefined' && CSS.supports && CSS.supports('color', trimmed)) {
+    return true;
+  }
+  return /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/.test(trimmed);
+};
+
+const ItemGridRow = React.forwardRef<HTMLDivElement, GridRowProps>((props, ref) => {
+  const rowColor = isValidColor(props.row?.color) ? props.row.color : undefined;
+  return (
+    <GridRow
+      ref={ref}
+      {...props}
+      style={{
+        ...props.style,
+        ...(rowColor ? { color: rowColor } : {}),
+      }}
+    />
+  );
+});
+ItemGridRow.displayName = 'ItemGridRow';
 
 const initialColumns = [
   { field: 'ArticleCode', headerName: 'Code', width: 100 },
@@ -954,13 +981,17 @@ export default function ItemList(props: { reference: number, description: string
             rowSelection
             checkboxSelection
             disableRowSelectionOnClick
-            slots={{ toolbar: ItemGridToolbar }}
+            slots={{
+              toolbar: ItemGridToolbar,
+              row: ItemGridRow,
+            }}
             slotProps={{
               toolbar: {
                 viewMode,
                 onViewModeChange: handleViewModeChange,
               } as any
             }}
+
           />
         ) : (
           <ItemCardView

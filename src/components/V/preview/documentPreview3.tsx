@@ -112,7 +112,8 @@ interface previewProps {
   origin: 'binCard' | 'documentCreation' | 'documentBrowser' | 'sales_report' | 'reference' | 'arDetail',
   activityUpdatePending?: boolean;
   customEditHandler?: (data?: { isPostApproval?: boolean }) => void
-  type: 'L' | 'NL' // lineitem or non lineitem
+  type: 'L' | 'NL' // lineitem or non lineitem,
+  parentComponentUrl?: string
 }
 const DocumentPreview3 = (props: previewProps) => {
   const {
@@ -122,6 +123,7 @@ const DocumentPreview3 = (props: previewProps) => {
     customEditHandler,
     type: providedType,
     origin,
+    parentComponentUrl,
   } = props
   const theme = useTheme()
   const { title: documentTitle } = useParams()
@@ -241,6 +243,7 @@ const DocumentPreview3 = (props: previewProps) => {
   const showAncestorReference = configuration?.find((conf: any) => conf?.attribute == 'Enable Transaction Type')?.currentValue === 'True'
   const showOnlyGrandTotal = configuration?.find((conf: any) => conf?.attribute == 'Enable Consignee Extension Mapping')?.currentValue === 'True'
   const printArticleCode = configuration?.find((conf: any) => conf?.attribute == 'Print Article Code')?.currentValue === 'True'
+  const showDocumentFormulation = configuration?.find((conf: any) => conf?.attribute == 'Print Copy Distribution')?.currentValue === 'True'
   const targetCharacterToHideItemSpecification = configuration?.find((conf: any) => conf?.attribute == 'Watermark Content')?.currentValue
   const [notificationSnackbarOpen, setNotificationSnackbarOpen] = React.useState(false)
   const [notificationSeverity, setNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
@@ -411,7 +414,16 @@ const DocumentPreview3 = (props: previewProps) => {
     removePrams('detailOpen')
     removePrams('selectedDocument')
     const documentToNavigateTo = sampleDocuments.find((sample: any) => sample?.voucherDef === String(documentAttachmentInfo?.voucher_data?.voucherDefinition))
-    navigate(`/document/${documentToNavigateTo?.name}/${documentCode}/${type === 'L' ? 'edit' : 'editNL'}`, { state: { documentViewState: `?dateCriteria=${documentToNavigateTo?.documentFilterCriteria}&type=${type}`, isPostApproval } })
+    navigate(
+      `/document/${documentToNavigateTo?.name}/${documentCode}/${type === 'L' ? 'edit' : 'editNL'}`,
+      {
+        state: {
+          documentViewState: `?dateCriteria=${documentToNavigateTo?.documentFilterCriteria}&type=${type}`,
+          isPostApproval,
+          navigateBackUrl: parentComponentUrl ? parentComponentUrl : undefined
+        }
+      }
+    )
   }
 
   const componentRef = React.useRef<null | HTMLDivElement>(null)
@@ -1623,24 +1635,28 @@ const DocumentPreview3 = (props: previewProps) => {
                                   </Stack>
                                 </Popover>
                               </>
-                              <Tooltip title="Formulation">
-                                <IconButton
-                                  id="mix-design-button"
-                                  size="small"
-                                  onClick={() => {
-                                    setOpenMixDesign(true);
-                                    setOpenDocumentHistory(false);
-                                  }}
-                                  sx={{
-                                    color: '#3c3c3c',
-                                    '&:hover': {
-                                      color: theme.palette.primary.main
-                                    }
-                                  }}
-                                >
-                                  <ScienceOutlined fontSize="small" />
-                                </IconButton>
-                              </Tooltip>
+                              {
+                                showDocumentFormulation && (
+                                  <Tooltip title="Formulation">
+                                    <IconButton
+                                      id="mix-design-button"
+                                      size="small"
+                                      onClick={() => {
+                                        setOpenMixDesign(true);
+                                        setOpenDocumentHistory(false);
+                                      }}
+                                      sx={{
+                                        color: '#3c3c3c',
+                                        '&:hover': {
+                                          color: theme.palette.primary.main
+                                        }
+                                      }}
+                                    >
+                                      <ScienceOutlined fontSize="small" />
+                                    </IconButton>
+                                  </Tooltip>
+                                )
+                              }
                               {
                                 !documentAttachmentInfo?.voucher_data?.isVoid && filteredActivities?.length > 0 && (
                                   <>
@@ -1799,17 +1815,13 @@ const DocumentPreview3 = (props: previewProps) => {
                                     customEditHandler({ isPostApproval: false })
                                     return;
                                   }
-                                  // if (onEdit) {
+
                                   if (origin === 'documentCreation') {
                                     handlePreviewClose();
                                   }
                                   onEdit(encodeURIComponent(documentCode), documentAttachmentInfo?.referedBy?.every((ref: any) => ref?.IsVoid));
                                   return;
 
-                                  // if (origin === 'documentCreation') {
-                                  //   handlePreviewClose();
-                                  // }
-                                  // navigate(`/document/${documentTitle}/${documentCode}/edit`, { state: { documentViewState: location?.search } })
                                 }}
                                 sx={{
                                   display: 'flex', alignItems: 'center', gap: .4, color: '#535252',

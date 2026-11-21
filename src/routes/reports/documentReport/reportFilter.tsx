@@ -23,6 +23,7 @@ import { MenuProps } from "../../item/itemForm";
 import getConsigneeOfDocumentDef from "../../../api/document/getConsigneeOfADocumentDef";
 import GslTypeSelect from "../../../components/report/gslTypeSelect";
 import FsFilterSelect from "../../../components/report/fsFilterSelect";
+import VoidStateSelect from "../../../components/report/voidStateSelect";
 import getParentPreferences from "../../../Utils/getParentCategories";
 import getChildPreferences from "../../../Utils/getChildCategories";
 import getConfiguration from "../../../api/common/getConfigurationSetting";
@@ -90,6 +91,8 @@ export default function DocumentReportFilter(props: any) {
     setUseTime,
     fsFilter,
     handleFsFilterChange,
+    voidState,
+    handleVoidStateChange,
     errors = {},
     setErrors,
     clearError,
@@ -1174,6 +1177,16 @@ export default function DocumentReportFilter(props: any) {
               <FsFilterSelect
                 value={fsFilter}
                 onChange={handleFsFilterChange}
+              />
+            </Grid>
+            <Grid
+              item
+              xs={12}
+              sm={4}
+            >
+              <VoidStateSelect
+                value={voidState}
+                onChange={handleVoidStateChange}
               />
             </Grid>
           </Grid>

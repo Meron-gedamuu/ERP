@@ -147,6 +147,7 @@ export default function ItemForm(props: ItemFormProps) {
   const [length, setLength] = React.useState('')
   const [area, setArea] = React.useState('')
   const [unitPrice, setUnitPrice] = React.useState('')
+  const [color, setColor] = React.useState('')
   const [formulationData, setFormulationData] = React.useState<IFormulationData[]>([])
   const { data: itemInfo, isFetching: itemInfoLoading, refetch: refetchItemInfo, error } = useQuery({
     queryKey: ['item', activeBranch, reference],
@@ -234,6 +235,7 @@ export default function ItemForm(props: ItemFormProps) {
     setLength('')
     setArea('')
     setUnitPrice('')
+    setColor('')
     setSerialDefRows(
       [{
         id: randomId(),
@@ -307,6 +309,9 @@ export default function ItemForm(props: ItemFormProps) {
     formData.append('objectStateDefinition', JSON.stringify(selectedStates))
     formData.append('user', localStorage.getItem('code') as string)
     formData.append('branch', JSON.stringify(branch?.map((branch: any) => branch?.code)))
+    if (color) {
+      formData.append('color', color)
+    }
     if (weight || height || width || length || area || unitPrice) {
       const weightValue = weight ? Number(weight) : 0
       const heightValue = height ? Number(height) : 0
@@ -439,6 +444,7 @@ export default function ItemForm(props: ItemFormProps) {
       const providedLength = ItemDetail?.physical_dimension?.length
       const providedArea = ItemDetail?.physical_dimension?.area
       const providedUnitPrice = ItemDetail?.physical_dimension?.unitPrice ?? ItemDetail?.physical_dimension?.unit_price
+      const providedColor = ItemDetail?.article_info?.color ?? ItemDetail?.color
       const providedBeggningBalance = ItemDetail?.beginning_balance
       const providedBeggningCost = ItemDetail?.beginning_cost
       const providedFormulationData = ItemDetail?.formulation
@@ -487,6 +493,9 @@ export default function ItemForm(props: ItemFormProps) {
       }
       if (providedUnitPrice) {
         setUnitPrice(providedUnitPrice || '')
+      }
+      if (providedColor) {
+        setColor(providedColor)
       }
       if (providedCode) {
         setItemCode(providedCode)
@@ -1108,6 +1117,40 @@ export default function ItemForm(props: ItemFormProps) {
                                       type="number"
 
                                     />
+                                  </Stack>
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant='body2'>
+                                      Color
+                                    </Typography>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                      <TextField
+                                        type="color"
+                                        value={color || '#000000'}
+                                        onChange={(e) => setColor(e.target.value)}
+                                        sx={{
+                                          width: 56,
+                                          minWidth: 56,
+                                          '& .MuiOutlinedInput-root': {
+                                            p: 0.5,
+                                          },
+                                          '& input': {
+                                            p: 0,
+                                            height: 38,
+                                            cursor: 'pointer',
+                                            border: 'none',
+                                            background: 'none',
+                                          }
+                                        }}
+                                      />
+                                      <TextField
+                                        fullWidth
+                                        value={color}
+                                        onChange={(e) => setColor(e.target.value)}
+                                        placeholder="#000000"
+                                      />
+                                    </Box>
                                   </Stack>
                                 </Box>
                               </Grid>

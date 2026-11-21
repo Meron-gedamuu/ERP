@@ -7,7 +7,6 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 src/api/apiConfig.ts
-src/api/socket.ts
 dist.zip
 node_modules
 dist

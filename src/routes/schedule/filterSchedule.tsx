@@ -285,7 +285,7 @@ export default function ScheduleFilters(props: IScheduleFilterProps) {
             }}
           />
         </Grid>
-        <Grid
+        {/* <Grid
           item
           xs={12}
           sm={4}
@@ -304,7 +304,7 @@ export default function ScheduleFilters(props: IScheduleFilterProps) {
               handleMachineChagne(newValue)
             }}
           />
-        </Grid>
+        </Grid> */}
         <Grid item xs={12} sm={4}>
           <DateTimePicker
             label="Start Date & Time"

@@ -8,7 +8,7 @@ interface queryDataType {
     user?: string;
     item?: string;
     consignee?: string;
-    voidState?: string;
+    voidState?: 'False' | 'True' | 'All' | string;
     category?: string;
     itemState?: string;
     sourceStore?: string;
@@ -47,7 +47,7 @@ async function getDocumentReports(queryData: queryDataType) {
     if (consignee) url = `${url}&consigneeCode=${consignee}`
     if (otherConsignee) url = `${url}&otherConsignee=${otherConsignee}`
     if (otherConsigneeType) url = `${url}&otherConsigneeType=${otherConsigneeType}`
-    if (voidState) url = `${url}&voidSate=${voidState}`
+    if (voidState !== undefined && voidState !== null && voidState !== '' && voidState !== 'All') url = `${url}&voidSate=${voidState}`
     if (category) url = `${url}&artChildCategory=${category}`
     if (lastState) url = `${url}&objectStateCode=${lastState}`
     if (sourceStore) url = `${url}&sourceStoreCode=${sourceStore}`

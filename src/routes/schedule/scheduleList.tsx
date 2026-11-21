@@ -29,7 +29,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FadingBalls } from "react-cssfx-loading";
 import dayjs, { Dayjs } from "dayjs";
 import { createCurrentTimePlugin } from '@schedule-x/current-time';
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { sampleDocuments } from "../../Utils/sampleDocuments";
 import ScheduleEditForm from "./scheduleEditForm";
 import deleteSchedule from "../../api/schedule/deleteSchedule";
@@ -47,6 +47,167 @@ import { ColumnDef } from "@tanstack/react-table";
 import ScheduleBatchesDetail from "./scheduleBatchesDetail";
 import { Transition } from ".";
 import MainDocumentForm from "../v/documentPrepareForm";
+
+const isValidColor = (color: any): boolean => {
+  if (!color || typeof color !== 'string') return false;
+  const trimmed = color.trim();
+  if (!trimmed || trimmed.toLowerCase() === 'inherit' || trimmed.toLowerCase() === 'initial' || trimmed.toLowerCase() === 'unset') {
+    return false;
+  }
+  if (typeof CSS !== 'undefined' && CSS.supports && CSS.supports('color', trimmed)) {
+    return true;
+  }
+  return /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/.test(trimmed);
+};
+
+const defaultStatusColors: Record<string, string> = {
+  pending: '#0288d1',
+  completed: '#2e7d32',
+  in_progress: '#ed6c02',
+};
+
+const CustomTimeGridEvent = ({ calendarEvent }: { calendarEvent: any }) => {
+  const scheduleColor = calendarEvent?.color || calendarEvent?._schedule?.color;
+  const validColor = isValidColor(scheduleColor) ? scheduleColor : undefined;
+  const backgroundColor = validColor || defaultStatusColors[calendarEvent?.calendarId] || '#0288d1';
+
+  return (
+    <div
+      style={{
+        backgroundColor,
+        color: '#fff',
+        height: '100%',
+        width: '100%',
+        padding: '4px 6px',
+        borderRadius: '4px',
+        boxSizing: 'border-box',
+        overflow: 'hidden',
+        fontSize: '12px',
+        lineHeight: 1.3,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '2px',
+      }}
+    >
+      <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {calendarEvent.title}
+      </div>
+      {calendarEvent.start && calendarEvent.end && (
+        <div style={{ fontSize: '11px', opacity: 0.9, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {dayjs(calendarEvent.start).format('HH:mm')} - {dayjs(calendarEvent.end).format('HH:mm')}
+        </div>
+      )}
+      {calendarEvent.location && (
+        <div style={{ fontSize: '11px', opacity: 0.9, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {calendarEvent.location}
+        </div>
+      )}
+      {calendarEvent.people && calendarEvent.people.length > 0 && (
+        <div style={{ fontSize: '11px', opacity: 0.9, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {calendarEvent.people.join(', ')}
+        </div>
+      )}
+    </div>
+  );
+};
+
+const CustomDateGridEvent = ({ calendarEvent }: { calendarEvent: any }) => {
+  const scheduleColor = calendarEvent?.color || calendarEvent?._schedule?.color;
+  const validColor = isValidColor(scheduleColor) ? scheduleColor : undefined;
+  const backgroundColor = validColor || defaultStatusColors[calendarEvent?.calendarId] || '#0288d1';
+
+  return (
+    <div
+      style={{
+        backgroundColor,
+        color: '#fff',
+        height: '100%',
+        width: '100%',
+        padding: '2px 6px',
+        borderRadius: '4px',
+        boxSizing: 'border-box',
+        overflow: 'hidden',
+        fontSize: '12px',
+        fontWeight: 600,
+        whiteSpace: 'nowrap',
+        textOverflow: 'ellipsis',
+      }}
+    >
+      {calendarEvent.title}
+    </div>
+  );
+};
+
+const CustomMonthGridEvent = ({ calendarEvent }: { calendarEvent: any }) => {
+  const scheduleColor = calendarEvent?.color || calendarEvent?._schedule?.color;
+  const validColor = isValidColor(scheduleColor) ? scheduleColor : undefined;
+  const backgroundColor = validColor || defaultStatusColors[calendarEvent?.calendarId] || '#0288d1';
+
+  return (
+    <div
+      style={{
+        backgroundColor,
+        color: '#fff',
+        width: '100%',
+        padding: '2px 6px',
+        borderRadius: '4px',
+        boxSizing: 'border-box',
+        overflow: 'hidden',
+        fontSize: '11px',
+        fontWeight: 600,
+        whiteSpace: 'nowrap',
+        textOverflow: 'ellipsis',
+      }}
+    >
+      {calendarEvent.title}
+    </div>
+  );
+};
+
+const CustomMonthAgendaEvent = ({ calendarEvent }: { calendarEvent: any }) => {
+  const scheduleColor = calendarEvent?.color || calendarEvent?._schedule?.color;
+  const validColor = isValidColor(scheduleColor) ? scheduleColor : undefined;
+  const backgroundColor = validColor || defaultStatusColors[calendarEvent?.calendarId] || '#0288d1';
+
+  return (
+    <div
+      style={{
+        backgroundColor,
+        color: '#fff',
+        width: '100%',
+        padding: '4px 6px',
+        borderRadius: '4px',
+        boxSizing: 'border-box',
+        overflow: 'hidden',
+        fontSize: '12px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '2px',
+      }}
+    >
+      <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {calendarEvent.title}
+      </div>
+      {calendarEvent.start && calendarEvent.end && (
+        <div style={{ fontSize: '11px', opacity: 0.9 }}>
+          {dayjs(calendarEvent.start).format('HH:mm')} - {dayjs(calendarEvent.end).format('HH:mm')}
+        </div>
+      )}
+      {calendarEvent.location && (
+        <div style={{ fontSize: '11px', opacity: 0.9 }}>
+          {calendarEvent.location}
+        </div>
+      )}
+    </div>
+  );
+};
+
+const customComponents = {
+  timeGridEvent: CustomTimeGridEvent,
+  dateGridEvent: CustomDateGridEvent,
+  monthGridEvent: CustomMonthGridEvent,
+  monthAgendaEvent: CustomMonthAgendaEvent,
+};
 
 const productionDocumentCode = '107';
 const sample = sampleDocuments?.find((sample: any) => sample?.voucherDef === productionDocumentCode);
@@ -198,7 +359,7 @@ export default function ScheduleList(props: IScheduleListProps) {
   const access = JSON.parse(localStorage.getItem('access') as string);
   const [viewType, setViewType] = useState<'list' | 'calendar'>('list');
   const eventsService = useState(() => createEventsServicePlugin())[0];
-  const navigate = useNavigate();
+  const location = useLocation();
   const canEditSchedule = access?.find((acc: any) => acc.description === 'Edit Production Schedule');
   const canApproveSchedule = access?.find((acc: any) => acc.description === 'Approve Production Schedule');
   const canDeleteSchedule = access?.find((acc: any) => acc.description === 'Delete Production Schedule');
@@ -922,6 +1083,8 @@ export default function ScheduleList(props: IScheduleListProps) {
         location: row.machineName,
         people: [row?.customerName],
         calendarId: row?.status,
+        color: row?.color,
+        _schedule: row,
       }));
       calendar?.events.set(formattedEvents);
     }
@@ -1054,6 +1217,7 @@ export default function ScheduleList(props: IScheduleListProps) {
                 getRowSx={(row: any) => {
                   const hasBatches = Array.isArray(row?.productionDocuments) && row.productionDocuments.length > 0;
                   return {
+                    color: row?.color || '',
                     ...(hasBatches
                       ? {
                         borderLeft: (theme: any) => `4px solid ${theme.palette.primary.main} !important`,
@@ -1078,7 +1242,28 @@ export default function ScheduleList(props: IScheduleListProps) {
                 height="calc(100vh - 195px)"
               />
             ) : (
-              <ScheduleXCalendar calendarApp={calendar} />
+              <Box
+                sx={{
+                  height: '100%',
+                  width: '100%',
+                  ...schedules?.reduce((acc: any, sched: any) => {
+                    if (isValidColor(sched?.color)) {
+                      acc[`& [data-event-id="${sched.id}"]`] = {
+                        backgroundColor: `${sched.color} !important`,
+                      };
+                      acc[`& [data-event-id="${sched.id}"] .sx__time-grid-event-inner`] = {
+                        backgroundColor: `${sched.color} !important`,
+                      };
+                    }
+                    return acc;
+                  }, {}),
+                }}
+              >
+                <ScheduleXCalendar
+                  calendarApp={calendar}
+                  customComponents={customComponents}
+                />
+              </Box>
             )}
           </>
         )}
@@ -1236,6 +1421,7 @@ export default function ScheduleList(props: IScheduleListProps) {
           origin={'reference'}
           type={'L'}
           providedDocumentDef={documentIdToPreview}
+          parentComponentUrl={location.pathname}
         />
       </Drawer>
       <Dialog
