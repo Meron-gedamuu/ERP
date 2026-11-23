@@ -1254,6 +1254,7 @@ export default function ScheduleList(props: IScheduleListProps) {
         >
           <ScheduleConversionModal
             schedule={scheduleToConvert}
+            fallbackProducts={schedules}
             onClose={() => setOpenConversionModal(false)}
           />
         </Box>

@@ -10,6 +10,10 @@ import {
     Grid,
     IconButton,
     InputAdornment,
+    ListItemIcon,
+    ListItemText,
+    Menu,
+    MenuItem,
     Modal,
     Paper,
     Stack,
@@ -40,6 +44,7 @@ import {
     HourglassBottomOutlined,
     Close,
     PublishedWithChanges,
+    MoreVert,
 } from "@mui/icons-material";
 import getPlantSchedules from "../../api/schedule/getMachineSchedules";
 import { DrawerHeader } from "../root";
@@ -50,6 +55,7 @@ import { randomId } from "@mui/x-data-grid-generator";
 import HighlightText from "./highlightText";
 import { IFormulationData } from "../item/itemForm";
 import ScheduleConversionModal from "./scheduleConversionModal";
+import getItems from "../../api/Warehouse/item/getItems";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -405,12 +411,25 @@ export default function PlantScheduleList({
     const handlePlantScheduleConvert = (item: PlantScheduleItem) => {
         if (!item) return;
 
-        const customer = String(item.pk_Customer || item.customerName || '').trim();
-        const sourceArticle = String(item.productCode || '').trim();
+        const customer = String(
+            item.customerCode ||
+            item.pk_Customer ||
+            item.consignee ||
+            item.customerName ||
+            item.customerTradeName ||
+            ''
+        ).trim();
+        const sourceArticle = String(
+            item.productCode ||
+            item.acode ||
+            item.schedules?.[0]?.productCode ||
+            ''
+        ).trim();
         const site = String(item.site || item.lqprojectname1 || '').trim();
         const totalQty = Number(item.qty || 0);
         const producedQty = Number(item.qty_now || 0);
         const remainingQty = Number(item.remainingQty ?? Math.max(0, totalQty - producedQty));
+        const scheduleCode = item.schedules?.[0]?.scheduleCode || undefined;
 
         const resolvedSchedule = {
             ...item,
@@ -420,7 +439,7 @@ export default function PlantScheduleList({
             customerName: item.customerName || item.customerTradeName || '',
             sourceArticle,
             productCode: sourceArticle,
-            productName: item.productName || sourceArticle,
+            productName: item.productName || item.recipeDescription || item.schedules?.[0]?.productName || sourceArticle,
             site: site && site !== 'null' && site !== 'undefined' ? site : '',
             quantity: totalQty,
             qty: totalQty,
@@ -430,12 +449,27 @@ export default function PlantScheduleList({
             machineId: item.machineId,
             machineName: item.machineName || (item.machineId ? `Plant ${item.machineId}` : ''),
             status: item.status === 2 ? 'completed' : item.status === 1 ? 'in_progress' : 'pending',
-            scheduleCode: undefined,
-            code: undefined,
+            scheduleCode,
+            code: scheduleCode,
         };
 
         setScheduleToConvert(resolvedSchedule);
         setOpenConversionModal(true);
+    };
+
+    // Row Action (Three-Dot) Menu state
+    const [actionMenuAnchorEl, setActionMenuAnchorEl] = useState<null | HTMLElement>(null);
+    const [actionMenuItem, setActionMenuItem] = useState<null | PlantScheduleItem>(null);
+
+    const handleOpenActionMenu = (event: React.MouseEvent<HTMLElement>, item: PlantScheduleItem) => {
+        event.stopPropagation();
+        setActionMenuAnchorEl(event.currentTarget);
+        setActionMenuItem(item);
+    };
+
+    const handleCloseActionMenu = () => {
+        setActionMenuAnchorEl(null);
+        setActionMenuItem(null);
     };
 
     // Document preview state
@@ -512,6 +546,35 @@ export default function PlantScheduleList({
         if (Array.isArray(data?.data)) return data.data;
         return [];
     }, [data]);
+
+    // Extract unique product items from loaded plant schedule records for conversion dropdown autofill
+    const plantScheduleProducts = useMemo(() => {
+        const productMap = new Map<string, { code: string; name: string; grade: string }>();
+        for (const item of rawRecords) {
+            const code = String(item.productCode || item.acode || '').trim();
+            const name = String(item.productName || item.recipeDescription || code).trim();
+            if (code && !productMap.has(code.toLowerCase())) {
+                productMap.set(code.toLowerCase(), { code, name, grade: '' });
+            }
+            if (Array.isArray(item.schedules)) {
+                for (const s of item.schedules) {
+                    const sCode = String(s.productCode || '').trim();
+                    const sName = String(s.productName || sCode).trim();
+                    if (sCode && !productMap.has(sCode.toLowerCase())) {
+                        productMap.set(sCode.toLowerCase(), { code: sCode, name: sName, grade: '' });
+                    }
+                }
+            }
+        }
+        return Array.from(productMap.values());
+    }, [rawRecords]);
+
+    // Query standard concrete products to ensure target product list is cached and ready
+    useQuery({
+        queryKey: ["system_conversion_articles"],
+        queryFn: () => getItems({ type: 2 }),
+        staleTime: 5 * 60 * 1000,
+    });
 
     // Filter documents matching filterScheduleCode from the Production Schedule tab,
     // retaining the matching document with all its related transactions and summary data.
@@ -1015,29 +1078,21 @@ export default function PlantScheduleList({
                                                         </TableCell>
 
                                                         {/* Action */}
-                                                        <TableCell align="center">
-                                                            <Tooltip title="Convert">
-                                                                <span>
-                                                                    <Button
-                                                                        size="small"
-                                                                        variant="outlined"
-                                                                        color="primary"
-                                                                        startIcon={<PublishedWithChanges fontSize="small" />}
-                                                                        onClick={() => handlePlantScheduleConvert(item)}
-                                                                        disabled={item.status === 2}
-                                                                        sx={{
-                                                                            textTransform: "none",
-                                                                            py: 0.25,
-                                                                            px: 1,
-                                                                            fontSize: "0.75rem",
-                                                                            fontWeight: 600,
-                                                                            borderRadius: 1,
-                                                                            whiteSpace: "nowrap",
-                                                                        }}
-                                                                    >
-                                                                        Convert
-                                                                    </Button>
-                                                                </span>
+                                                        <TableCell align="center" sx={{ p: 0.5, width: 64 }}>
+                                                            <Tooltip title="Actions">
+                                                                <IconButton
+                                                                    size="small"
+                                                                    onClick={(e) => handleOpenActionMenu(e, item)}
+                                                                    aria-label="actions"
+                                                                    aria-controls={actionMenuAnchorEl && actionMenuItem === item ? "plant-schedule-action-menu" : undefined}
+                                                                    aria-haspopup="true"
+                                                                    sx={{
+                                                                        color: "text.secondary",
+                                                                        "&:hover": { bgcolor: "action.hover" },
+                                                                    }}
+                                                                >
+                                                                    <MoreVert fontSize="small" />
+                                                                </IconButton>
                                                             </Tooltip>
                                                         </TableCell>
                                                     </TableRow>
@@ -1194,6 +1249,65 @@ export default function PlantScheduleList({
                 </Paper>
             )}
 
+            {/* Row Action (Three-Dot) Menu */}
+            <Menu
+                id="plant-schedule-action-menu"
+                anchorEl={actionMenuAnchorEl}
+                open={Boolean(actionMenuAnchorEl)}
+                onClose={handleCloseActionMenu}
+                anchorOrigin={{
+                    vertical: "bottom",
+                    horizontal: "right",
+                }}
+                transformOrigin={{
+                    vertical: "top",
+                    horizontal: "right",
+                }}
+                PaperProps={{
+                    elevation: 3,
+                    sx: {
+                        minWidth: 160,
+                        borderRadius: 1.5,
+                        py: 0.5,
+                        boxShadow: "0 4px 20px rgba(0,0,0,0.12)",
+                        border: "1px solid",
+                        borderColor: "divider",
+                    },
+                }}
+            >
+                <MenuItem
+                    onClick={() => {
+                        if (actionMenuItem) {
+                            handlePlantScheduleConvert(actionMenuItem);
+                        }
+                        handleCloseActionMenu();
+                    }}
+                    disabled={actionMenuItem?.status === 2}
+                    sx={{
+                        py: 1,
+                        px: 2,
+                        gap: 1.5,
+                        fontSize: "0.875rem",
+                        color: "text.primary",
+                        "&:hover": {
+                            bgcolor: "action.hover",
+                        },
+                    }}
+                >
+                    <ListItemIcon sx={{ minWidth: "auto", color: "text.secondary" }}>
+                        <PublishedWithChanges fontSize="small" />
+                    </ListItemIcon>
+                    <ListItemText
+                        primary="Convert"
+                        primaryTypographyProps={{
+                            fontSize: "0.875rem",
+                            fontWeight: 400,
+                            color: "text.primary",
+                        }}
+                    />
+                </MenuItem>
+            </Menu>
+
             {/* Document Preview Drawer */}
             <Drawer
                 anchor="right"
@@ -1271,6 +1385,7 @@ export default function PlantScheduleList({
                 >
                     <ScheduleConversionModal
                         schedule={scheduleToConvert}
+                        fallbackProducts={plantScheduleProducts}
                         excludeScheduleCode
                         onClose={() => setOpenConversionModal(false)}
                     />
