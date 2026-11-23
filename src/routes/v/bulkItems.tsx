@@ -1590,6 +1590,8 @@ export default function BulkItems(props: BulkItemsProps) {
               providedSelectedVariants={selectedSetVariants.find((sV) => sV.lineItemId === selectedSetLineitem)?.variantData || []}
               lineItemId={selectedSetLineitem}
               handleSetVariantItemSelection={handleSetVariantItemSelection}
+              showVariantsGroupsInTabs
+              variantsAreMutualyExclusive
             />
           </Dialog>
         )

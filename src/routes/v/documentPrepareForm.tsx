@@ -579,6 +579,9 @@ export default function MainDocumentForm(props: DocumentProps) {
   const useSourceDocumentDateOnReference = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Enable Mobile Transaction')?.currentValue === 'True'
   const userHasNotConsigneeSlectionPermission = documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'YOURS ONLY')
   const maxNoOfLineitem = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Max Line Item')
+  const variantsAreMutualyExclusive = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Set Variant Groups Are Mutually Exclusive')?.currentValue === 'True'
+  const showVariantsGroupsInTabs = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Show Variant Groups In Tabs')?.currentValue === 'True'
+
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     '72.62.21.78', '153.92.209.128', 'app.endurancealuminum.cloud',
     'test.4loopes.com',
@@ -890,7 +893,6 @@ export default function MainDocumentForm(props: DocumentProps) {
       [value.extnCode]: value,
     }))
   }
-  console.log('dateExtnValues', dateExtnValues)
   const [internalReferenceDoc, setInternalReferenceDoc] = React.useState(internalRefDocument || '');
   const [dueDate, setDueDate] = React.useState<Dayjs | null>(date.add(30, 'day'))
   const [requriedCompletionDate, setRequiredCompletionDate] = React.useState<Dayjs | null>(null);
@@ -938,7 +940,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     setSelectedSetVariants([...selectedSetVariants, { lineItemId, variantData }])
   }
   const [batchRows, setBatchRows] = React.useState<{ lineItemRowId: string, serialDefData: BatchRow[] }[]>([])
-  console.log('batch rows', batchRows)
+  // console.log('batch rows', batchRows)
   const handleOpenBatchControl = (rowId: string, itemCode: string, itemName: string, sDefData?: any, lifeSpanData?: any) => {
     setLineItemRowId(rowId)
     setItemCodeForBatch(itemCode)
@@ -1085,7 +1087,6 @@ export default function MainDocumentForm(props: DocumentProps) {
   }, [doucmentTitle])
   const navigate = useNavigate();
   const location = useLocation();
-  console.log('location', location?.state?.navigateBackUrl)
   const isPostApproval = query.get('isPostApproval') === 'true' || location?.state?.isPostApproval
   const [documentViewState, setDocumentViewState] = React.useState('')
   const initialRowState: ROW[] = [
@@ -1432,7 +1433,6 @@ export default function MainDocumentForm(props: DocumentProps) {
       setLineItemRows(initialRowState)
       return;
     }
-    console.log('items from referenced', itemsFromReferenced)
     if (selectedVariantsData && selectedVariantsData?.length > 0) {
       setSelectedSetVariants(selectedVariantsData)
     }
@@ -1471,7 +1471,6 @@ export default function MainDocumentForm(props: DocumentProps) {
     setReferedDocumentDef(referedDocumentDef)
     if (itemsFromReferenced?.some((refItems: any) => refItems?.serialDefs?.length > 0)) {
       const referenceBatchRows = itemsFromReferenced?.map((lineitem: any) => {
-        console.log('lineiem fdfdfdfd', lineitem)
         return (
           {
             lineItemRowId: lineitem?.id,
@@ -1491,7 +1490,6 @@ export default function MainDocumentForm(props: DocumentProps) {
         )
       }
       )
-      console.log('reference batch rows', referenceBatchRows)
       setBatchRows(referenceBatchRows)
     }
   }
@@ -1827,16 +1825,16 @@ export default function MainDocumentForm(props: DocumentProps) {
   }
   // get details for mulitiple items
   const itemDetailQueryKeys = ['multiple_item_details', sourceStore, item, useOnlyAvailableArticle, itemsInRowWithoutRefered, activeBranch]
-  if (enableUomConversion && consignee) {
-    itemDetailQueryKeys.push(consignee)
-  }
+  // if (enableUomConversion && consignee) {
+  //   itemDetailQueryKeys.push(consignee)
+  // }
   const { data: multipleItemDetails, isLoading: multipleItemDetailsLoading } = useQuery({
     queryKey: itemDetailQueryKeys,
     queryFn: () => getItemDetailForDocument({
       itemCodes: item ? item?.ArticleCode : (mode === 'EDIT' ? (lineItemRows?.map((item) => item?.itemCode)?.join(',')) : itemsInRowWithoutRefered?.map(item => item?.item)?.join(',')),
       documentDef: dId,
       store: (sourceStore && (useOnlyAvailableArticle || stockBalanceViewOption !== 'NotApplicable')) ? sourceStore?.store : false,
-      consignee: (enableUomConversion && consignee) ? consignee?.code : undefined,
+      // consignee: (enableUomConversion && consignee) ? consignee?.code : undefined,
       branch: isEmbaskuDomain ? undefined : activeBranch,
     }),
     enabled: Boolean(item) || ((mode === 'EDIT' || mode === 'REFERENCE') ? ((enableSerialNumber || useOnlyAvailableArticle || allowUomBasedQtyEntry) && (mode === 'REFERENCE' ? referenceLineitemsSuccess : true) && lineItemRows?.every(item => Boolean(item?.itemCode))) : (itemsAreFromReference && !ignoreReferenceValueData && referredQtyRule !== 'Exceed') ? false : (valueType !== 'NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0))
@@ -2821,7 +2819,6 @@ export default function MainDocumentForm(props: DocumentProps) {
     if (mode === 'EDIT') {
       setChangesWereMade(false)
     }
-    console.log('vData', vData)
     addDocumentMutation.mutate(vData)
   }
   React.useEffect(() => {
@@ -3579,11 +3576,11 @@ export default function MainDocumentForm(props: DocumentProps) {
   }, [restrictConsigneeSelectionByPermission, userHasNotConsigneeSlectionPermission, documentSettings])
   // open serial Drawer if serial is mandatory for the selected item
   React.useEffect(() => {
-    if (Array.isArray(multipleItemDetails) && multipleItemDetails?.length > 0 && Boolean(item) && enableSerialNumber) {
+    if (Array.isArray(multipleItemDetails) && multipleItemDetails?.length > 0 && Boolean(item)) {
       const itemDetail = multipleItemDetails?.find((detail: any) => detail?.article_info?.code === item?.ArticleCode)
       if (itemDetail) {
         const mandatorySerialExists = itemDetail?.serial_definition?.some((serial: any) => serial?.isMandantory)
-        if (mandatorySerialExists) {
+        if (mandatorySerialExists && enableSerialNumber) {
           handleOpenBatchControl(
             item?.rowId,
             itemDetail?.article_info?.code,
@@ -3591,6 +3588,23 @@ export default function MainDocumentForm(props: DocumentProps) {
             itemDetail?.serial_definition,
             itemDetail?.life_time
           )
+          return
+        }
+        const setItemVariants = itemDetail?.article_info?.package?.variation
+        if (Array.isArray(setItemVariants) && setItemVariants?.length > 0) {
+          const modifiedVariants = setItemVariants.map((variant: any) => ({
+            ...variant,
+            items: variant?.items.map((varItem: any) => ({
+              id: randomId(),
+              code: varItem?.code,
+              name: varItem?.name,
+              quantity: varItem?.quantity,
+              uom: varItem?.uomDescription
+            }))
+          }))
+          setSelectedLineItemVariants(modifiedVariants)
+          setOpenSetVariationItems(true)
+          setSelectedSetLineitem(item?.rowId)
         }
       }
     }
@@ -4859,7 +4873,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                     </Tooltip>
                                                                   )}
                                                                 {
-                                                                  row?.setInfo && (mode !== 'CREATE' ? row?.setInfo?.baseItems?.length > 0 : row?.setInfo?.variantItems?.length > 0) && (
+                                                                  row?.setInfo && row?.setInfo?.variantItems?.length > 0 && (
                                                                     <Tooltip
                                                                       title="Choose Variation items for this set"
                                                                     >
@@ -5598,7 +5612,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                               )
                                                                             }
                                                                             {
-                                                                              row?.setInfo && (mode !== 'CREATE' ? row?.setInfo?.baseItems?.length > 0 : row?.setInfo?.variantItems?.length > 0) && (
+                                                                              row?.setInfo && row?.setInfo?.variantItems?.length > 0 && (
                                                                                 <Tooltip
                                                                                   title="Choose Variation items for this set"
                                                                                 >
@@ -6781,7 +6795,13 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                     }}
                                                     value={transactionLevelDiscount}
                                                   />
-
+                                                  {
+                                                    Boolean(transactionLevelDiscount) && transactionLevelDiscount !== '0' && (
+                                                      <IconButton size='small' onClick={() => handleTransactionLevelDiscountChange('0')}>
+                                                        <Close fontSize='small' />
+                                                      </IconButton>
+                                                    )
+                                                  }
                                                 </Paper>
                                                 <Typography fontWeight={'bold'}>
                                                   {
@@ -8816,6 +8836,8 @@ export default function MainDocumentForm(props: DocumentProps) {
           itemCode={(mode === 'EDIT' || mode === 'REFERENCE') ? lineItemRows.find((row) => row.id === selectedSetLineitem)?.itemCode : undefined}
           dId={dId}
           variantSelectionMandatory={setVariantSelectionMandatory}
+          showVariantsGroupsInTabs={true}
+          variantsAreMutualyExclusive={true}
         />
       </Dialog>
       <Dialog
