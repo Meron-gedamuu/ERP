@@ -749,109 +749,121 @@ export default function ScheduleConversionModal({
               minWidth: 0,
             }}
           >
-              <Stack spacing={1.5}>
-                <Stack direction="row" alignItems="center" spacing={1}>
-                  <ShuffleOutlined fontSize="small" color="primary" />
-                  <Typography variant="subtitle2" fontWeight="bold" color="text.secondary">
-                    2. Target Article Selection
-                  </Typography>
-                </Stack>
+            <Stack spacing={1.5}>
+              <Stack direction="row" alignItems="center" spacing={1}>
+                <ShuffleOutlined fontSize="small" color="primary" />
+                <Typography variant="subtitle2" fontWeight="bold" color="text.secondary">
+                  2. Target Article Selection
+                </Typography>
+              </Stack>
 
-                <Autocomplete
-                  options={availableProducts}
-                  getOptionLabel={(option: any) => {
-                    if (!option) return '';
-                    if (typeof option === 'string') {
-                      return cleanDescription(option);
-                    }
-                    const code =
-                      option?.code || option?.productCode || option?.articleCode || '';
+              <Autocomplete
+                options={
+                  Array.isArray(systemArticlesResponse)
+                    ? systemArticlesResponse
+                    : (systemArticlesResponse?.data || [])
+                }
+                getOptionLabel={(option: any) => {
+                  if (!option) return '';
+                  if (typeof option === 'string') {
+                    return cleanDescription(option);
+                  }
+                  const code =
+                    option?.ArticleCode || option?.code || option?.articleCode || '';
+                  const name = cleanDescription(
+                    option?.ArticleName || option?.name || option?.articleName || ''
+                  );
+                  const isLuk = isLukCode(code);
+                  if (isLuk || !code) {
+                    return name || '';
+                  }
+                  return name && name !== code ? `${code} - ${name}` : code || name || '';
+                }}
+                filterOptions={(options, state) => {
+                  const input = state.inputValue.toLowerCase().trim();
+                  if (!input) return options;
+                  const tokens = input.split(/\s+/).filter(Boolean);
+                  return options.filter((option: any) => {
+                    const code = String(
+                      option?.ArticleCode || option?.code || option?.articleCode || ''
+                    ).toLowerCase();
                     const name = cleanDescription(
-                      option?.name || option?.productName || option?.articleName || ''
+                      option?.ArticleName || option?.name || option?.articleName || ''
+                    ).toLowerCase();
+                    const matchCode = code.includes(input);
+                    const matchName = name.includes(input);
+                    const matchTokens = tokens.every(
+                      (token) => code.includes(token) || name.includes(token)
                     );
-                    const isLuk = isLukCode(code);
-                    if (isLuk || !code) {
-                      return name || '';
-                    }
-                    return name && name !== code ? `${code} - ${name}` : code || name || '';
-                  }}
-                  filterOptions={(options, state) => {
-                    const input = state.inputValue.toLowerCase().trim();
-                    if (!input) return options;
-                    return options.filter((option: any) => {
-                      const code = String(
-                        option?.code || option?.productCode || option?.articleCode || ''
-                      ).toLowerCase();
-                      const name = cleanDescription(
-                        option?.name || option?.productName || option?.articleName || ''
-                      ).toLowerCase();
-                      const gradeDisplay = formatGradeDisplay(option?.grade).toLowerCase();
-                      const matchCode = isLukCode(code) ? false : code.includes(input);
-                      return matchCode || name.includes(input) || (gradeDisplay ? gradeDisplay.includes(input) : false);
-                    });
-                  }}
-                  renderOption={(props, option: any) => {
-                    const code =
-                      option?.code || option?.productCode || option?.articleCode || '';
-                    const isLuk = isLukCode(code);
-                    const gradeDisplay = formatGradeDisplay(option?.grade);
-                    const displayName = cleanDescription(option?.name);
-                    return (
-                      <Box component="li" {...props} key={option?.code || option?.id || option?.name}>
-                        <Stack spacing={0.25}>
-                          {!isLuk && code ? (
-                            <Typography variant="body2" fontWeight="600">
+                    return matchCode || matchName || matchTokens;
+                  });
+                }}
+                renderOption={(props, option: any) => {
+                  const code =
+                    option?.ArticleCode || option?.code || option?.articleCode || '';
+                  const name = cleanDescription(
+                    option?.ArticleName || option?.name || option?.articleName || ''
+                  );
+                  return (
+                    <Box component="li" {...props} key={props.key || code || option?.id || name}>
+                      <Stack spacing={0.25} sx={{ width: '100%' }}>
+                        <Stack direction="row" justifyContent="space-between" alignItems="center">
+                          {code ? (
+                            <Typography variant="body2" fontWeight="600" color="primary.main">
                               {code}
                             </Typography>
                           ) : null}
-                          <Typography
-                            variant={isLuk ? 'body2' : 'caption'}
-                            fontWeight={isLuk ? 600 : 'normal'}
-                            color={isLuk ? 'text.primary' : 'text.secondary'}
-                          >
-                            {displayName} {gradeDisplay ? `(${gradeDisplay})` : ''}
-                          </Typography>
+                          {option?.Unit && (
+                            <Typography variant="caption" color="text.secondary">
+                              {option.Unit}
+                            </Typography>
+                          )}
                         </Stack>
-                      </Box>
-                    );
-                  }}
-                  value={targetArticle}
-                  inputValue={targetInputValue}
-                  onInputChange={(_, newInputValue) => setTargetInputValue(newInputValue)}
-                  onChange={(_, newValue) => setTargetArticle(newValue)}
-                  isOptionEqualToValue={(option, value) => {
-                    if (!option || !value) return false;
-                    const optCode = option?.code || option?.productCode || option?.articleCode;
-                    const valCode = value?.code || value?.productCode || value?.articleCode;
-                    return optCode === valCode;
-                  }}
-                  loading={isProductsLoading}
-                  noOptionsText={
-                    isProductsLoading
-                      ? 'Loading convertible products...'
-                      : isAvailableProductsError
-                        ? 'Failed to load products from server'
-                        : 'No convertible products available'
-                  }
-                  renderInput={(params) => (
+                        <Typography variant="body2" color="text.primary">
+                          {name}
+                        </Typography>
+                      </Stack>
+                    </Box>
+                  );
+                }}
+                value={targetArticle}
+                inputValue={targetInputValue}
+                onInputChange={(_, newInputValue) => setTargetInputValue(newInputValue)}
+                onChange={(_, newValue) => setTargetArticle(newValue)}
+                isOptionEqualToValue={(option, value) => {
+                  if (!option || !value) return false;
+                  const optCode =
+                    option?.ArticleCode || option?.code || option?.productCode || option?.articleCode;
+                  const valCode =
+                    value?.ArticleCode || value?.code || value?.productCode || value?.articleCode;
+                  return optCode === valCode;
+                }}
+                loading={isLoadingSystemArticles}
+                noOptionsText={
+                  isLoadingSystemArticles
+                    ? 'Loading convertible products...'
+                    : 'No convertible products available'
+                }
+                renderInput={(params) => {
+                  const systemArticles = Array.isArray(systemArticlesResponse)
+                    ? systemArticlesResponse
+                    : (systemArticlesResponse?.data || []);
+                  return (
                     <TextField
                       {...params}
                       label="Target Product / Article"
-                      placeholder="Search and select product..."
+                      placeholder="Search by article name or code..."
                       required
-                      error={isAvailableProductsError}
                       helperText={
-                        isAvailableProductsError
-                          ? 'Error loading available products'
-                          : availableProducts.length === 0 && !isProductsLoading
-                            ? 'No products available for conversion'
-                            : undefined
+                        systemArticles.length === 0 && !isLoadingSystemArticles
+                          ? 'No products available for conversion'
+                          : undefined
                       }
                       InputProps={{
                         ...params.InputProps,
                         endAdornment: (
                           <>
-                            {isProductsLoading ? (
+                            {isLoadingSystemArticles ? (
                               <CircularProgress color="inherit" size={18} />
                             ) : null}
                             {params.InputProps.endAdornment}
@@ -859,10 +871,11 @@ export default function ScheduleConversionModal({
                         ),
                       }}
                     />
-                  )}
-                />
-              </Stack>
-            </Paper>
+                  );
+                }}
+              />
+            </Stack>
+          </Paper>
 
           {/* SECTION 3: Conversion Quantities */}
           <Paper
@@ -876,86 +889,86 @@ export default function ScheduleConversionModal({
               minWidth: 0,
             }}
           >
-              <Stack spacing={1.5}>
-                <Stack direction="row" alignItems="center" spacing={1}>
-                  <CalculateOutlined fontSize="small" color="primary" />
-                  <Typography variant="subtitle2" fontWeight="bold" color="text.secondary">
-                    3. Conversion Quantities
-                  </Typography>
-                </Stack>
-
-                <Stack direction="row" spacing={1} alignItems="center">
-                  <TextField
-                    label="Source Qty to Convert"
-                    type="number"
-                    fullWidth
-                    value={sourceQty}
-                    onChange={(e) => setSourceQty(e.target.value)}
-                    error={isQtyInvalid}
-                    helperText={
-                      effectiveAvailableQuantity > 0
-                        ? `Effective available: ${effectiveAvailableQuantity}`
-                        : 'Total scheduled qty: ' + totalQty
-                    }
-                    inputProps={{ min: 0.01, step: 'any' }}
-                  />
-
-                  {effectiveAvailableQuantity > 0 && (
-                    <Button
-                      variant="outlined"
-                      size="small"
-                      onClick={() => setSourceQty(String(effectiveAvailableQuantity))}
-                      sx={{ whiteSpace: 'nowrap', height: 40 }}
-                    >
-                      Fill Max
-                    </Button>
-                  )}
-                </Stack>
-
-                {/* Conversion Flow Indicator */}
-                <Stack
-                  direction="row"
-                  alignItems="center"
-                  justifyContent="space-around"
-                  sx={{
-                    p: 1,
-                    bgcolor: '#f8fafc',
-                    border: '1px dashed #cbd5e1',
-                    borderRadius: 1,
-                  }}
-                >
-                  <Box textAlign="center">
-                    <Typography variant="caption" color="text.secondary">
-                      Source Consumed
-                    </Typography>
-                    <Typography variant="body1" fontWeight="bold" color="error.main">
-                      -{sourceQtyConsumed}
-                    </Typography>
-                  </Box>
-
-                  <ArrowForward color="action" fontSize="small" />
-
-                  <Box textAlign="center">
-                    <Typography variant="caption" color="text.secondary">
-                      Ratio
-                    </Typography>
-                    <Typography variant="body2" fontWeight="600">
-                      1 : {conversionRatio}
-                    </Typography>
-                  </Box>
-
-                  <ArrowForward color="action" fontSize="small" />
-
-                  <Box textAlign="center">
-                    <Typography variant="caption" color="text.secondary">
-                      Target Generated
-                    </Typography>
-                    <Typography variant="body1" fontWeight="bold" color="success.main" sx={{ minHeight: '24px' }}>
-                      {isCalculationSuccess && targetQtyGenerated != null ? `+${targetQtyGenerated}` : ''}
-                    </Typography>
-                  </Box>
-                </Stack>
+            <Stack spacing={1.5}>
+              <Stack direction="row" alignItems="center" spacing={1}>
+                <CalculateOutlined fontSize="small" color="primary" />
+                <Typography variant="subtitle2" fontWeight="bold" color="text.secondary">
+                  3. Conversion Quantities
+                </Typography>
               </Stack>
+
+              <Stack direction="row" spacing={1} alignItems="center">
+                <TextField
+                  label="Source Qty to Convert"
+                  type="number"
+                  fullWidth
+                  value={sourceQty}
+                  onChange={(e) => setSourceQty(e.target.value)}
+                  error={isQtyInvalid}
+                  helperText={
+                    effectiveAvailableQuantity > 0
+                      ? `Effective available: ${effectiveAvailableQuantity}`
+                      : 'Total scheduled qty: ' + totalQty
+                  }
+                  inputProps={{ min: 0.01, step: 'any' }}
+                />
+
+                {effectiveAvailableQuantity > 0 && (
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    onClick={() => setSourceQty(String(effectiveAvailableQuantity))}
+                    sx={{ whiteSpace: 'nowrap', height: 40 }}
+                  >
+                    Fill Max
+                  </Button>
+                )}
+              </Stack>
+
+              {/* Conversion Flow Indicator */}
+              <Stack
+                direction="row"
+                alignItems="center"
+                justifyContent="space-around"
+                sx={{
+                  p: 1,
+                  bgcolor: '#f8fafc',
+                  border: '1px dashed #cbd5e1',
+                  borderRadius: 1,
+                }}
+              >
+                <Box textAlign="center">
+                  <Typography variant="caption" color="text.secondary">
+                    Source Consumed
+                  </Typography>
+                  <Typography variant="body1" fontWeight="bold" color="error.main">
+                    -{sourceQtyConsumed}
+                  </Typography>
+                </Box>
+
+                <ArrowForward color="action" fontSize="small" />
+
+                <Box textAlign="center">
+                  <Typography variant="caption" color="text.secondary">
+                    Ratio
+                  </Typography>
+                  <Typography variant="body2" fontWeight="600">
+                    1 : {conversionRatio}
+                  </Typography>
+                </Box>
+
+                <ArrowForward color="action" fontSize="small" />
+
+                <Box textAlign="center">
+                  <Typography variant="caption" color="text.secondary">
+                    Target Generated
+                  </Typography>
+                  <Typography variant="body1" fontWeight="bold" color="success.main" sx={{ minHeight: '24px' }}>
+                    {isCalculationSuccess && targetQtyGenerated != null ? `+${targetQtyGenerated}` : ''}
+                  </Typography>
+                </Box>
+              </Stack>
+            </Stack>
           </Paper>
         </Box>
 
@@ -1019,7 +1032,7 @@ export default function ScheduleConversionModal({
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
                     {isLukCode(targetArticleCode)
-                      ? targetArticle?.name || '—'
+                      ? targetArticle?.ArticleName || targetArticle?.name || '—'
                       : targetArticleCode || '—'}
                   </Typography>
                 </Box>
@@ -1103,7 +1116,7 @@ export default function ScheduleConversionModal({
                         calcData?.sourceArticleName ||
                         (index === 0
                           ? schedule?.name || schedule?.productName
-                          : targetArticle?.name || 'Target Product');
+                          : targetArticle?.ArticleName || targetArticle?.name || 'Target Product');
                       const allocatedDeductionVal =
                         item?.allocatedDeduction ??
                         item?.deduction ??
