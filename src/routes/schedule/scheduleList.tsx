@@ -52,9 +52,10 @@ interface IScheduleListProps {
   schedulesLoading: boolean
   onSelectScheduleCode?: (scheduleCode: string) => void
   highlightScheduleCode?: string | null
+  onSelectedRowsChange?: (rows: any[]) => void
 }
 export default function ScheduleList(props: IScheduleListProps) {
-  const { schedules, schedulesLoading, onSelectScheduleCode, highlightScheduleCode } = props;
+  const { schedules, schedulesLoading, onSelectScheduleCode, highlightScheduleCode, onSelectedRowsChange } = props;
   const [searchText, setSearchText] = useState('');
   const access = JSON.parse(localStorage.getItem('access') as string)
   const [viewType, setViewType] = useState<'list' | 'calendar'>('list')
@@ -247,8 +248,8 @@ export default function ScheduleList(props: IScheduleListProps) {
     return map;
   }, [consigneeList, schedules]);
 
-  const handleScheduleConvert = useCallback((row: any) => {
-    if (!row) return;
+  const resolveScheduleRow = useCallback((row: any) => {
+    if (!row) return null;
 
     // 1. customer: resolve from consignee, customer, or customerCode
     const customer =
@@ -289,21 +290,42 @@ export default function ScheduleList(props: IScheduleListProps) {
     // 4. scheduleCode: resolve from code, scheduleCode, or id
     const scheduleCode = String(row?.code || row?.scheduleCode || row?.id || '');
 
-    const resolvedSchedule = {
+    return {
       ...row,
       customer,
       consignee: customer,
       customerName: row?.customerName || '',
       sourceArticle,
       productCode: sourceArticle,
+      productName: row?.name || row?.productName || sourceArticle,
       site: site && site !== 'null' && site !== 'undefined' ? site : '',
       scheduleCode,
       code: scheduleCode,
+      quantity: Number(row?.quantity ?? row?.qty ?? 0),
+      qty: Number(row?.quantity ?? row?.qty ?? 0),
+      producedQuantity: Number(row?.producedQuantity ?? row?.qty_now ?? 0),
+      qty_now: Number(row?.producedQuantity ?? row?.qty_now ?? 0),
     };
+  }, [customerSiteMap]);
 
+  const handleScheduleConvert = useCallback((row: any) => {
+    const resolvedSchedule = resolveScheduleRow(row);
+    if (!resolvedSchedule) return;
     setScheduleToConvert(resolvedSchedule);
     setOpenConversionModal(true);
-  }, [customerSiteMap]);
+  }, [resolveScheduleRow]);
+
+  React.useEffect(() => {
+    if (onSelectedRowsChange) {
+      const resolved = (selectedRowsDetail || [])
+        .map((row: any) => resolveScheduleRow(row))
+        .filter(Boolean);
+      onSelectedRowsChange(resolved);
+    }
+    return () => {
+      onSelectedRowsChange?.([]);
+    };
+  }, [selectedRowsDetail, onSelectedRowsChange, resolveScheduleRow]);
 
   const getCustomerWithSite = useCallback((row: any): string => {
     const customerName = (
@@ -1031,19 +1053,7 @@ export default function ScheduleList(props: IScheduleListProps) {
                         rowSelectionModel={rowSelectionModel}
                         isRowSelectable={(params: GridRowParams) => params.row.status !== 'completed'}
                         onRowSelectionModelChange={(newRowSelectionModel) => {
-                          if (newRowSelectionModel?.length <= 1) {
-                            setRowSelectionModel(newRowSelectionModel)
-                            return;
-                          }
-                          const lastSelected = newRowSelectionModel?.at(-1);
-                          const lastSelectedDetail = schedules?.find((sch: any) => sch?.id === lastSelected)
-                          const rowWithTheSameItemExists = selectedRowsDetail?.some((item: any) => item?.productCode === lastSelectedDetail?.productCode)
-                          if (rowWithTheSameItemExists) {
-                            setRowSelectionModel(newRowSelectionModel);
-                          }
-                          else {
-                            setRowSelectionModel(newRowSelectionModel.filter((item: any) => item !== lastSelected))
-                          }
+                          setRowSelectionModel(newRowSelectionModel);
                         }}
                       />
                     ) :

@@ -8,10 +8,11 @@ interface Filters {
     scheduleCode?: number | string,
     targetArticle: string,
     sourceQty?: number | string,
+    targetQty?: number | string,
 }
 
 async function getScheduleProductConversion(input: Filters) {
-    const { sourceArticle, site, customer, scheduleCode, targetArticle, sourceQty } = input
+    const { sourceArticle, site, customer, scheduleCode, targetArticle, sourceQty, targetQty } = input
     const params = new URLSearchParams()
     if (targetArticle !== undefined && targetArticle !== null && targetArticle !== '') {
         params.append('targetArticle', String(targetArticle))
@@ -30,6 +31,9 @@ async function getScheduleProductConversion(input: Filters) {
     }
     if (sourceQty !== undefined && sourceQty !== null && sourceQty !== '') {
         params.append('sourceQty', String(sourceQty))
+    }
+    if (targetQty !== undefined && targetQty !== null && targetQty !== '') {
+        params.append('targetQty', String(targetQty))
     }
 
     const url = `${BASE_URL}schedule/conversion/calculate?${params.toString()}`

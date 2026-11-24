@@ -9,7 +9,7 @@ import { TransitionProps } from '@mui/material/transitions';
 import { Box, Chip, Dialog, Divider, IconButton, Modal, SelectChangeEvent, Tab, Tabs, Tooltip } from "@mui/material";
 import ScheduleForm from "./scheduleForm";
 import ScheduleList from "./scheduleList";
-import { Close, FilterList, LocalShippingOutlined } from "@mui/icons-material";
+import { Close, FilterList, LocalShippingOutlined, PublishedWithChanges } from "@mui/icons-material";
 import { useQuery } from "@tanstack/react-query";
 import getSchedules from "../../api/schedule/getSchedules";
 import dayjs, { Dayjs } from "dayjs";
@@ -18,6 +18,7 @@ import OrderMgmt from "./orderMgmt";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 import { useNavigate } from "react-router-dom";
 import PlantScheduleList from "./plantScheduleList";
+import MultiScheduleConversionModal from "./multiScheduleConversionModal";
 export const Transition = React.forwardRef(function Transition(
   props: TransitionProps & {
     children: React.ReactElement<unknown>;
@@ -69,6 +70,11 @@ export default function Schedule(props: IScheduleProps) {
   const [value, setValue] = React.useState(0);
   const [selectedScheduleCodeForProduction, setSelectedScheduleCodeForProduction] = React.useState<string | null>(null);
   const [selectedScheduleCodeForPlant, setSelectedScheduleCodeForPlant] = React.useState<string | null>(null);
+  const [selectedProductionSchedules, setSelectedProductionSchedules] = React.useState<any[]>([]);
+  const [selectedPlantSchedules, setSelectedPlantSchedules] = React.useState<any[]>([]);
+  const [openMultiConversionModal, setOpenMultiConversionModal] = React.useState(false);
+
+  const activeSelectedRows = value === 0 ? selectedProductionSchedules : selectedPlantSchedules;
 
   // Plant Schedule -> Production Schedule
   const handleSelectScheduleCodeFromPlant = (scheduleCode: string) => {
@@ -269,10 +275,31 @@ export default function Schedule(props: IScheduleProps) {
           flexWrap="wrap"
           gap={1}
         >
-          <Tabs value={value} onChange={handleChange} aria-label="schedule tabs">
-            <Tab label="Production Schedule" {...a11yProps(0)} />
-            <Tab label="Plant Schedule" {...a11yProps(1)} />
-          </Tabs>
+          <Stack direction="row" alignItems="center" spacing={1.5} flexWrap="wrap">
+            <Tabs value={value} onChange={handleChange} aria-label="schedule tabs">
+              <Tab label="Production Schedule" {...a11yProps(0)} />
+              <Tab label="Plant Schedule" {...a11yProps(1)} />
+            </Tabs>
+            {activeSelectedRows.length >= 1 && (
+              <Button
+                variant="contained"
+                color="primary"
+                size="small"
+                startIcon={<PublishedWithChanges />}
+                onClick={() => setOpenMultiConversionModal(true)}
+                sx={{
+                  textTransform: 'none',
+                  fontWeight: 600,
+                  boxShadow: 2,
+                  px: 1.5,
+                  py: 0.5,
+                  borderRadius: 1.5,
+                }}
+              >
+                Convert ({activeSelectedRows.length})
+              </Button>
+            )}
+          </Stack>
           {selectedScheduleCodeForProduction && value === 0 && (
             <Chip
               size="small"
@@ -341,6 +368,7 @@ export default function Schedule(props: IScheduleProps) {
             schedulesLoading={schedulesLoading}
             onSelectScheduleCode={handleSelectScheduleCodeFromProduction}
             highlightScheduleCode={selectedScheduleCodeForProduction}
+            onSelectedRowsChange={setSelectedProductionSchedules}
           />
         </CustomTabPanel>
         <CustomTabPanel value={value} index={1}>
@@ -348,8 +376,23 @@ export default function Schedule(props: IScheduleProps) {
             onSelectScheduleCode={handleSelectScheduleCodeFromPlant}
             filterScheduleCode={selectedScheduleCodeForPlant}
             onClearScheduleCodeFilter={handleClearPlantScheduleFilter}
+            onSelectedRowsChange={setSelectedPlantSchedules}
           />
         </CustomTabPanel>
+
+        <MultiScheduleConversionModal
+          open={openMultiConversionModal}
+          onClose={() => setOpenMultiConversionModal(false)}
+          schedules={activeSelectedRows}
+          excludeScheduleCode={value === 1}
+          onSuccess={() => {
+            if (value === 0) {
+              setSelectedProductionSchedules([]);
+            } else {
+              setSelectedPlantSchedules([]);
+            }
+          }}
+        />
       </Stack>
       <Dialog
         open={openScheduleForm}
