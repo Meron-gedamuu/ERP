@@ -195,3 +195,4 @@ export async function getVehicleCommissionReport(
 }
 
 export default getVehicleCommissionReport;
+export * from './payVehicleCommission';
