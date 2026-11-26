@@ -18,7 +18,7 @@ import OrderMgmt from "./orderMgmt";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 import { useNavigate } from "react-router-dom";
 import PlantScheduleList from "./plantScheduleList";
-import MultiScheduleConversionModal from "./multiScheduleConversionModal";
+import ScheduleConversionModal from "./scheduleConversionModal";
 export const Transition = React.forwardRef(function Transition(
   props: TransitionProps & {
     children: React.ReactElement<unknown>;
@@ -380,19 +380,21 @@ export default function Schedule(props: IScheduleProps) {
           />
         </CustomTabPanel>
 
-        <MultiScheduleConversionModal
-          open={openMultiConversionModal}
-          onClose={() => setOpenMultiConversionModal(false)}
-          schedules={activeSelectedRows}
-          excludeScheduleCode={value === 1}
-          onSuccess={() => {
-            if (value === 0) {
-              setSelectedProductionSchedules([]);
-            } else {
-              setSelectedPlantSchedules([]);
-            }
-          }}
-        />
+        {openMultiConversionModal && (
+          <ScheduleConversionModal
+            open={openMultiConversionModal}
+            onClose={() => setOpenMultiConversionModal(false)}
+            schedules={activeSelectedRows}
+            excludeScheduleCode={value === 1}
+            onSuccess={() => {
+              if (value === 0) {
+                setSelectedProductionSchedules([]);
+              } else {
+                setSelectedPlantSchedules([]);
+              }
+            }}
+          />
+        )}
       </Stack>
       <Dialog
         open={openScheduleForm}

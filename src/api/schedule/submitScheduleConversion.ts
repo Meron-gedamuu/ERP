@@ -1,15 +1,15 @@
 import axios from '../axios'
 import BASE_URL from '../apiConfig'
 interface ScheduleConversionData {
-    scheduleCode?: string,
+    sources: {
+        scheduleCode: string,
+        sourceQty: number,
+    }[]
     targetArticle: string,
-    sourceQty: string,
-    customer?: string,
-    site?: string,
-    sourceArticle: string,
+
 }
-async function updateSchedule(inputData: ScheduleConversionData) {
-    const url = `${BASE_URL}schedule/conversion/calculate`
+async function submitScheduleConversion(inputData: ScheduleConversionData) {
+    const url = `${BASE_URL}schedule/conversion/substitute`
     try {
         const { data } = await axios.post(
             url,
@@ -20,4 +20,4 @@ async function updateSchedule(inputData: ScheduleConversionData) {
         throw new Error(error?.response.data.message)
     }
 }
-export default updateSchedule
+export default submitScheduleConversion

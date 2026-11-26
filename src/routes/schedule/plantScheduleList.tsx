@@ -10,6 +10,10 @@ import {
     Drawer,
     IconButton,
     InputAdornment,
+    ListItemIcon,
+    ListItemText,
+    Menu,
+    MenuItem,
     Modal,
     Paper,
     Stack,
@@ -38,6 +42,7 @@ import {
     LocalShippingOutlined,
     HourglassBottomOutlined,
     Close,
+    MoreVert,
     PublishedWithChanges,
 } from "@mui/icons-material";
 import getPlantSchedules from "../../api/schedule/getMachineSchedules";
@@ -47,7 +52,7 @@ import FormulationToPrint from "../item/formulationToPrint";
 import { randomId } from "@mui/x-data-grid-generator";
 import HighlightText from "./highlightText";
 import { IFormulationData } from "../item/itemForm";
-import MultiScheduleConversionModal from "./multiScheduleConversionModal";
+import ScheduleConversionModal from "./scheduleConversionModal";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -393,6 +398,21 @@ export default function PlantScheduleList({
     const [openConversionModal, setOpenConversionModal] = useState(false);
     const [schedulesToConvert, setSchedulesToConvert] = useState<any[]>([]);
 
+    // Row action menu state
+    const [actionMenuAnchorEl, setActionMenuAnchorEl] = useState<null | HTMLElement>(null);
+    const [actionMenuRow, setActionMenuRow] = useState<PlantScheduleItem | null>(null);
+
+    const handleOpenActionMenu = (event: React.MouseEvent<HTMLElement>, item: PlantScheduleItem) => {
+        event.stopPropagation();
+        setActionMenuAnchorEl(event.currentTarget);
+        setActionMenuRow(item);
+    };
+
+    const handleCloseActionMenu = () => {
+        setActionMenuAnchorEl(null);
+        setActionMenuRow(null);
+    };
+
     const resolvePlantScheduleItem = useCallback((item: PlantScheduleItem) => {
         if (!item) return null;
 
@@ -401,7 +421,12 @@ export default function PlantScheduleList({
         const site = String(item.site || item.lqprojectname1 || '').trim();
         const totalQty = Number(item.qty || 0);
         const producedQty = Number(item.qty_now || 0);
-        const remainingQty = Number(item.remainingQty ?? Math.max(0, totalQty - producedQty));
+        const effectiveAvailableQuantity = Number(
+            (item as any).effectiveAvailableQuantity ??
+            (item as any).effectiveAvailableQty ??
+            item.remainingQty ??
+            Math.max(0, totalQty - producedQty)
+        );
 
         return {
             ...item,
@@ -418,7 +443,10 @@ export default function PlantScheduleList({
             qty: totalQty,
             producedQuantity: producedQty,
             qty_now: producedQty,
-            remainingQty,
+            remainingQty: effectiveAvailableQuantity,
+            effectiveAvailableQuantity,
+            effectiveAvailableQty: effectiveAvailableQuantity,
+            availableQty: effectiveAvailableQuantity,
             machineId: item.machineId,
             machineName: item.machineName || (item.machineId ? `Plant ${item.machineId}` : ''),
             status: item.status === 2 ? 'completed' : item.status === 1 ? 'in_progress' : 'pending',
@@ -434,12 +462,30 @@ export default function PlantScheduleList({
         setOpenConversionModal(true);
     };
 
+    const getPlantRowCustomerKey = useCallback((item: PlantScheduleItem): string => {
+        const raw = item.pk_Customer || item.customerName || item.customerTradeName;
+        return String(raw || '').trim().toLowerCase();
+    }, []);
+
     const handleToggleSelectRow = (item: PlantScheduleItem) => {
         if (item.status === 2) return;
         const pk = String(item.pk || item.xsBillCode);
-        setSelectedRowPks((prev) =>
-            prev.includes(pk) ? prev.filter((p) => p !== pk) : [...prev, pk]
-        );
+        const itemCustomer = getPlantRowCustomerKey(item);
+        setSelectedRowPks((prev) => {
+            if (prev.includes(pk)) {
+                return prev.filter((p) => p !== pk);
+            }
+            if (prev.length > 0) {
+                const firstSelected = filteredRecords.find((r) =>
+                    prev.includes(String(r.pk || r.xsBillCode))
+                );
+                const activeCustomer = firstSelected ? getPlantRowCustomerKey(firstSelected) : '';
+                if (activeCustomer && itemCustomer !== activeCustomer) {
+                    return prev;
+                }
+            }
+            return [...prev, pk];
+        });
     };
 
     // Document preview state
@@ -548,9 +594,23 @@ export default function PlantScheduleList({
     }, [filteredRecords, page, rowsPerPage]);
 
     // Selectable records on current page (exclude completed plant schedules)
+    const selectedCustomerKey = useMemo(() => {
+        if (selectedRowPks.length === 0) return null;
+        const firstSelected = filteredRecords.find((r) =>
+            selectedRowPks.includes(String(r.pk || r.xsBillCode))
+        );
+        return firstSelected ? getPlantRowCustomerKey(firstSelected) || null : null;
+    }, [selectedRowPks, filteredRecords, getPlantRowCustomerKey]);
+
     const selectablePageRecords = useMemo(() => {
-        return paginatedRecords.filter((r) => r.status !== 2);
-    }, [paginatedRecords]);
+        return paginatedRecords.filter((r) => {
+            if (r.status === 2) return false;
+            if (selectedCustomerKey && getPlantRowCustomerKey(r) !== selectedCustomerKey) {
+                return false;
+            }
+            return true;
+        });
+    }, [paginatedRecords, selectedCustomerKey, getPlantRowCustomerKey]);
 
     const isAllSelectablePageChecked = useMemo(() => {
         return (
@@ -570,7 +630,13 @@ export default function PlantScheduleList({
     }, [selectablePageRecords, selectedRowPks, isAllSelectablePageChecked]);
 
     const handleToggleSelectAllPage = () => {
-        const selectablePks = selectablePageRecords.map((r) => String(r.pk || r.xsBillCode));
+        const targetCustomer =
+            selectedCustomerKey ||
+            (selectablePageRecords[0] ? getPlantRowCustomerKey(selectablePageRecords[0]) : '');
+        const eligibleRecords = targetCustomer
+            ? selectablePageRecords.filter((r) => getPlantRowCustomerKey(r) === targetCustomer)
+            : selectablePageRecords;
+        const selectablePks = eligibleRecords.map((r) => String(r.pk || r.xsBillCode));
         setSelectedRowPks((prev) => {
             if (isAllSelectablePageChecked) {
                 return prev.filter((pk) => !selectablePks.includes(pk));
@@ -773,7 +839,7 @@ export default function PlantScheduleList({
                 </Box>
             ) : (
                 /* ── Main table ─────────────────────────────────────────── */
-                <Paper variant="outlined" sx={{ background: "white", borderRadius: 2, p: 1.5 }}>
+                <Paper variant="outlined" sx={{ background: "white", borderRadius: 2, p: 1 }}>
                     {/* Table toolbar */}
                     <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ pb: 1, mb: 1, borderBottom: "1px solid", borderColor: "divider" }} flexWrap="wrap" gap={1}>
                         <Stack direction="row" alignItems="center" spacing={1}>
@@ -786,43 +852,13 @@ export default function PlantScheduleList({
                                 )}
                             </Typography>
                             {selectedRowPks.length > 0 && (
-                                <Stack direction="row" spacing={1} alignItems="center">
-                                    <Chip
-                                        size="small"
-                                        color="primary"
-                                        variant="outlined"
-                                        label={`${selectedRowPks.length} selected`}
-                                        onDelete={() => setSelectedRowPks([])}
-                                    />
-                                    <Button
-                                        size="small"
-                                        variant="contained"
-                                        color="primary"
-                                        startIcon={<PublishedWithChanges fontSize="small" />}
-                                        onClick={() => {
-                                            const selectedItems = filteredRecords.filter((r) =>
-                                                selectedRowPks.includes(String(r.pk || r.xsBillCode))
-                                            );
-                                            const resolved = selectedItems
-                                                .map((r) => resolvePlantScheduleItem(r))
-                                                .filter(Boolean);
-                                            if (resolved.length > 0) {
-                                                setSchedulesToConvert(resolved);
-                                                setOpenConversionModal(true);
-                                            }
-                                        }}
-                                        sx={{
-                                            textTransform: 'none',
-                                            fontWeight: 600,
-                                            fontSize: '0.75rem',
-                                            py: 0.25,
-                                            px: 1,
-                                            borderRadius: 1,
-                                        }}
-                                    >
-                                        Convert ({selectedRowPks.length})
-                                    </Button>
-                                </Stack>
+                                <Chip
+                                    size="small"
+                                    color="primary"
+                                    variant="outlined"
+                                    label={`${selectedRowPks.length} selected`}
+                                    onDelete={() => setSelectedRowPks([])}
+                                />
                             )}
                         </Stack>
                         <Stack direction="row" alignItems="center" spacing={1}>
@@ -861,22 +897,47 @@ export default function PlantScheduleList({
                         </Box>
                     ) : (
                         <>
-                            <TableContainer>
-                                <Table size="small" aria-label="plant schedule table">
+                            <TableContainer sx={{ width: "100%", overflowX: "hidden" }}>
+                                <Table
+                                    size="small"
+                                    aria-label="plant schedule table"
+                                    sx={{
+                                        width: "100%",
+                                        tableLayout: "fixed",
+                                        "& > thead > tr > .MuiTableCell-root, & > tbody > tr > .MuiTableCell-root": {
+                                            borderRight: (theme) =>
+                                                `1px solid ${theme.palette.mode === "light" ? "#cbcbca" : "#303030"}`,
+                                            "&:last-of-type": {
+                                                borderRight: "none",
+                                            },
+                                        },
+                                        "& .MuiTableCell-root": {
+                                            px: 0.5,
+                                            py: 0.5,
+                                            fontSize: "0.76rem",
+                                        },
+                                        "& .MuiTableCell-head": {
+                                            lineHeight: 1.2,
+                                            py: 0.75,
+                                            fontSize: "0.74rem",
+                                        },
+                                    }}
+                                >
                                     <TableHead sx={{ bgcolor: "#f8f9fa" }}>
                                         <TableRow>
                                             {/* Expand toggle */}
-                                            <TableCell sx={{ width: 44, p: 0.5 }}>
+                                            <TableCell sx={{ width: 28, px: 0.25 }}>
                                                 <Tooltip title="Expand / Collapse all on this page">
-                                                    <IconButton size="small" onClick={toggleAllPage}>
+                                                    <IconButton size="small" onClick={toggleAllPage} sx={{ p: 0.25 }}>
                                                         <KeyboardArrowDown fontSize="small" />
                                                     </IconButton>
                                                 </Tooltip>
                                             </TableCell>
                                             {/* Row checkbox */}
-                                            <TableCell sx={{ width: 40, p: 0.5 }} align="center">
+                                            <TableCell sx={{ width: 30, px: 0.25 }} align="center">
                                                 <Checkbox
                                                     size="small"
+                                                    sx={{ p: 0.25 }}
                                                     checked={isAllSelectablePageChecked}
                                                     indeterminate={isSomeSelectablePageChecked}
                                                     disabled={selectablePageRecords.length === 0}
@@ -884,20 +945,20 @@ export default function PlantScheduleList({
                                                     inputProps={{ 'aria-label': 'Select all plant schedules on page' }}
                                                 />
                                             </TableCell>
-                                            <TableCell sx={{ fontWeight: "bold" }}>No.</TableCell>
-                                            <TableCell sx={{ fontWeight: "bold" }}>Bill Code</TableCell>
+                                            <TableCell sx={{ width: 32, fontWeight: "bold" }}>No.</TableCell>
+                                            <TableCell sx={{ width: 64, fontWeight: "bold" }}>Bill Code</TableCell>
                                             <TableCell sx={{ fontWeight: "bold" }}>Customer</TableCell>
                                             <TableCell sx={{ fontWeight: "bold" }}>Product</TableCell>
-                                            <TableCell sx={{ fontWeight: "bold" }}>Machine</TableCell>
-                                            <TableCell sx={{ fontWeight: "bold" }}>Site</TableCell>
-                                            <TableCell sx={{ fontWeight: "bold" }}>Sales Code</TableCell>
-                                            <TableCell align="right" sx={{ fontWeight: "bold" }}>Ordered Qty</TableCell>
-                                            <TableCell align="right" sx={{ fontWeight: "bold" }}>Produced Qty</TableCell>
-                                            <TableCell align="right" sx={{ fontWeight: "bold" }}>Remaining Qty</TableCell>
-                                            <TableCell sx={{ fontWeight: "bold" }}>Oper. Date</TableCell>
-                                            <TableCell align="center" sx={{ fontWeight: "bold" }}>Status</TableCell>
-                                            <TableCell align="center" sx={{ fontWeight: "bold" }}>Schedules</TableCell>
-                                            <TableCell align="center" sx={{ fontWeight: "bold" }}>Action</TableCell>
+                                            <TableCell sx={{ width: 72, fontWeight: "bold" }}>Machine</TableCell>
+                                            <TableCell sx={{ width: 78, fontWeight: "bold" }}>Site</TableCell>
+                                            <TableCell sx={{ width: 90, fontWeight: "bold" }}>Sales Code</TableCell>
+                                            <TableCell align="right" sx={{ width: 58, fontWeight: "bold" }}>Ordered Qty</TableCell>
+                                            <TableCell align="right" sx={{ width: 62, fontWeight: "bold" }}>Produced Qty</TableCell>
+                                            <TableCell align="right" sx={{ width: 68, fontWeight: "bold" }}>Remaining Qty</TableCell>
+                                            <TableCell sx={{ width: 78, fontWeight: "bold" }}>Oper. Date</TableCell>
+                                            <TableCell align="center" sx={{ width: 76, fontWeight: "bold" }}>Status</TableCell>
+                                            <TableCell align="center" sx={{ width: 64, fontWeight: "bold" }}>Schedules</TableCell>
+                                            <TableCell align="center" sx={{ width: 38, px: 0.25, fontWeight: "bold" }}>Action</TableCell>
                                         </TableRow>
                                     </TableHead>
 
@@ -919,50 +980,60 @@ export default function PlantScheduleList({
                                                         }}
                                                     >
                                                         {/* Expand button */}
-                                                        <TableCell sx={{ p: 0.5 }}>
-                                                            <IconButton size="small" onClick={() => toggleRow(rowKey)} aria-label="expand row">
+                                                        <TableCell sx={{ px: 0.25 }}>
+                                                            <IconButton size="small" onClick={() => toggleRow(rowKey)} aria-label="expand row" sx={{ p: 0.25 }}>
                                                                 {isExpanded ? <KeyboardArrowUp fontSize="small" /> : <KeyboardArrowDown fontSize="small" />}
                                                             </IconButton>
                                                         </TableCell>
 
                                                         {/* Row checkbox */}
-                                                        <TableCell sx={{ p: 0.5 }} align="center">
-                                                            <Checkbox
-                                                                size="small"
-                                                                checked={selectedRowPks.includes(String(item.pk || item.xsBillCode))}
-                                                                onChange={() => handleToggleSelectRow(item)}
-                                                                disabled={item.status === 2}
-                                                                inputProps={{ 'aria-label': `Select plant schedule ${item.pk}` }}
-                                                            />
+                                                        <TableCell sx={{ px: 0.25 }} align="center">
+                                                            {(() => {
+                                                                const pk = String(item.pk || item.xsBillCode);
+                                                                const isSelected = selectedRowPks.includes(pk);
+                                                                const isDifferentCustomer =
+                                                                    Boolean(selectedCustomerKey) &&
+                                                                    getPlantRowCustomerKey(item) !== selectedCustomerKey;
+                                                                return (
+                                                                    <Checkbox
+                                                                        size="small"
+                                                                        sx={{ p: 0.25 }}
+                                                                        checked={isSelected}
+                                                                        onChange={() => handleToggleSelectRow(item)}
+                                                                        disabled={item.status === 2 || (!isSelected && isDifferentCustomer)}
+                                                                        inputProps={{ 'aria-label': `Select plant schedule ${item.pk}` }}
+                                                                    />
+                                                                );
+                                                            })()}
                                                         </TableCell>
 
                                                         {/* No. */}
                                                         <TableCell sx={{ fontWeight: 400 }}>{globalIndex + 1}</TableCell>
 
                                                         {/* Bill Code */}
-                                                        <TableCell sx={{ fontWeight: 400, fontFamily: "monospace", fontSize: "0.78rem" }}>
+                                                        <TableCell sx={{ fontWeight: 400, fontFamily: "monospace", fontSize: "0.75rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                                             <HighlightText text={item.pk} query={searchText} />
                                                         </TableCell>
 
                                                         {/* Customer */}
-                                                        <TableCell sx={{ fontWeight: 400 }}>
-                                                            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                                                        <TableCell sx={{ fontWeight: 400, overflow: "hidden" }}>
+                                                            <Typography variant="body2" sx={{ fontWeight: 500, fontSize: "0.76rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                                                 <HighlightText text={item.customerName || item.customerTradeName || "—"} query={searchText} />
                                                             </Typography>
                                                             {item.pk_Customer && (
-                                                                <Typography variant="caption" sx={{ color: "text.secondary", fontFamily: "monospace" }}>
+                                                                <Typography variant="caption" sx={{ color: "text.secondary", fontFamily: "monospace", display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                                                     <HighlightText text={item.pk_Customer} query={searchText} />
                                                                 </Typography>
                                                             )}
                                                         </TableCell>
 
                                                         {/* Product */}
-                                                        <TableCell sx={{ fontWeight: 400 }}>
-                                                            <Typography variant="body2" sx={{ fontWeight: 400 }}>
+                                                        <TableCell sx={{ fontWeight: 400, overflow: "hidden" }}>
+                                                            <Typography variant="body2" sx={{ fontWeight: 400, fontSize: "0.76rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                                                 <HighlightText text={item.productName || "—"} query={searchText} />
                                                             </Typography>
                                                             <Stack direction="row" spacing={0.5} alignItems="center" flexWrap="wrap">
-                                                                <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                                                                <Typography variant="caption" sx={{ color: "text.secondary", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                                                     <HighlightText text={item.productCode} query={searchText} />
                                                                 </Typography>
                                                                 {Boolean((item as any).targetArticle || (item as any).convertedProductCode) && (
@@ -971,7 +1042,7 @@ export default function PlantScheduleList({
                                                                         label={`Converted -> ${(item as any).targetArticle || (item as any).convertedProductCode}`}
                                                                         color="secondary"
                                                                         variant="outlined"
-                                                                        sx={{ height: 18, fontSize: '0.65rem', fontWeight: 600 }}
+                                                                        sx={{ height: 18, fontSize: '0.65rem', fontWeight: 600, maxWidth: "100%" }}
                                                                     />
                                                                 )}
                                                             </Stack>
@@ -984,17 +1055,17 @@ export default function PlantScheduleList({
                                                                 label={<HighlightText text={item.machineName || `Machine ${item.machineId}`} query={searchText} />}
                                                                 variant="outlined"
                                                                 color="primary"
-                                                                sx={{ fontWeight: 400 }}
+                                                                sx={{ fontWeight: 400, maxWidth: "100%" }}
                                                             />
                                                         </TableCell>
 
                                                         {/* Site */}
-                                                        <TableCell sx={{ fontWeight: 400, color: "text.secondary", fontSize: "0.82rem" }}>
+                                                        <TableCell sx={{ fontWeight: 400, color: "text.secondary", fontSize: "0.76rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                                             <HighlightText text={item.site || item.lqprojectname1 || "—"} query={searchText} />
                                                         </TableCell>
 
                                                         {/* Sales Code */}
-                                                        <TableCell sx={{ fontWeight: 400, fontFamily: "monospace", fontSize: "0.78rem" }}>
+                                                        <TableCell sx={{ fontWeight: 400, fontFamily: "monospace", fontSize: "0.75rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                                             {item.salesCode ? (
                                                                 <Button
                                                                     variant="text"
@@ -1003,12 +1074,17 @@ export default function PlantScheduleList({
                                                                     sx={{
                                                                         p: 0,
                                                                         minWidth: 0,
+                                                                        maxWidth: "100%",
                                                                         textTransform: "none",
                                                                         fontFamily: "monospace",
-                                                                        fontSize: "0.78rem",
+                                                                        fontSize: "0.75rem",
                                                                         textDecoration: "underline",
                                                                         color: "primary.main",
                                                                         fontWeight: 500,
+                                                                        whiteSpace: "nowrap",
+                                                                        overflow: "hidden",
+                                                                        textOverflow: "ellipsis",
+                                                                        display: "block",
                                                                     }}
                                                                 >
                                                                     <HighlightText text={item.salesCode} query={searchText} />
@@ -1037,7 +1113,7 @@ export default function PlantScheduleList({
                                                         </TableCell>
 
                                                         {/* Oper. Date */}
-                                                        <TableCell sx={{ fontWeight: 400, fontSize: "0.78rem" }}>
+                                                        <TableCell sx={{ fontWeight: 400, fontSize: "0.75rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                                             <HighlightText text={formatDate(item.oper_date)} query={searchText} />
                                                         </TableCell>
 
@@ -1048,7 +1124,7 @@ export default function PlantScheduleList({
                                                                     size="small"
                                                                     label={<HighlightText text={getStatusLabel(item.status)} query={searchText} />}
                                                                     color={getStatusColor(item.status)}
-                                                                    sx={{ fontWeight: 400, height: 20 }}
+                                                                    sx={{ fontWeight: 400, height: 20, maxWidth: "100%" }}
                                                                 />
                                                                 {Boolean(
                                                                     (item as any).converted ||
@@ -1074,7 +1150,7 @@ export default function PlantScheduleList({
                                                                     label={`${scheduleCount} entry`}
                                                                     color="default"
                                                                     variant="outlined"
-                                                                    sx={{ fontWeight: 400 }}
+                                                                    sx={{ fontWeight: 400, maxWidth: "100%" }}
                                                                 />
                                                             ) : (
                                                                 <Typography variant="caption" color="text.disabled">—</Typography>
@@ -1082,30 +1158,16 @@ export default function PlantScheduleList({
                                                         </TableCell>
 
                                                         {/* Action */}
-                                                        <TableCell align="center">
-                                                            <Tooltip title="Convert">
-                                                                <span>
-                                                                    <Button
-                                                                        size="small"
-                                                                        variant="outlined"
-                                                                        color="primary"
-                                                                        startIcon={<PublishedWithChanges fontSize="small" />}
-                                                                        onClick={() => handlePlantScheduleConvert(item)}
-                                                                        disabled={item.status === 2}
-                                                                        sx={{
-                                                                            textTransform: "none",
-                                                                            py: 0.25,
-                                                                            px: 1,
-                                                                            fontSize: "0.75rem",
-                                                                            fontWeight: 600,
-                                                                            borderRadius: 1,
-                                                                            whiteSpace: "nowrap",
-                                                                        }}
-                                                                    >
-                                                                        Convert
-                                                                    </Button>
-                                                                </span>
-                                                            </Tooltip>
+                                                        <TableCell align="center" sx={{ px: 0.25 }}>
+                                                            <IconButton
+                                                                size="small"
+                                                                aria-label="more"
+                                                                aria-haspopup="menu"
+                                                                onClick={(e) => handleOpenActionMenu(e, item)}
+                                                                sx={{ p: 0.25 }}
+                                                            >
+                                                                <MoreVert fontSize="small" />
+                                                            </IconButton>
                                                         </TableCell>
                                                     </TableRow>
 
@@ -1344,20 +1406,46 @@ export default function PlantScheduleList({
                     </Modal>
                 )
             }
-            {/* Multi-Schedule Conversion Modal */}
-            <MultiScheduleConversionModal
-                open={openConversionModal}
-                onClose={() => {
-                    setOpenConversionModal(false);
-                    setSchedulesToConvert([]);
-                }}
-                schedules={schedulesToConvert}
-                excludeScheduleCode
-                onSuccess={() => {
-                    setSelectedRowPks([]);
-                    refetch();
-                }}
-            />
+            {/* Row Action Menu */}
+            <Menu
+                anchorEl={actionMenuAnchorEl}
+                open={Boolean(actionMenuAnchorEl)}
+                onClose={handleCloseActionMenu}
+                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+                transformOrigin={{ vertical: "top", horizontal: "right" }}
+            >
+                <MenuItem
+                    disabled={actionMenuRow?.status === 2}
+                    onClick={() => {
+                        const targetRow = actionMenuRow;
+                        handleCloseActionMenu();
+                        if (targetRow) {
+                            handlePlantScheduleConvert(targetRow);
+                        }
+                    }}
+                >
+                    <ListItemIcon>
+                        <PublishedWithChanges fontSize="small" />
+                    </ListItemIcon>
+                    <ListItemText>Convert</ListItemText>
+                </MenuItem>
+            </Menu>
+            {/* Schedule Conversion Modal */}
+            {openConversionModal && (
+                <ScheduleConversionModal
+                    open={openConversionModal}
+                    onClose={() => {
+                        setOpenConversionModal(false);
+                        setSchedulesToConvert([]);
+                    }}
+                    schedules={schedulesToConvert}
+                    excludeScheduleCode
+                    onSuccess={() => {
+                        setSelectedRowPks([]);
+                        refetch();
+                    }}
+                />
+            )}
         </Stack>
     );
 }

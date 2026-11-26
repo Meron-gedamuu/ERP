@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useCallback } from 'react';
 import {
   Box,
   Button,
@@ -19,11 +19,11 @@ import {
   Typography,
   Autocomplete,
   Alert,
+  Modal,
 } from '@mui/material';
 import {
   Close,
   PublishedWithChanges,
-  ArrowForward,
   Inventory2Outlined,
   CalculateOutlined,
   PlaylistAddCheckOutlined,
@@ -33,15 +33,18 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast, { Toaster } from 'react-hot-toast';
 import getAvailableProductsConversion from '../../api/schedule/getAvailableProductsForConversion';
-import getScheduleProductConversion from '../../api/schedule/calculateScheduleProductConversion';
-import submitScheduleProductConversion from '../../api/schedule/submitScheduleProductConversion';
+import calculateConversionQuantities from '../../api/schedule/calculateConversionQuantities';
+import submitScheduleConversion from '../../api/schedule/submitScheduleConversion';
 import getItems from '../../api/Warehouse/item/getItems';
 import { BranchContext } from '../../components/context/branchContext';
 
-interface IScheduleConversionModalProps {
-  schedule: any;
+export interface IScheduleConversionModalProps {
+  schedule?: any;
+  schedules?: any[];
+  open?: boolean;
   onClose: () => void;
   excludeScheduleCode?: boolean;
+  onSuccess?: () => void;
 }
 
 const isLukCode = (code?: string): boolean => {
@@ -64,353 +67,480 @@ const cleanDescription = (text?: string): string => {
     .trim();
 };
 
-const formatGradeDisplay = (grade?: string): string => {
-  if (!grade) return '';
-  if (isLukCode(grade)) return '';
-  return cleanDescription(grade);
+const getScheduleItemId = (scheduleItem: any, index: number): string =>
+  String(scheduleItem?.id || scheduleItem?.pk || scheduleItem?.xsBillCode || scheduleItem?.scheduleCode || index);
+
+const getScheduleCode = (scheduleItem: any): string =>
+  String(scheduleItem?.scheduleCode || scheduleItem?.code || scheduleItem?.id || '').trim();
+
+const getCustomerCode = (scheduleItem: any): string => {
+  const raw =
+    scheduleItem?.customer ||
+    scheduleItem?.consignee ||
+    scheduleItem?.customerCode ||
+    scheduleItem?.consigneeCode ||
+    scheduleItem?.pk_Customer;
+  if (raw && typeof raw === 'object') {
+    return String(raw.code || raw.OrganizationCode || raw.id || '');
+  }
+  if (typeof raw === 'string' || typeof raw === 'number') {
+    const s = String(raw).trim();
+    if (s && s !== 'null' && s !== 'undefined' && s !== '—') return s;
+  }
+  return '';
 };
+
+const getSiteCode = (scheduleItem: any): string => {
+  const raw =
+    scheduleItem?.site ||
+    scheduleItem?.siteName ||
+    scheduleItem?.site_name ||
+    scheduleItem?.lqprojectname1 ||
+    scheduleItem?.project ||
+    scheduleItem?.projectName ||
+    scheduleItem?.customerSite ||
+    scheduleItem?.customer?.site ||
+    scheduleItem?.consigneeDetails?.site;
+  if (raw && typeof raw === 'object') {
+    return String(raw.name || raw.code || raw.site || '');
+  }
+  if (typeof raw === 'string' || typeof raw === 'number') {
+    const trimmed = String(raw).trim();
+    if (
+      trimmed &&
+      trimmed !== '—' &&
+      trimmed !== '-' &&
+      trimmed.toLowerCase() !== 'null' &&
+      trimmed.toLowerCase() !== 'undefined'
+    ) {
+      return trimmed;
+    }
+  }
+  return '';
+};
+
+const getSourceArticleCode = (scheduleItem: any): string => {
+  const raw =
+    scheduleItem?.sourceArticle ||
+    scheduleItem?.productCode ||
+    scheduleItem?.article ||
+    scheduleItem?.articleCode;
+  if (raw && typeof raw === 'object') {
+    return String(raw.code || raw.articleCode || raw.productCode || '');
+  }
+  if (typeof raw === 'string' || typeof raw === 'number') {
+    const s = String(raw).trim();
+    if (s && s !== 'null' && s !== 'undefined' && s !== '—') return s;
+  }
+  return '';
+};
+
+const getScheduleInitialAvailable = (scheduleItem: any): number => {
+  const totalQty = Number(scheduleItem?.quantity ?? scheduleItem?.qty ?? 0);
+  const producedQty = Number(scheduleItem?.producedQuantity ?? scheduleItem?.qty_now ?? 0);
+  const availableRemainingQty = Math.max(0, totalQty - producedQty);
+  return Number(
+    scheduleItem?.effectiveAvailableQuantity ??
+      scheduleItem?.effectiveAvailableQty ??
+      scheduleItem?.remainingQty ??
+      scheduleItem?.availableQty ??
+      availableRemainingQty
+  );
+};
+
+interface ConversionTableRowItemProps {
+  scheduleItem: any;
+  index: number;
+  excludeScheduleCode?: boolean;
+  effectiveAvailableQuantity: number;
+  sourceQty: string;
+  onSourceQtyChange: (id: string, value: string) => void;
+  targetQtyCovered: number | null;
+  isCalculating: boolean;
+}
+
+function ConversionTableRowItem({
+  scheduleItem,
+  index,
+  excludeScheduleCode = false,
+  effectiveAvailableQuantity,
+  sourceQty,
+  onSourceQtyChange,
+  targetQtyCovered,
+  isCalculating,
+}: ConversionTableRowItemProps) {
+  const itemId = getScheduleItemId(scheduleItem, index);
+  const scheduleCode = excludeScheduleCode ? '' : getScheduleCode(scheduleItem);
+  const sourceArticleCode = getSourceArticleCode(scheduleItem);
+  const sourceArticleName =
+    scheduleItem?.name ||
+    scheduleItem?.productName ||
+    scheduleItem?.articleName ||
+    sourceArticleCode;
+
+  const numSourceQty = Math.max(0, Number(sourceQty) || 0);
+  const isSourceExceeded =
+    effectiveAvailableQuantity > 0 && numSourceQty > effectiveAvailableQuantity;
+  const isSourceQtyInvalid = numSourceQty <= 0 || isSourceExceeded;
+
+  return (
+    <TableRow hover sx={{ bgcolor: isSourceQtyInvalid ? '#fff5f5' : 'inherit' }}>
+      <TableCell sx={{ py: 1 }}>
+        <Stack spacing={0.25}>
+          <Stack direction="row" alignItems="center" spacing={0.75}>
+            <Chip
+              size="small"
+              label={`#${index + 1}`}
+              color="primary"
+              sx={{ height: 18, fontSize: '0.68rem', fontWeight: 600 }}
+            />
+            <Typography variant="body2" fontWeight="600" sx={{ fontSize: '0.82rem' }}>
+              {scheduleCode
+                ? `#${scheduleCode}`
+                : scheduleItem?.pk
+                  ? `Bill #${scheduleItem.pk}`
+                  : `Item #${index + 1}`}
+            </Typography>
+          </Stack>
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            title={`${sourceArticleCode} ${sourceArticleName ? `(${cleanDescription(sourceArticleName)})` : ''}`}
+            sx={{
+              display: '-webkit-box',
+              WebkitLineClamp: 1,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+              fontSize: '0.72rem',
+              maxWidth: 220,
+            }}
+          >
+            {sourceArticleCode} {sourceArticleName ? `(${cleanDescription(sourceArticleName)})` : ''}
+          </Typography>
+        </Stack>
+      </TableCell>
+
+      <TableCell sx={{ py: 1 }} align="right">
+        <Typography variant="body2" fontWeight="600" color="primary.main" sx={{ fontSize: '0.82rem' }}>
+          {effectiveAvailableQuantity.toFixed(2)}
+        </Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
+          m³
+        </Typography>
+      </TableCell>
+
+      <TableCell sx={{ py: 1 }}>
+        <Stack direction="row" spacing={0.5} alignItems="center">
+          <TextField
+            type="number"
+            size="small"
+            value={sourceQty}
+            onChange={(e) => onSourceQtyChange(itemId, e.target.value)}
+            error={isSourceQtyInvalid}
+            helperText={isSourceExceeded ? `Max: ${effectiveAvailableQuantity}` : undefined}
+            inputProps={{
+              min: 0.01,
+              max: effectiveAvailableQuantity > 0 ? effectiveAvailableQuantity : undefined,
+              step: 'any',
+              style: { padding: '4px 8px', fontSize: '0.82rem' },
+            }}
+            sx={{ width: 85 }}
+          />
+          {effectiveAvailableQuantity > 0 && (
+            <Button
+              variant="outlined"
+              size="small"
+              onClick={() => onSourceQtyChange(itemId, String(effectiveAvailableQuantity))}
+              sx={{
+                minWidth: 'auto',
+                px: 0.75,
+                py: 0.25,
+                fontSize: '0.68rem',
+                height: 28,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Fill Max
+            </Button>
+          )}
+        </Stack>
+      </TableCell>
+
+      <TableCell sx={{ py: 1 }} align="right">
+        {isCalculating ? (
+          <CircularProgress size={14} />
+        ) : targetQtyCovered != null ? (
+          <Typography variant="body2" fontWeight="bold" color="success.main" sx={{ fontSize: '0.82rem' }}>
+            +{Number(targetQtyCovered).toFixed(2)} m³
+          </Typography>
+        ) : (
+          <Typography variant="caption" color="text.secondary">
+            —
+          </Typography>
+        )}
+      </TableCell>
+    </TableRow>
+  );
+}
 
 export default function ScheduleConversionModal({
   schedule,
+  schedules,
+  open,
   onClose,
   excludeScheduleCode = false,
+  onSuccess,
 }: IScheduleConversionModalProps) {
   const queryClient = useQueryClient();
+  const { activeBranch } = React.useContext(BranchContext);
 
-  const totalQty = Number(schedule?.quantity ?? schedule?.qty ?? 0);
-  const producedQty = Number(schedule?.producedQuantity ?? schedule?.qty_now ?? 0);
-  const availableRemainingQty = Math.max(0, totalQty - producedQty);
+  const selectedSchedules = useMemo(() => {
+    if (Array.isArray(schedules) && schedules.length > 0) {
+      return schedules;
+    }
+    if (schedule) {
+      return [schedule];
+    }
+    return [];
+  }, [schedules, schedule]);
 
-  const [sourceQty, setSourceQty] = useState<string>(
-    availableRemainingQty > 0 ? String(availableRemainingQty) : String(totalQty)
-  );
   const [targetArticle, setTargetArticle] = useState<any>(null);
   const [targetInputValue, setTargetInputValue] = useState<string>('');
-  const { activeBranch } = React.useContext(BranchContext)
-  // 1. customer: Extract customer code safely
-  const customerCode = useMemo(() => {
-    const raw =
-      schedule?.customer ||
-      schedule?.consignee ||
-      schedule?.customerCode ||
-      schedule?.consigneeCode ||
-      schedule?.pk_Customer;
-    if (raw && typeof raw === 'object') {
-      return String(raw.code || raw.OrganizationCode || raw.id || '');
-    }
-    if (typeof raw === 'string' || typeof raw === 'number') {
-      const s = String(raw).trim();
-      if (s && s !== 'null' && s !== 'undefined' && s !== '—') {
-        return s;
-      }
-    }
-    return '';
-  }, [schedule]);
+  const [sourceQtys, setSourceQtys] = useState<Record<string, string>>({});
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
 
-  // 2. site: Extract site code/name safely
-  const siteCode = useMemo(() => {
-    const raw =
-      schedule?.site ||
-      schedule?.siteName ||
-      schedule?.site_name ||
-      schedule?.lqprojectname1 ||
-      schedule?.project ||
-      schedule?.projectName ||
-      schedule?.customerSite ||
-      schedule?.customer?.site ||
-      schedule?.consigneeDetails?.site;
-    if (raw && typeof raw === 'object') {
-      return String(raw.name || raw.code || raw.site || '');
-    }
-    if (typeof raw === 'string' || typeof raw === 'number') {
-      const trimmed = String(raw).trim();
-      if (
-        trimmed &&
-        trimmed !== '—' &&
-        trimmed !== '-' &&
-        trimmed.toLowerCase() !== 'null' &&
-        trimmed.toLowerCase() !== 'undefined'
-      ) {
-        return trimmed;
-      }
-    }
-    return '';
-  }, [schedule]);
+  const handleSourceQtyChange = useCallback((id: string, value: string) => {
+    setSourceQtys((prev) => ({
+      ...prev,
+      [id]: value,
+    }));
+  }, []);
 
-  // 3. scheduleCode: Extract schedule code safely
-  const scheduleCode = useMemo(() => {
+  const firstSchedule = selectedSchedules[0];
+  const firstCustomerCode = useMemo(() => getCustomerCode(firstSchedule), [firstSchedule]);
+  const firstSourceArticleCode = useMemo(() => getSourceArticleCode(firstSchedule), [firstSchedule]);
+  const firstSiteCode = useMemo(() => getSiteCode(firstSchedule), [firstSchedule]);
+
+  const commaSeparatedScheduleCodes = useMemo(() => {
     if (excludeScheduleCode) return '';
-    return String(schedule?.scheduleCode || schedule?.code || schedule?.id || '');
-  }, [schedule, excludeScheduleCode]);
+    return selectedSchedules
+      .map((s) => getScheduleCode(s))
+      .filter(Boolean)
+      .join(',');
+  }, [selectedSchedules, excludeScheduleCode]);
 
-  // 4. sourceArticle: Extract source article code safely
-  const sourceArticleCode = useMemo(() => {
-    const raw =
-      schedule?.sourceArticle ||
-      schedule?.productCode ||
-      schedule?.article ||
-      schedule?.articleCode;
-    if (raw && typeof raw === 'object') {
-      return String(raw.code || raw.articleCode || raw.productCode || '');
-    }
-    if (typeof raw === 'string' || typeof raw === 'number') {
-      const s = String(raw).trim();
-      if (s && s !== 'null' && s !== 'undefined' && s !== '—') {
-        return s;
-      }
-    }
-    return '';
-  }, [schedule]);
-
-  const numSourceQty = Math.max(0, Number(sourceQty) || 0);
-
-  // 1. Available Products Service (GET schedule/conversion/available)
+  // Single availability query for all selected schedules
   const {
-    data: availableProductsResponse,
-    isLoading: isLoadingAvailableProducts,
-    isError: isAvailableProductsError,
-    error: availableProductsError,
+    data: availabilityResponse,
+    isLoading: isLoadingAvailability,
+    isError: isAvailabilityError,
+    error: availabilityError,
   } = useQuery({
     queryKey: [
       'available_products_conversion',
-      customerCode,
-      sourceArticleCode,
-      siteCode,
-      excludeScheduleCode ? '' : scheduleCode,
+      excludeScheduleCode ? 'plant' : 'production',
+      commaSeparatedScheduleCodes,
+      excludeScheduleCode ? firstCustomerCode : '',
+      excludeScheduleCode ? firstSourceArticleCode : '',
+      excludeScheduleCode ? firstSiteCode : '',
     ],
-    queryFn: () =>
-      getAvailableProductsConversion({
-        customer: customerCode || undefined,
-        sourceArticle: sourceArticleCode || undefined,
-        site: siteCode || undefined,
-        scheduleCode: excludeScheduleCode ? undefined : (scheduleCode || undefined),
-      }),
-    enabled: Boolean(sourceArticleCode || (!excludeScheduleCode && scheduleCode)),
+    queryFn: () => {
+      if (!excludeScheduleCode) {
+        return getAvailableProductsConversion({
+          scheduleCode: commaSeparatedScheduleCodes,
+        });
+      }
+      return getAvailableProductsConversion({
+        customer: firstCustomerCode || undefined,
+        sourceArticle: firstSourceArticleCode || undefined,
+        site: firstSiteCode || undefined,
+      });
+    },
+    enabled: excludeScheduleCode
+      ? Boolean(firstSourceArticleCode)
+      : Boolean(commaSeparatedScheduleCodes),
+    staleTime: 60 * 1000,
   });
 
-  // Query system articles for target article options (standard concrete products)
+  const availabilityData = useMemo(() => {
+    if (!availabilityResponse) return null;
+    if (
+      availabilityResponse?.data &&
+      typeof availabilityResponse.data === 'object' &&
+      !Array.isArray(availabilityResponse.data)
+    ) {
+      return availabilityResponse.data;
+    }
+    if (
+      availabilityResponse?.result &&
+      typeof availabilityResponse.result === 'object' &&
+      !Array.isArray(availabilityResponse.result)
+    ) {
+      return availabilityResponse.result;
+    }
+    return availabilityResponse;
+  }, [availabilityResponse]);
+
+  const rowAvailabilityMap = useMemo(() => {
+    const map: Record<string, number> = {};
+    const sourcesList = Array.isArray(availabilityData?.sources)
+      ? availabilityData.sources
+      : null;
+
+    selectedSchedules.forEach((sch, idx) => {
+      const id = getScheduleItemId(sch, idx);
+      const schCode = getScheduleCode(sch);
+      const matchedSource = sourcesList?.find(
+        (s: any) => String(s?.scheduleCode || '').trim() === schCode
+      );
+
+      if (matchedSource) {
+        const val =
+          matchedSource?.effectiveAvailableQuantity ??
+          matchedSource?.effectiveAvailableQty ??
+          matchedSource?.availableQuantity ??
+          matchedSource?.availableQty ??
+          matchedSource?.remainingQuantity ??
+          matchedSource?.remainingQty;
+        if (val != null) {
+          map[id] = Number(val);
+          return;
+        }
+      }
+
+      if (selectedSchedules.length === 1 && availabilityData) {
+        const singleVal =
+          availabilityData?.effectiveAvailableQuantity ??
+          availabilityData?.effectiveAvailableQty ??
+          availabilityData?.availableQuantity ??
+          availabilityData?.availableQty ??
+          availabilityData?.remainingQuantity ??
+          availabilityData?.remainingQty;
+        if (singleVal != null) {
+          map[id] = Number(singleVal);
+          return;
+        }
+      }
+
+      map[id] = getScheduleInitialAvailable(sch);
+    });
+
+    return map;
+  }, [selectedSchedules, availabilityData]);
+
+  // System target articles query
   const {
     data: systemArticlesResponse,
     isLoading: isLoadingSystemArticles,
   } = useQuery({
-    queryKey: ['system_conversion_articles'],
+    queryKey: ['system_conversion_articles', activeBranch],
     queryFn: () => getItems({ type: 2, branch: activeBranch }),
     staleTime: 5 * 60 * 1000,
   });
 
-  // Response mapping for available products: trace GET /api/schedule/conversion/available response, identify the article-list property, and map code and name into dropdown options
-  const availableProducts = useMemo(() => {
-    let rawList: any[] = [];
+  const systemArticles = useMemo(() => {
+    return Array.isArray(systemArticlesResponse)
+      ? systemArticlesResponse
+      : (systemArticlesResponse?.data || []);
+  }, [systemArticlesResponse]);
 
-    // Helper to find any array of articles/products in the response
-    const extractList = (res: any): any[] => {
-      if (!res) return [];
-      if (Array.isArray(res)) return res;
+  // Target article options: filter out any source article codes
+  const targetArticleOptions = useMemo(() => {
+    const list = Array.isArray(systemArticles) ? systemArticles : [];
+    const sourceCodes = new Set(
+      selectedSchedules
+        .map((s) => getSourceArticleCode(s))
+        .filter(Boolean)
+        .map((c) => c.trim().toLowerCase())
+    );
 
-      // Check direct candidate properties
-      const candidates = [
-        res.articles,
-        res.availableArticles,
-        res.targetArticles,
-        res.convertibleArticles,
-        res.articleList,
-        res.products,
-        res.availableProducts,
-        res.targetProducts,
-        res.convertibleProducts,
-        res.productList,
-        res.items,
-        res.targetItems,
-        res.availableItems,
-        res.itemList,
-        res.options,
-        res.targetOptions,
-        res.data,
-        res.result,
-        res.results,
-        res.rows,
-      ];
+    return list.filter((item: any) => {
+      const code = String(
+        item?.ArticleCode || item?.code || item?.productCode || item?.articleCode || ''
+      ).trim().toLowerCase();
+      return !code || !sourceCodes.has(code);
+    });
+  }, [systemArticles, selectedSchedules]);
 
-      for (const cand of candidates) {
-        if (Array.isArray(cand) && cand.length > 0) {
-          return cand;
-        }
+  // Target article code
+  const targetArticleCode = useMemo(() => {
+    return (
+      targetArticle?.code ||
+      targetArticle?.productCode ||
+      targetArticle?.ProductCode ||
+      targetArticle?.articleCode ||
+      targetArticle?.ArticleCode ||
+      targetArticle?.targetArticle ||
+      targetArticle?.article ||
+      targetArticle?.itemCode ||
+      targetArticle?.ItemCode ||
+      ''
+    );
+  }, [targetArticle]);
+
+  // Check if target is same as any source
+  const isAnyTargetSameAsSource = useMemo(() => {
+    if (!targetArticleCode) return false;
+    const tgt = targetArticleCode.trim().toLowerCase();
+    return selectedSchedules.some((s) => {
+      const code = getSourceArticleCode(s).trim().toLowerCase();
+      return code && code === tgt;
+    });
+  }, [selectedSchedules, targetArticleCode]);
+
+  const rowValidation = useMemo(() => {
+    let allRowsValid = selectedSchedules.length > 0;
+    const payloadSources: { scheduleCode: string; sourceQty: number }[] = [];
+
+    selectedSchedules.forEach((sch, idx) => {
+      const id = getScheduleItemId(sch, idx);
+      const schCode = excludeScheduleCode
+        ? String(sch?.scheduleCode || sch?.code || sch?.xsBillCode || sch?.pk || sch?.id || '')
+        : getScheduleCode(sch);
+      const effectiveAvailable = rowAvailabilityMap[id] ?? 0;
+      const rawQty = sourceQtys[id] !== undefined ? sourceQtys[id] : String(effectiveAvailable);
+      const numQty = Math.max(0, Number(rawQty) || 0);
+      const isExceeded = effectiveAvailable > 0 && numQty > effectiveAvailable;
+      if (numQty <= 0 || isExceeded || !schCode) {
+        allRowsValid = false;
       }
-
-      // Check nested under res.data or res.result
-      if (res.data && typeof res.data === 'object' && !Array.isArray(res.data)) {
-        const nestedData = extractList(res.data);
-        if (nestedData.length > 0) return nestedData;
-      }
-      if (res.result && typeof res.result === 'object' && !Array.isArray(res.result)) {
-        const nestedResult = extractList(res.result);
-        if (nestedResult.length > 0) return nestedResult;
-      }
-
-      // Check any other key on res that is an array
-      for (const key of Object.keys(res)) {
-        if (Array.isArray(res[key]) && res[key].length > 0) {
-          return res[key];
-        }
-      }
-
-      return [];
-    };
-
-    rawList = extractList(availableProductsResponse);
-
-    // Fallback if availableProductsResponse returns no array in current environment
-    if (rawList.length === 0) {
-      if (Array.isArray(systemArticlesResponse)) {
-        rawList = systemArticlesResponse;
-      } else if (Array.isArray(systemArticlesResponse?.data)) {
-        rawList = systemArticlesResponse.data;
-      }
-    }
-
-    if (rawList.length === 0) {
-      const cachedSchedules = queryClient.getQueryData<any>(['get_schedules']);
-      const scheduleItems = Array.isArray(cachedSchedules)
-        ? cachedSchedules
-        : Array.isArray(cachedSchedules?.data)
-          ? cachedSchedules.data
-          : Array.isArray(cachedSchedules?.result)
-            ? cachedSchedules.result
-            : [];
-      if (scheduleItems.length > 0) {
-        const seen = new Set<string>();
-        for (const s of scheduleItems) {
-          const code = s?.productCode || s?.article;
-          if (code && !seen.has(code)) {
-            seen.add(code);
-            rawList.push({
-              code,
-              name: s?.name || s?.productName || code,
-              grade: s?.uom || '',
-            });
-          }
-        }
-      }
-    }
-
-    return rawList
-      .map((item: any) => {
-        if (typeof item === 'string') {
-          return { code: item, name: item, grade: '' };
-        }
-        const code = String(
-          item?.code ||
-          item?.articleCode ||
-          item?.ArticleCode ||
-          item?.productCode ||
-          item?.ProductCode ||
-          item?.targetArticle ||
-          item?.article ||
-          item?.Article ||
-          item?.itemCode ||
-          item?.ItemCode ||
-          item?.id ||
-          item?.value ||
-          ''
-        ).trim();
-        let name = String(
-          item?.name ||
-          item?.articleName ||
-          item?.ArticleName ||
-          item?.productName ||
-          item?.ProductName ||
-          item?.targetArticleName ||
-          item?.description ||
-          item?.Description ||
-          item?.label ||
-          item?.itemName ||
-          item?.ItemName ||
-          code
-        ).trim();
-        const grade = String(
-          item?.grade ||
-          item?.uom ||
-          item?.unit ||
-          item?.uomDescription ||
-          item?.Unit ||
-          ''
-        ).trim();
-
-        if (name && /^LUK(\s*[-–—:_]|\s+)/i.test(name)) {
-          const stripped = name.replace(/^LUK(\s*[-–—:_]|\s+)\s*/i, '').trim();
-          if (stripped) {
-            name = stripped;
-          }
-        }
-        name = cleanDescription(name);
-
-        return { ...item, code, name, grade };
-      })
-      .filter((item) => {
-        if (!item.code && !item.name) return false;
-
-        // Exclude dummy lookup rows that have no real article name
-        const isLuk = isLukCode(item.code);
-        const nameIsLuk = isLukCode(item.name);
-        if (isLuk && (!item.name || nameIsLuk)) {
-          return false;
-        }
-
-        if (
-          sourceArticleCode &&
-          item.code &&
-          item.code.trim().toLowerCase() === sourceArticleCode.trim().toLowerCase()
-        ) {
-          return false;
-        }
-        return true;
+      payloadSources.push({
+        scheduleCode: schCode,
+        sourceQty: numQty,
       });
-  }, [availableProductsResponse, systemArticlesResponse, queryClient, sourceArticleCode]);
+    });
 
-  // Strictly derive targetArticleCode from a valid selected API result (no arbitrary typed values)
-  const targetArticleCode =
-    targetArticle?.code ||
-    targetArticle?.productCode ||
-    targetArticle?.ProductCode ||
-    targetArticle?.articleCode ||
-    targetArticle?.ArticleCode ||
-    targetArticle?.targetArticle ||
-    targetArticle?.article ||
-    targetArticle?.itemCode ||
-    targetArticle?.ItemCode ||
-    '';
+    return { allRowsValid, payloadSources };
+  }, [selectedSchedules, excludeScheduleCode, rowAvailabilityMap, sourceQtys]);
 
-  // 2. GET Calculate Service (GET schedule/conversion/calculate)
-  // Recalculates dynamically when targetArticleCode or numSourceQty changes; only triggered after selecting a valid target article
+  const isCalculationEnabled = Boolean(
+    targetArticleCode &&
+      !isAnyTargetSameAsSource &&
+      rowValidation.allRowsValid &&
+      rowValidation.payloadSources.length > 0
+  );
+
+  // Single POST calculation query for all selected schedules
   const {
     data: calculationResponse,
     isLoading: isCalculating,
-    isSuccess: isCalculationSuccess,
     isError: isCalculationError,
     error: calculationError,
   } = useQuery({
     queryKey: [
-      'calculate_schedule_conversion',
-      sourceArticleCode,
+      'calculate_conversion_quantities',
       targetArticleCode,
-      numSourceQty,
-      excludeScheduleCode ? '' : scheduleCode,
-      siteCode,
-      customerCode,
+      rowValidation.payloadSources,
     ],
     queryFn: () =>
-      getScheduleProductConversion({
-        sourceArticle: sourceArticleCode,
+      calculateConversionQuantities({
+        sources: rowValidation.payloadSources,
         targetArticle: targetArticleCode,
-        sourceQty: numSourceQty,
-        site: siteCode || undefined,
-        customer: customerCode || undefined,
-        scheduleCode: excludeScheduleCode ? undefined : (scheduleCode || undefined),
       }),
-    enabled: Boolean(sourceArticleCode && targetArticleCode && numSourceQty > 0),
+    enabled: isCalculationEnabled,
+    staleTime: 30 * 1000,
   });
 
-  // Response mapping for calculation
   const calcData = useMemo(() => {
     if (!calculationResponse) return null;
     if (
@@ -430,93 +560,39 @@ export default function ScheduleConversionModal({
     return calculationResponse;
   }, [calculationResponse]);
 
-  // Prioritize exact backend fields
-  const sourceQtyConsumed =
-    calcData?.sourceQtyConsumed != null
-      ? Number(calcData.sourceQtyConsumed)
-      : calcData?.sourceQty != null
-        ? Number(calcData.sourceQty)
-        : calcData?.deductedQty != null
-          ? Number(calcData.deductedQty)
-          : numSourceQty;
+  const targetQtyCoveredMap = useMemo(() => {
+    const map: Record<string, number> = {};
+    if (Array.isArray(calcData?.sources)) {
+      calcData.sources.forEach((s: any) => {
+        if (s?.scheduleCode && s?.targetQtyCovered != null) {
+          map[String(s.scheduleCode).trim()] = Number(s.targetQtyCovered);
+        }
+      });
+    }
+    return map;
+  }, [calcData]);
 
-  const conversionRatio =
-    Number(
-      calcData?.ratio ??
-      calcData?.conversionRatio ??
-      calcData?.conversionFactor ??
-      calcData?.factor ??
-      1
-    ) || 1;
-
-  const targetQtyGenerated =
-    calcData?.targetQtyGenerated != null
-      ? Number(calcData.targetQtyGenerated)
-      : calcData?.targetQty != null
-        ? Number(calcData.targetQty)
-        : calcData?.convertedQty != null
-          ? Number(calcData.convertedQty)
-          : null;
-
-  const quantityLeftByDispatch =
-    calcData?.quantityLeftByDispatch != null
-      ? Number(calcData.quantityLeftByDispatch)
-      : schedule?.dispatchRemaining != null
-        ? Number(schedule.dispatchRemaining)
-        : null;
-
-  const quantityLeftByDelivery =
-    calcData?.quantityLeftByDelivery != null
-      ? Number(calcData.quantityLeftByDelivery)
-      : null;
-
-  const effectiveAvailableQuantity =
-    calcData?.effectiveAvailableQuantity != null
-      ? Number(calcData.effectiveAvailableQuantity)
-      : availableRemainingQty;
-
-  const remainingSourceBalance =
-    calcData?.remainingSourceBalance != null
-      ? Number(calcData.remainingSourceBalance)
-      : calcData?.remainingScheduledQty != null
-        ? Number(calcData.remainingScheduledQty)
-        : calcData?.remainingQty != null
-          ? Number(calcData.remainingQty)
-          : Math.max(0, effectiveAvailableQuantity - sourceQtyConsumed);
-
-  // Prioritize exact backend impacted schedules array
   const schedulesImpacted = useMemo(() => {
-    const list =
-      calcData?.schedulesImpacted ||
-      calcData?.impactedSchedules ||
-      calcData?.schedules ||
-      calcData?.affectedSchedules ||
-      calcData?.details ||
-      calcData?.items ||
-      (Array.isArray(calculationResponse) ? calculationResponse : null);
+    const list = calcData?.schedulesImpacted;
     return Array.isArray(list) ? list : [];
-  }, [calcData, calculationResponse]);
+  }, [calcData]);
 
-  // Confirmation flag: GET calculate has succeeded and not explicitly rejected by API, with distinct target article selected
-  const isConversionConfirmed =
+  const canConvert = calcData?.canConvert !== false && calcData?.success !== false;
+  const allValid =
+    rowValidation.allRowsValid &&
     Boolean(targetArticleCode) &&
-    targetArticleCode !== sourceArticleCode &&
-    numSourceQty > 0 &&
-    isCalculationSuccess &&
-    !isCalculating &&
+    !isAnyTargetSameAsSource &&
     !isCalculationError &&
-    calcData?.canConvert !== false &&
-    calcData?.success !== false;
+    canConvert &&
+    Boolean(calcData);
 
-  const calculationErrorMessage =
-    (calculationError as any)?.message ||
-    (calcData?.success === false ? calcData?.message : null) ||
-    (calcData?.canConvert === false ? calcData?.message || 'Conversion not supported for this product pair.' : null);
-
-  // 3. POST Submit Service (POST schedule/conversion/calculate via submitScheduleProductConversion)
+  // Submit conversion documents via POST /api/schedule/conversion/substitute
   const conversionMutation = useMutation({
     mutationKey: ['submit_schedule_product_conversion'],
-    mutationFn: submitScheduleProductConversion,
+    mutationFn: submitScheduleConversion,
+    onMutate: () => {
+      setSubmissionError(null);
+    },
     onSuccess: (data: any) => {
       const resData = data?.data || data;
       const hasError =
@@ -526,83 +602,106 @@ export default function ScheduleConversionModal({
         Boolean(resData?.error);
 
       if (hasError) {
-        toast.error(data?.message || resData?.message || data?.error || resData?.error || 'Conversion failed.');
+        const msg =
+          data?.message ||
+          resData?.message ||
+          data?.error ||
+          resData?.error ||
+          'Conversion failed.';
+        setSubmissionError(msg);
+        toast.error(msg);
         return;
       }
 
-      // Check if backend confirmed the conversion
-      const isConfirmed = Boolean(
-        data?.converted === true ||
-        resData?.converted === true ||
-        data?.isConverted === true ||
-        resData?.isConverted === true ||
-        data?.permanent === true ||
-        resData?.permanent === true ||
-        data?.status === 'converted' ||
-        resData?.status === 'converted' ||
-        data?.status === 'completed' ||
-        resData?.status === 'completed' ||
-        data?.conversionId ||
-        resData?.conversionId ||
-        data?.convertedScheduleId ||
-        resData?.convertedScheduleId ||
-        data?.transactionId ||
-        resData?.transactionId ||
-        data?.id ||
-        resData?.id ||
-        (Array.isArray(resData?.schedulesImpacted) && resData.schedulesImpacted.length > 0) ||
-        (Array.isArray(data?.schedulesImpacted) && data.schedulesImpacted.length > 0) ||
-        resData?.scheduleCode ||
-        data?.scheduleCode ||
-        (data?.message &&
-          !String(data.message).toLowerCase().includes('fail') &&
-          !String(data.message).toLowerCase().includes('error'))
+      toast.success(
+        `Successfully converted ${selectedSchedules.length} schedule item${selectedSchedules.length > 1 ? 's' : ''}!`
       );
-
-      if (!isConfirmed) {
-        toast.error(data?.message || 'Conversion could not be confirmed by the server.');
-        return;
-      }
-
-      toast.success('Converted successfully!');
       queryClient.invalidateQueries({ queryKey: ['get_schedules'] });
       queryClient.invalidateQueries({ queryKey: ['plant_schedules'] });
+      queryClient.invalidateQueries({ queryKey: ['plantScheduleList'] });
+      onSuccess?.();
       onClose();
     },
     onError: (error: any) => {
-      toast.error(error?.message || 'Failed to submit conversion');
+      const msg = error?.message || 'Failed to submit conversion';
+      setSubmissionError(msg);
+      toast.error(msg);
     },
   });
+
+  const apiErrorMessage = useMemo(() => {
+    if (submissionError) return submissionError;
+    if (isAvailabilityError) {
+      return (availabilityError as any)?.message || 'Failed to load available products for conversion.';
+    }
+    if (
+      availabilityResponse?.success === false ||
+      availabilityData?.success === false ||
+      availabilityData?.error
+    ) {
+      return (
+        availabilityResponse?.message ||
+        availabilityData?.message ||
+        availabilityData?.error ||
+        'Failed to load available products for conversion.'
+      );
+    }
+    if (isCalculationError) {
+      return (calculationError as any)?.message || 'Failed to calculate conversion quantities.';
+    }
+    if (
+      calculationResponse?.success === false ||
+      calcData?.success === false ||
+      calcData?.error ||
+      calcData?.canConvert === false
+    ) {
+      return (
+        calculationResponse?.message ||
+        calcData?.message ||
+        calcData?.error ||
+        'Conversion is not supported for the selected items.'
+      );
+    }
+    return null;
+  }, [
+    submissionError,
+    isAvailabilityError,
+    availabilityError,
+    availabilityResponse,
+    availabilityData,
+    isCalculationError,
+    calculationError,
+    calculationResponse,
+    calcData,
+  ]);
 
   const handleConvert = () => {
     if (conversionMutation.isPending) return;
 
-    if (!isConversionConfirmed) {
-      toast.error('Please wait until the conversion calculation is confirmed');
+    if (!targetArticleCode) {
+      toast.error('Please select a target article.');
       return;
     }
 
-    const payload: any = {
-      targetArticle: targetArticleCode,
-      sourceQty: String(numSourceQty),
-      customer: customerCode || undefined,
-      site: siteCode || undefined,
-      sourceArticle: sourceArticleCode,
-    };
-    if (!excludeScheduleCode && scheduleCode) {
-      payload.scheduleCode = scheduleCode;
+    if (isAnyTargetSameAsSource) {
+      toast.error('Target article must be different from source article.');
+      return;
     }
 
-    conversionMutation.mutate(payload);
+    if (!allValid) {
+      toast.error('Please verify quantities and ensure conversion calculations are valid for all items.');
+      return;
+    }
+
+    conversionMutation.mutate({
+      sources: rowValidation.payloadSources,
+      targetArticle: targetArticleCode,
+    });
   };
 
-  const isQtyInvalid =
-    numSourceQty <= 0 ||
-    (effectiveAvailableQuantity > 0 && numSourceQty > effectiveAvailableQuantity);
+  const firstScheduleCode = excludeScheduleCode ? '' : getScheduleCode(firstSchedule);
 
-  const isProductsLoading = isLoadingAvailableProducts || isLoadingSystemArticles;
-
-  return (
+  const content = (
     <>
       <Stack spacing={2} sx={{ p: 1 }}>
         {/* Modal Top Header */}
@@ -610,7 +709,9 @@ export default function ScheduleConversionModal({
           <Stack direction="row" alignItems="center" spacing={1}>
             <PublishedWithChanges color="primary" />
             <Typography variant="h6" fontWeight="bold">
-              Convert Schedule {scheduleCode ? `#${scheduleCode}` : schedule?.pk ? `#${schedule.pk}` : ''}
+              {selectedSchedules.length > 1
+                ? `Convert Schedules (${selectedSchedules.length} Selected)`
+                : `Convert Schedule ${firstScheduleCode ? `#${firstScheduleCode}` : firstSchedule?.pk ? `#${firstSchedule.pk}` : ''}`}
             </Typography>
           </Stack>
           <IconButton onClick={onClose} size="small" aria-label="Close modal">
@@ -619,29 +720,19 @@ export default function ScheduleConversionModal({
         </Stack>
         <Divider />
 
-        {/* Mutation Error Alert */}
-        {conversionMutation.isError && (
-          <Alert severity="error">
-            {conversionMutation.error?.message || 'Error occurred during conversion'}
-          </Alert>
-        )}
-
-        {/* Available Products Error Alert */}
-        {isAvailableProductsError && (
-          <Alert severity="warning">
-            {(availableProductsError as any)?.message ||
-              'Unable to load available conversion products from server.'}
-          </Alert>
-        )}
-
-        {/* Calculation Error Alert */}
-        {calculationErrorMessage && (
-          <Alert severity="warning">
-            {calculationErrorMessage}
-          </Alert>
-        )}
-
-        {/* SECTION 1: Source Article */}
+        {/* Loading / API Error / Form View */}
+        {isLoadingAvailability ? (
+          <Stack alignItems="center" justifyContent="center" spacing={1.5} sx={{ py: 6 }}>
+            <CircularProgress size={28} />
+            <Typography variant="body2" color="text.secondary">
+              Loading conversion details...
+            </Typography>
+          </Stack>
+        ) : apiErrorMessage ? (
+          <Alert severity="error">{apiErrorMessage}</Alert>
+        ) : (
+          <>
+            {/* SECTION 1: Source Article Details */}
         <Paper
           variant="outlined"
           sx={{
@@ -652,101 +743,158 @@ export default function ScheduleConversionModal({
           }}
         >
           <Stack spacing={1.5}>
-            <Stack direction="row" alignItems="center" spacing={1}>
-              <Inventory2Outlined fontSize="small" color="primary" />
-              <Typography variant="subtitle2" fontWeight="bold" color="text.secondary">
-                1. Source Article Details
-              </Typography>
-            </Stack>
-
-            <Grid container spacing={2}>
-              <Grid item xs={12} sm={6} md={3}>
-                <Typography variant="caption" color="text.secondary">
-                  Product Code & Name
+            <Stack direction="row" alignItems="center" justifyContent="space-between">
+              <Stack direction="row" alignItems="center" spacing={1}>
+                <Inventory2Outlined fontSize="small" color="primary" />
+                <Typography variant="subtitle2" fontWeight="bold" color="text.secondary">
+                  1. Source Article Details
                 </Typography>
-                <Typography variant="body2" fontWeight="600">
-                  {sourceArticleCode || '—'}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {schedule?.name || schedule?.productName || '—'}
-                </Typography>
-              </Grid>
-
-              <Grid item xs={12} sm={6} md={3}>
-                <Typography variant="caption" color="text.secondary">
-                  Customer & Site
-                </Typography>
-                <Typography variant="body2" fontWeight="600">
-                  {schedule?.customerName || customerCode || '—'}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {siteCode || 'Main Site'}
-                </Typography>
-              </Grid>
-
-              <Grid item xs={12} sm={6} md={3}>
-                <Typography variant="caption" color="text.secondary">
-                  Plant / Machine
-                </Typography>
-                <Typography variant="body2" fontWeight="600">
-                  {schedule?.machineName ||
-                    (schedule?.machineId ? `Plant ${schedule.machineId}` : '—')}
-                </Typography>
+              </Stack>
+              {selectedSchedules.length > 1 && (
                 <Chip
                   size="small"
-                  label={schedule?.status || 'Pending'}
-                  color={
-                    schedule?.status === 'completed'
-                      ? 'success'
-                      : schedule?.status === 'in_progress'
-                        ? 'warning'
-                        : 'info'
-                  }
-                  sx={{ mt: 0.5, height: 20, fontSize: '0.75rem' }}
+                  label={`${selectedSchedules.length} Items Selected`}
+                  color="primary"
+                  variant="outlined"
+                  sx={{ height: 20, fontSize: '0.72rem' }}
                 />
-              </Grid>
+              )}
+            </Stack>
 
-              <Grid item xs={12} sm={6} md={3}>
-                <Typography variant="caption" color="text.secondary">
-                  Quantities (Total / Effective Available)
-                </Typography>
-                <Typography variant="body2">
-                  Total: <strong>{totalQty}</strong> | Produced: <strong>{producedQty}</strong>
-                </Typography>
-                <Typography variant="body2" color="primary.main" fontWeight="bold">
-                  Effective Available: {effectiveAvailableQuantity}
-                </Typography>
-                {quantityLeftByDispatch != null && (
-                  <Typography variant="caption" display="block" color="text.secondary">
-                    Left by Dispatch: <strong>{quantityLeftByDispatch}</strong>
-                    {quantityLeftByDelivery != null ? ` | Delivery: ${quantityLeftByDelivery}` : ''}
+            {selectedSchedules.length === 1 ? (
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={6} md={3}>
+                  <Typography variant="caption" color="text.secondary">
+                    Product Code & Name
                   </Typography>
-                )}
+                  <Typography variant="body2" fontWeight="600">
+                    {firstSchedule?.sourceArticle || firstSchedule?.productCode || '—'}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {cleanDescription(firstSchedule?.name || firstSchedule?.productName || '—')}
+                  </Typography>
+                </Grid>
+
+                <Grid item xs={12} sm={6} md={3}>
+                  <Typography variant="caption" color="text.secondary">
+                    Customer & Site
+                  </Typography>
+                  <Typography variant="body2" fontWeight="600">
+                    {firstSchedule?.customerName || firstSchedule?.customerTradeName || firstSchedule?.customer || '—'}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {firstSchedule?.site || 'Main Site'}
+                  </Typography>
+                </Grid>
+
+                <Grid item xs={12} sm={6} md={3}>
+                  <Typography variant="caption" color="text.secondary">
+                    Plant / Machine
+                  </Typography>
+                  <Typography variant="body2" fontWeight="600">
+                    {firstSchedule?.machineName ||
+                      (firstSchedule?.machineId ? `Plant ${firstSchedule.machineId}` : '—')}
+                  </Typography>
+                  <Chip
+                    size="small"
+                    label={firstSchedule?.status || 'Pending'}
+                    color={
+                      firstSchedule?.status === 'completed'
+                        ? 'success'
+                        : firstSchedule?.status === 'in_progress'
+                          ? 'warning'
+                          : 'info'
+                    }
+                    sx={{ mt: 0.5, height: 20, fontSize: '0.75rem' }}
+                  />
+                </Grid>
+
+                <Grid item xs={12} sm={6} md={3}>
+                  <Typography variant="caption" color="text.secondary">
+                    Quantities (Total / Produced / Available)
+                  </Typography>
+                  <Typography variant="body2">
+                    Total: <strong>{Number(firstSchedule?.quantity ?? firstSchedule?.qty ?? 0)}</strong> | Produced: <strong>{Number(firstSchedule?.producedQuantity ?? firstSchedule?.qty_now ?? 0)}</strong>
+                  </Typography>
+                  <Typography variant="body2" color="primary.main" fontWeight="bold">
+                    Available: {rowAvailabilityMap[getScheduleItemId(firstSchedule, 0)] ?? Number(firstSchedule?.effectiveAvailableQuantity ?? 0)} m³
+                  </Typography>
+                </Grid>
               </Grid>
-            </Grid>
+            ) : (
+              <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 1, bgcolor: '#ffffff' }}>
+                <Table size="small">
+                  <TableHead sx={{ bgcolor: '#f1f5f9' }}>
+                    <TableRow>
+                      <TableCell sx={{ fontWeight: 'bold' }}>Schedule / Item</TableCell>
+                      <TableCell sx={{ fontWeight: 'bold' }}>Product</TableCell>
+                      <TableCell sx={{ fontWeight: 'bold' }}>Customer & Site</TableCell>
+                      <TableCell sx={{ fontWeight: 'bold' }}>Plant / Machine</TableCell>
+                      <TableCell sx={{ fontWeight: 'bold' }} align="right">Total Qty</TableCell>
+                      <TableCell sx={{ fontWeight: 'bold' }} align="right">Available Qty</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {selectedSchedules.map((sch, i) => {
+                      const itemId = getScheduleItemId(sch, i);
+                      const code = excludeScheduleCode ? '' : (sch?.scheduleCode || sch?.code || '');
+                      const pk = sch?.pk || sch?.xsBillCode || sch?.id || i + 1;
+                      const prodCode = sch?.sourceArticle || sch?.productCode || '—';
+                      const prodName = cleanDescription(sch?.name || sch?.productName || '');
+                      const cust = sch?.customerName || sch?.customer || '—';
+                      const site = sch?.site || 'Main Site';
+                      const plant = sch?.machineName || (sch?.machineId ? `Plant ${sch.machineId}` : '—');
+                      const tot = Number(sch?.quantity ?? sch?.qty ?? 0);
+                      const avail = rowAvailabilityMap[itemId] ?? Number(sch?.effectiveAvailableQuantity ?? 0);
+
+                      return (
+                        <TableRow key={pk}>
+                          <TableCell sx={{ fontWeight: 600 }}>
+                            {code ? `#${code}` : `#${pk}`}
+                          </TableCell>
+                          <TableCell>
+                            <Typography variant="body2" fontWeight="600">{prodCode}</Typography>
+                            {prodName && <Typography variant="caption" color="text.secondary">{prodName}</Typography>}
+                          </TableCell>
+                          <TableCell>
+                            <Typography variant="body2">{cust}</Typography>
+                            <Typography variant="caption" color="text.secondary">{site}</Typography>
+                          </TableCell>
+                          <TableCell>{plant}</TableCell>
+                          <TableCell align="right">{tot} m³</TableCell>
+                          <TableCell align="right" sx={{ fontWeight: 600, color: 'primary.main' }}>
+                            {avail} m³
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
           </Stack>
         </Paper>
 
-        {/* SECTION 2 & 3: Target Article & Conversion Quantities */}
+        {/* 50% / 50% SPLIT CONVERSION AREA */}
         <Box
           sx={{
             display: 'grid',
             gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
             gap: 2,
             width: '100%',
+            alignItems: 'start',
             boxSizing: 'border-box',
           }}
         >
-          {/* SECTION 2: Target Article */}
+          {/* LEFT HALF (50%): Target Article Selection */}
           <Paper
             variant="outlined"
             sx={{
               p: 2,
-              height: '100%',
               borderRadius: 1.5,
               borderColor: '#e2e8f0',
+              bgcolor: '#ffffff',
               boxSizing: 'border-box',
-              minWidth: 0,
             }}
           >
             <Stack spacing={1.5}>
@@ -758,11 +906,7 @@ export default function ScheduleConversionModal({
               </Stack>
 
               <Autocomplete
-                options={
-                  Array.isArray(systemArticlesResponse)
-                    ? systemArticlesResponse
-                    : (systemArticlesResponse?.data || [])
-                }
+                options={targetArticleOptions}
                 getOptionLabel={(option: any) => {
                   if (!option) return '';
                   if (typeof option === 'string') {
@@ -844,130 +988,138 @@ export default function ScheduleConversionModal({
                     ? 'Loading convertible products...'
                     : 'No convertible products available'
                 }
-                renderInput={(params) => {
-                  const systemArticles = Array.isArray(systemArticlesResponse)
-                    ? systemArticlesResponse
-                    : (systemArticlesResponse?.data || []);
-                  return (
-                    <TextField
-                      {...params}
-                      label="Target Product / Article"
-                      placeholder="Search by article name or code..."
-                      required
-                      helperText={
-                        systemArticles.length === 0 && !isLoadingSystemArticles
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    size="small"
+                    label="Target Product / Article"
+                    placeholder="Search by article name or code..."
+                    required
+                    error={isAnyTargetSameAsSource}
+                    helperText={
+                      isAnyTargetSameAsSource
+                        ? 'Target article must be different from source article'
+                        : systemArticles.length === 0 && !isLoadingSystemArticles
                           ? 'No products available for conversion'
                           : undefined
-                      }
-                      InputProps={{
-                        ...params.InputProps,
-                        endAdornment: (
-                          <>
-                            {isLoadingSystemArticles ? (
-                              <CircularProgress color="inherit" size={18} />
-                            ) : null}
-                            {params.InputProps.endAdornment}
-                          </>
-                        ),
-                      }}
-                    />
-                  );
-                }}
+                    }
+                    InputProps={{
+                      ...params.InputProps,
+                      endAdornment: (
+                        <>
+                          {isLoadingSystemArticles ? (
+                            <CircularProgress color="inherit" size={18} />
+                          ) : null}
+                          {params.InputProps.endAdornment}
+                        </>
+                      ),
+                    }}
+                  />
+                )}
               />
+
+              {/* Selected Target Preview Card */}
+              {targetArticle ? (
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    p: 1.25,
+                    bgcolor: '#f0fdf4',
+                    borderColor: '#bbf7d0',
+                    borderRadius: 1,
+                  }}
+                >
+                  <Typography variant="caption" color="success.dark" fontWeight="600">
+                    Selected Target Product
+                  </Typography>
+                  <Typography variant="body2" fontWeight="bold" color="success.main">
+                    {targetArticleCode} - {cleanDescription(targetArticle?.ArticleName || targetArticle?.name || '')}
+                  </Typography>
+                  {targetArticle?.Unit && (
+                    <Typography variant="caption" color="text.secondary">
+                      Unit: {targetArticle.Unit}
+                    </Typography>
+                  )}
+                </Paper>
+              ) : null}
             </Stack>
           </Paper>
 
-          {/* SECTION 3: Conversion Quantities */}
+          {/* RIGHT HALF (50%): Single Shared Conversion Quantities Table */}
           <Paper
             variant="outlined"
             sx={{
               p: 2,
-              height: '100%',
               borderRadius: 1.5,
               borderColor: '#e2e8f0',
+              bgcolor: '#ffffff',
               boxSizing: 'border-box',
-              minWidth: 0,
             }}
           >
             <Stack spacing={1.5}>
-              <Stack direction="row" alignItems="center" spacing={1}>
-                <CalculateOutlined fontSize="small" color="primary" />
-                <Typography variant="subtitle2" fontWeight="bold" color="text.secondary">
-                  3. Conversion Quantities
+              <Stack direction="row" alignItems="center" justifyContent="space-between">
+                <Stack direction="row" alignItems="center" spacing={1}>
+                  <CalculateOutlined fontSize="small" color="primary" />
+                  <Typography variant="subtitle2" fontWeight="bold" color="text.secondary">
+                    3. Conversion Quantities
+                  </Typography>
+                </Stack>
+                <Typography variant="caption" color="text.secondary">
+                  {selectedSchedules.length} item{selectedSchedules.length > 1 ? 's' : ''}
                 </Typography>
               </Stack>
 
-              <Stack direction="row" spacing={1} alignItems="center">
-                <TextField
-                  label="Source Qty to Convert"
-                  type="number"
-                  fullWidth
-                  value={sourceQty}
-                  onChange={(e) => setSourceQty(e.target.value)}
-                  error={isQtyInvalid}
-                  helperText={
-                    effectiveAvailableQuantity > 0
-                      ? `Effective available: ${effectiveAvailableQuantity}`
-                      : 'Total scheduled qty: ' + totalQty
-                  }
-                  inputProps={{ min: 0.01, step: 'any' }}
-                />
-
-                {effectiveAvailableQuantity > 0 && (
-                  <Button
-                    variant="outlined"
-                    size="small"
-                    onClick={() => setSourceQty(String(effectiveAvailableQuantity))}
-                    sx={{ whiteSpace: 'nowrap', height: 40 }}
-                  >
-                    Fill Max
-                  </Button>
-                )}
-              </Stack>
-
-              {/* Conversion Flow Indicator */}
-              <Stack
-                direction="row"
-                alignItems="center"
-                justifyContent="space-around"
+              <TableContainer
+                component={Paper}
+                variant="outlined"
                 sx={{
-                  p: 1,
-                  bgcolor: '#f8fafc',
-                  border: '1px dashed #cbd5e1',
                   borderRadius: 1,
+                  maxHeight: 260,
+                  overflowY: 'auto',
                 }}
               >
-                <Box textAlign="center">
-                  <Typography variant="caption" color="text.secondary">
-                    Source Consumed
-                  </Typography>
-                  <Typography variant="body1" fontWeight="bold" color="error.main">
-                    -{sourceQtyConsumed}
-                  </Typography>
-                </Box>
+                <Table size="small" stickyHeader>
+                  <TableHead sx={{ bgcolor: '#f1f5f9' }}>
+                    <TableRow>
+                      <TableCell sx={{ fontWeight: 'bold', fontSize: '0.75rem' }}>Schedule</TableCell>
+                      <TableCell sx={{ fontWeight: 'bold', fontSize: '0.75rem' }} align="right">Available</TableCell>
+                      <TableCell sx={{ fontWeight: 'bold', fontSize: '0.75rem' }}>Source Qty</TableCell>
+                      <TableCell sx={{ fontWeight: 'bold', fontSize: '0.75rem' }} align="right">Target (Calc)</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {selectedSchedules.map((scheduleItem, idx) => {
+                      const itemId = getScheduleItemId(scheduleItem, idx);
+                      const schCode = getScheduleCode(scheduleItem);
+                      const effectiveAvailable = rowAvailabilityMap[itemId] ?? 0;
+                      const currentSourceQty =
+                        sourceQtys[itemId] !== undefined
+                          ? sourceQtys[itemId]
+                          : String(effectiveAvailable);
+                      const rowTargetQtyCovered =
+                        schCode && targetQtyCoveredMap[schCode] != null
+                          ? targetQtyCoveredMap[schCode]
+                          : selectedSchedules.length === 1 && calcData?.targetQtyGenerated != null
+                            ? Number(calcData.targetQtyGenerated)
+                            : null;
 
-                <ArrowForward color="action" fontSize="small" />
-
-                <Box textAlign="center">
-                  <Typography variant="caption" color="text.secondary">
-                    Ratio
-                  </Typography>
-                  <Typography variant="body2" fontWeight="600">
-                    1 : {conversionRatio}
-                  </Typography>
-                </Box>
-
-                <ArrowForward color="action" fontSize="small" />
-
-                <Box textAlign="center">
-                  <Typography variant="caption" color="text.secondary">
-                    Target Generated
-                  </Typography>
-                  <Typography variant="body1" fontWeight="bold" color="success.main" sx={{ minHeight: '24px' }}>
-                    {isCalculationSuccess && targetQtyGenerated != null ? `+${targetQtyGenerated}` : ''}
-                  </Typography>
-                </Box>
-              </Stack>
+                      return (
+                        <ConversionTableRowItem
+                          key={itemId}
+                          scheduleItem={scheduleItem}
+                          index={idx}
+                          excludeScheduleCode={excludeScheduleCode}
+                          effectiveAvailableQuantity={effectiveAvailable}
+                          sourceQty={currentSourceQty}
+                          onSourceQtyChange={handleSourceQtyChange}
+                          targetQtyCovered={rowTargetQtyCovered}
+                          isCalculating={isCalculating}
+                        />
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </TableContainer>
             </Stack>
           </Paper>
         </Box>
@@ -997,7 +1149,7 @@ export default function ScheduleConversionModal({
                     Recalculating with API...
                   </Typography>
                 </Stack>
-              ) : isCalculationSuccess ? (
+              ) : targetArticleCode && allValid ? (
                 <Stack direction="row" spacing={0.5} alignItems="center">
                   <CheckCircleOutline fontSize="small" color="success" />
                   <Typography variant="caption" color="success.main" fontWeight="600">
@@ -1007,28 +1159,24 @@ export default function ScheduleConversionModal({
               ) : null}
             </Stack>
 
-            <Grid container spacing={2}>
-              <Grid item xs={6} sm={6}>
-                <Box sx={{ p: 1.5, bgcolor: '#fef2f2', borderRadius: 1, textAlign: 'center' }}>
-                  <Typography variant="caption" color="error.dark">
-                    Source Quantity Consumed
-                  </Typography>
-                  <Typography variant="h6" fontWeight="bold" color="error.main">
-                    {sourceQtyConsumed}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {sourceArticleCode}
-                  </Typography>
-                </Box>
-              </Grid>
+            {isCalculationError && (
+              <Alert severity="error">
+                {(calculationError as any)?.message || 'Failed to calculate conversion quantities.'}
+              </Alert>
+            )}
 
-              <Grid item xs={6} sm={6}>
+            <Grid container spacing={2}>
+              <Grid item xs={12} sm={6}>
                 <Box sx={{ p: 1.5, bgcolor: '#f0fdf4', borderRadius: 1, textAlign: 'center' }}>
                   <Typography variant="caption" color="success.dark">
-                    Target Quantity Generated
+                    Target Qty Generated
                   </Typography>
                   <Typography variant="h6" fontWeight="bold" color="success.main" sx={{ minHeight: '32px' }}>
-                    {isCalculationSuccess && targetQtyGenerated != null ? targetQtyGenerated : ''}
+                    {calcData?.targetQtyGenerated != null
+                      ? `${Number(calcData.targetQtyGenerated).toLocaleString(undefined, {
+                          maximumFractionDigits: 4,
+                        })} m³`
+                      : '—'}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
                     {isLukCode(targetArticleCode)
@@ -1037,11 +1185,30 @@ export default function ScheduleConversionModal({
                   </Typography>
                 </Box>
               </Grid>
+
+              <Grid item xs={12} sm={6}>
+                <Box sx={{ p: 1.5, bgcolor: '#f8fafc', borderRadius: 1, textAlign: 'center' }}>
+                  <Typography variant="caption" color="text.secondary">
+                    Target Value
+                  </Typography>
+                  <Typography variant="h6" fontWeight="bold" color="text.primary" sx={{ minHeight: '32px' }}>
+                    {calcData?.targetValue != null
+                      ? Number(calcData.targetValue).toLocaleString(undefined, {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })
+                      : '—'}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {calcData?.targetArticleName || cleanDescription(targetArticle?.ArticleName || targetArticle?.name || '') || '—'}
+                  </Typography>
+                </Box>
+              </Grid>
             </Grid>
           </Stack>
         </Paper>
 
-        {/* SECTION 5: Impacted Schedules */}
+        {/* SECTION 5: schedulesImpacted */}
         <Paper
           variant="outlined"
           sx={{
@@ -1086,50 +1253,41 @@ export default function ScheduleConversionModal({
                 </TableHead>
                 <TableBody>
                   {schedulesImpacted.length > 0 ? (
-                    // Actual API data exclusively - projected/mock rows removed
                     schedulesImpacted.map((item: any, index: number) => {
                       const code =
                         item?.scheduleCode ||
                         item?.code ||
                         item?.id ||
-                        scheduleCode ||
                         '—';
                       const voucher =
                         item?.salesVoucher ||
                         item?.voucher ||
                         item?.voucherCode ||
-                        schedule?.voucher ||
                         '—';
                       const artCode =
                         item?.articleCode ||
                         item?.productCode ||
                         item?.article ||
                         item?.sourceArticle ||
-                        calcData?.sourceArticle ||
-                        (index === 0 ? sourceArticleCode : targetArticleCode);
+                        '—';
                       const artName =
                         item?.articleName ||
                         item?.productName ||
                         item?.sourceArticleName ||
                         item?.name ||
                         item?.description ||
-                        calcData?.sourceArticleName ||
-                        (index === 0
-                          ? schedule?.name || schedule?.productName
-                          : targetArticle?.ArticleName || targetArticle?.name || 'Target Product');
+                        '';
                       const allocatedDeductionVal =
                         item?.allocatedDeduction ??
                         item?.deduction ??
                         item?.adjustment ??
                         item?.sourceQtyConsumed ??
-                        (index === 0 ? sourceQtyConsumed : 0);
+                        0;
                       const remainingScheduledQtyVal =
                         item?.remainingScheduledQty ??
                         item?.remainingQty ??
                         item?.resultingQty ??
-                        (index === 0
-                          ? remainingSourceBalance
-                          : targetQtyGenerated ?? numSourceQty * conversionRatio);
+                        0;
                       const status =
                         item?.status ||
                         item?.impactStatus ||
@@ -1189,7 +1347,6 @@ export default function ScheduleConversionModal({
                       );
                     })
                   ) : (
-                    // When actual API data is not yet available, show status guidance instead of mock rows
                     <TableRow>
                       <TableCell colSpan={6} align="center" sx={{ py: 3, color: 'text.secondary' }}>
                         {isCalculating ? (
@@ -1201,12 +1358,7 @@ export default function ScheduleConversionModal({
                           </Stack>
                         ) : !targetArticleCode ? (
                           <Typography variant="body2">
-                            Select a target article and conversion quantity to fetch impacted schedules from API.
-                          </Typography>
-                        ) : isCalculationError || calculationErrorMessage ? (
-                          <Typography variant="body2" color="error.main">
-                            {calculationErrorMessage ||
-                              'Calculation service error. Unable to load impacted schedules.'}
+                            Select a target article and conversion quantities to fetch impacted schedules from API.
                           </Typography>
                         ) : (
                           <Typography variant="body2">
@@ -1222,10 +1374,20 @@ export default function ScheduleConversionModal({
           </Stack>
         </Paper>
 
-        <Divider sx={{ my: 1 }} />
+        <Divider />
 
         {/* Modal Bottom Action Buttons */}
-        <Stack direction="row" spacing={1.5} justifyContent="flex-end">
+        <Stack
+          direction="row"
+          spacing={1.5}
+          justifyContent="flex-end"
+          sx={{
+            position: 'sticky',
+            bottom: 0,
+            zIndex: 10,
+            bgcolor: 'background.paper',
+          }}
+        >
           <Button
             variant="outlined"
             color="inherit"
@@ -1250,8 +1412,9 @@ export default function ScheduleConversionModal({
             disabled={
               conversionMutation.isPending ||
               isCalculating ||
-              !isConversionConfirmed ||
-              isQtyInvalid
+              !targetArticleCode ||
+              !allValid ||
+              isAnyTargetSameAsSource
             }
           >
             {conversionMutation.isPending
@@ -1261,8 +1424,44 @@ export default function ScheduleConversionModal({
                 : 'Convert'}
           </Button>
         </Stack>
+          </>
+        )}
       </Stack>
       <Toaster />
     </>
   );
+
+  const modalBox = (
+    <Box
+      sx={{
+        position: 'absolute',
+        left: { xs: 20, sm: 60, md: 100 },
+        width: { xs: 'calc(100% - 40px)', sm: 'calc(100% - 120px)', md: '85%' },
+        maxHeight: '92vh',
+        overflowY: 'auto',
+        bgcolor: 'background.paper',
+        p: 2,
+        pl: 3,
+        pr: { xs: 3, md: 8 },
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 1,
+        top: 10,
+        boxShadow: 24,
+        borderRadius: 1,
+      }}
+    >
+      {content}
+    </Box>
+  );
+
+  if (open !== undefined) {
+    return (
+      <Modal open={open} onClose={onClose}>
+        {modalBox}
+      </Modal>
+    );
+  }
+
+  return content;
 }

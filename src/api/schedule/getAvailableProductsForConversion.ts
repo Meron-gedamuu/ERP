@@ -6,10 +6,11 @@ interface Filters {
     sourceArticle?: string,
     site?: string,
     scheduleCode?: number | string,
+    scheduleCodes?: string | string[],
 }
 
 async function getAvailableProductsConversion(input: Filters) {
-    const { customer, sourceArticle, site, scheduleCode } = input
+    const { customer, sourceArticle, site, scheduleCode, scheduleCodes } = input
     const queryParts: string[] = []
 
     if (customer !== undefined && customer !== null && customer !== '') {
@@ -23,6 +24,10 @@ async function getAvailableProductsConversion(input: Filters) {
     }
     if (scheduleCode !== undefined && scheduleCode !== null && scheduleCode !== '') {
         queryParts.push(`scheduleCode=${encodeURIComponent(scheduleCode)}`)
+    }
+    if (scheduleCodes !== undefined && scheduleCodes !== null && scheduleCodes !== '') {
+        const val = Array.isArray(scheduleCodes) ? scheduleCodes.join(',') : String(scheduleCodes)
+        queryParts.push(`scheduleCodes=${encodeURIComponent(val)}`)
     }
 
     const queryString = queryParts.length > 0 ? `?${queryParts.join('&')}` : ''
