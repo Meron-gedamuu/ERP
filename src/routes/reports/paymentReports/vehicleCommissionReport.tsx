@@ -34,9 +34,11 @@ import {
     Switch,
     Drawer,
     Tooltip,
+    CircularProgress,
 } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
 import dayjs, { Dayjs } from "dayjs";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
@@ -69,9 +71,15 @@ import getVehicleCommissionReport, {
     VehicleOption,
     VehicleCommissionPagination,
 } from "../../../api/report/paymentReports/getVehicleCommissionReport";
+import {
+    payVehicleCommission,
+    PayVehicleCommissionPayload,
+} from "../../../api/report/paymentReports/payVehicleCommission";
+import getItems from "../../../api/Warehouse/item/getItems";
 import NoReportDataFound from "../documentReport/noReportData";
 import DocumentPreview3 from "../../../components/V/preview/documentPreview3";
 import { DrawerHeader, drawerStateContext, drawerWidth } from "../../root";
+import { BranchContext } from "../../../components/context/branchContext";
 
 // Format currency
 function formatCurrency(amount?: number | null): string {
@@ -237,17 +245,61 @@ function getVehicleRowMetrics(
     };
 }
 
-const vehicleFilterOptions = createFilterOptions<VehicleOption>({
-    stringify: (option) => `${option.name} ${option.code} ${option.targa || ""}`,
+function extractVehicleCode(vehicle: unknown, inputValue?: string): string {
+    if (typeof vehicle === "string" && vehicle.trim()) {
+        return vehicle.trim();
+    }
+    if (vehicle && typeof vehicle === "object") {
+        const v = vehicle as Record<string, unknown>;
+        const code = v.code || v.vehicleCode || v.vehicle || v.id || v.value;
+        if (code != null && String(code).trim()) {
+            return String(code).trim();
+        }
+    }
+    if (inputValue && typeof inputValue === "string" && inputValue.trim()) {
+        return inputValue.trim();
+    }
+    return "";
+}
+
+function isValidDateValue(val: unknown): boolean {
+    if (!val) return false;
+    if (dayjs.isDayjs(val)) return val.isValid();
+    if (val instanceof Date) return !isNaN(val.getTime());
+    if (typeof val === "string" && val.trim()) {
+        const parsed = dayjs(val);
+        return parsed.isValid();
+    }
+    return false;
+}
+
+function formatDateValue(val: unknown): string {
+    if (!val) return "";
+    if (dayjs.isDayjs(val)) return val.isValid() ? val.format("YYYY-MM-DD") : "";
+    if (val instanceof Date) return isNaN(val.getTime()) ? "" : dayjs(val).format("YYYY-MM-DD");
+    if (typeof val === "string" && val.trim()) {
+        const parsed = dayjs(val);
+        return parsed.isValid() ? parsed.format("YYYY-MM-DD") : "";
+    }
+    return "";
+}
+
+const vehicleFilterOptions = createFilterOptions<VehicleOption | string>({
+    stringify: (option) => {
+        if (typeof option === "string") return option;
+        return `${option.name} ${option.code} ${option.targa || ""}`;
+    },
 });
 
 export default function VehicleCommissionReport() {
     const theme = useTheme();
     const { open: navDrawerOpened } = useContext(drawerStateContext);
+    const { activeBranch, userDetail } = useContext(BranchContext);
+    const queryClient = useQueryClient();
     const isSmallScreen = useMediaQuery(theme.breakpoints.down("md"));
 
     // Filter states
-    const [selectedVehicle, setSelectedVehicle] = useState<VehicleOption | null>(null);
+    const [selectedVehicle, setSelectedVehicle] = useState<VehicleOption | string | null>(null);
     const [vehicleInputValue, setVehicleInputValue] = useState<string>("");
     const [month, setMonth] = useState<string>("ALL");
     const [startDate, setStartDate] = useState<Dayjs | null>(null);
@@ -283,15 +335,19 @@ export default function VehicleCommissionReport() {
     }, [isFullscreen]);
 
     // Build query params
-    const effectiveVehicleCode = selectedVehicle?.code;
+    const effectiveVehicleCode = useMemo(() => {
+        const code = extractVehicleCode(selectedVehicle, vehicleInputValue);
+        return code && code.toUpperCase() !== "ALL" ? code : undefined;
+    }, [selectedVehicle, vehicleInputValue]);
+
     const queryParams: VehicleCommissionQueryParams = useMemo(() => {
         return {
             vehicleCode: effectiveVehicleCode,
             vehicle: effectiveVehicleCode,
             month: month !== "ALL" ? month : undefined,
             period: month !== "ALL" ? month : undefined,
-            startDate: startDate && startDate.isValid() ? startDate.format("YYYY-MM-DD") : undefined,
-            endDate: endDate && endDate.isValid() ? endDate.format("YYYY-MM-DD") : undefined,
+            startDate: isValidDateValue(startDate) ? formatDateValue(startDate) : undefined,
+            endDate: isValidDateValue(endDate) ? formatDateValue(endDate) : undefined,
             detail,
             page: page + 1,       // backend is 1-indexed; MUI page is 0-indexed
             limit: rowsPerPage,
@@ -324,31 +380,43 @@ export default function VehicleCommissionReport() {
     const serverPagination: VehicleCommissionPagination | null = apiResponse?.pagination ?? null;
     const serverTotal = serverPagination?.total ?? rawRecords.length;
 
-    // Vehicle options for Autocomplete (deduplicated from API)
+    // Fetch vehicle options from Warehouse getItems API (gslType = 36)
+    const vehicleBranch = (
+        activeBranch ||
+        userDetail?.organizationunitdefinition?.[0]?.code ||
+        localStorage.getItem("activeBranch") ||
+        localStorage.getItem("branch") ||
+        ""
+    ).trim();
+
+    const { data: vehicleItemsResponse, isLoading: isVehiclesLoading } = useQuery({
+        queryKey: ["vehicle_items", vehicleBranch, 36],
+        queryFn: () => getItems({ branch: vehicleBranch, type: 36 }),
+        enabled: Boolean(vehicleBranch),
+        staleTime: 1000 * 60 * 5,
+    });
+
+    // Vehicle options for Autocomplete (from getItems type=36)
     const availableVehicles: VehicleOption[] = useMemo(() => {
+        const items = Array.isArray(vehicleItemsResponse) ? vehicleItemsResponse : [];
         const map = new Map<string, VehicleOption>();
 
-        rawRecords.forEach((r) => {
-            const code = String(r.vehicleCode || "").trim();
+        items.forEach((item: Record<string, unknown>) => {
+            const code = String(item.ArticleCode || "").trim();
             if (!code) return;
-            const name = String(r.vehicleName || code).trim();
-            const targa = String(r.vehicleTarga || "").trim();
-            const driver = String(r.driverName || "").trim();
-            const studentCount = Number(r.studentCount ?? 0);
+            const name = String(item.ArticleName || code).trim();
 
             if (!map.has(code)) {
                 map.set(code, {
                     code,
                     name,
-                    targa,
-                    driver,
-                    studentCount,
+                    targa: "",
                 });
             }
         });
 
         return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
-    }, [rawRecords]);
+    }, [vehicleItemsResponse]);
 
     // Client-side quick search filter (name, code, targa, driver)
     const filteredRecords = useMemo(() => {
@@ -493,6 +561,120 @@ export default function VehicleCommissionReport() {
         }, 0);
     };
 
+    // Pay button conditions:
+    // Vehicle is mandatory, and either a valid month other than "ALL" or both valid start and end dates are selected
+    const selectedVehicleCode = useMemo(() => {
+        return extractVehicleCode(selectedVehicle, vehicleInputValue);
+    }, [selectedVehicle, vehicleInputValue]);
+
+    const isVehicleSelected = Boolean(selectedVehicleCode && selectedVehicleCode.toUpperCase() !== "ALL");
+
+    const selectedMonth = useMemo(() => {
+        if (typeof month === "string") return month.trim();
+        if (month && typeof month === "object") {
+            const m = month as Record<string, unknown>;
+            return String(m.value || m.month || m.name || "").trim();
+        }
+        return "";
+    }, [month]);
+
+    const isMonthSelected = Boolean(
+        selectedMonth &&
+        selectedMonth.toUpperCase() !== "ALL" &&
+        selectedMonth.toUpperCase() !== "ALL MONTHS"
+    );
+
+    const areDatesSelected = Boolean(isValidDateValue(startDate) && isValidDateValue(endDate));
+
+    const canShowPayButton = isVehicleSelected && (isMonthSelected || areDatesSelected);
+
+    // Pay commission mutation
+    const payMutation = useMutation({
+        mutationFn: (payload: PayVehicleCommissionPayload) => payVehicleCommission(payload),
+        onSuccess: (data) => {
+            const successMsg = data?.message || "Payment processed successfully";
+            toast.success(successMsg);
+            refetch();
+            queryClient.invalidateQueries({ queryKey: ["transport_vehicle_commission_report"] });
+        },
+        onError: (err: Error) => {
+            console.error("Payment error:", err);
+            toast.error(err?.message || "Failed to process payment");
+        },
+    });
+
+    // Pay button click handler
+    const handlePay = () => {
+        if (payMutation.isPending) return;
+
+        const vehicleCode = extractVehicleCode(selectedVehicle, vehicleInputValue);
+
+        if (!vehicleCode || vehicleCode.toUpperCase() === "ALL") {
+            toast.error("Please select a vehicle");
+            return;
+        }
+
+        if (!isMonthSelected && !areDatesSelected) {
+            toast.error("Please select a month or both start and end dates");
+            return;
+        }
+
+        const formattedStartDate = areDatesSelected ? formatDateValue(startDate) : undefined;
+        const formattedEndDate = areDatesSelected ? formatDateValue(endDate) : undefined;
+
+        if (areDatesSelected && formattedStartDate && formattedEndDate) {
+            const startD = dayjs(formattedStartDate);
+            const endD = dayjs(formattedEndDate);
+            if (startD.isAfter(endD)) {
+                toast.error("Start date cannot be after end date");
+                return;
+            }
+        }
+
+        const effectiveBranch = (
+            activeBranch ||
+            userDetail?.organizationunitdefinition?.[0]?.code ||
+            localStorage.getItem("activeBranch") ||
+            localStorage.getItem("branch") ||
+            ""
+        ).trim();
+
+        const effectiveUser = (
+            userDetail?.code ||
+            localStorage.getItem("code") ||
+            localStorage.getItem("userCode") ||
+            localStorage.getItem("user") ||
+            ""
+        ).trim();
+
+        if (!effectiveBranch) {
+            toast.error("Active branch is required to process payment");
+            return;
+        }
+
+        if (!effectiveUser) {
+            toast.error("Logged-in user information is required to process payment");
+            return;
+        }
+
+        const payload: PayVehicleCommissionPayload = {
+            vehicle: vehicleCode,
+            branch: effectiveBranch,
+            user: effectiveUser,
+        };
+
+        if (isMonthSelected && selectedMonth) {
+            payload.month = selectedMonth;
+        }
+
+        if (areDatesSelected && formattedStartDate && formattedEndDate) {
+            payload.startDate = formattedStartDate;
+            payload.endDate = formattedEndDate;
+        }
+
+        payMutation.mutate(payload);
+    };
+
     // Print handler
     const handlePrint = useReactToPrint({
         content: () => componentRef.current,
@@ -538,12 +720,24 @@ export default function VehicleCommissionReport() {
                                 id="vehicle-select"
                                 size="small"
                                 fullWidth
+                                freeSolo
                                 openOnFocus
                                 selectOnFocus
                                 options={availableVehicles}
                                 value={selectedVehicle}
-                                onChange={(_event, newValue: VehicleOption | null) => {
-                                    setSelectedVehicle(newValue);
+                                onChange={(_event, newValue: VehicleOption | string | null) => {
+                                    if (typeof newValue === "string") {
+                                        const trimmed = newValue.trim();
+                                        const matched = availableVehicles.find(
+                                            (v) =>
+                                                v.code.toLowerCase() === trimmed.toLowerCase() ||
+                                                v.name.toLowerCase() === trimmed.toLowerCase() ||
+                                                (v.targa && v.targa.toLowerCase() === trimmed.toLowerCase())
+                                        );
+                                        setSelectedVehicle(matched || { code: trimmed, name: trimmed, targa: "" });
+                                    } else {
+                                        setSelectedVehicle(newValue);
+                                    }
                                     setPage(0);
                                 }}
                                 inputValue={vehicleInputValue}
@@ -555,19 +749,24 @@ export default function VehicleCommissionReport() {
                                 }}
                                 getOptionLabel={(option) => {
                                     if (!option) return "";
+                                    if (typeof option === "string") return option;
                                     const targaStr = option.targa ? ` [${option.targa}]` : "";
-                                    return `${option.name}${targaStr} (${option.code})`;
+                                    return `${option.name || option.code}${targaStr} (${option.code || ""})`;
                                 }}
-                                isOptionEqualToValue={(option, val) => option.code === val?.code}
+                                isOptionEqualToValue={(option, val) => {
+                                    const oCode = typeof option === "string" ? option : option?.code;
+                                    const vCode = typeof val === "string" ? val : val?.code;
+                                    return Boolean(oCode && vCode && oCode === vCode);
+                                }}
                                 filterOptions={vehicleFilterOptions}
-                                loading={isLoading}
+                                loading={isVehiclesLoading}
                                 loadingText="Loading vehicles..."
                                 noOptionsText="No vehicles found"
                                 renderInput={(params) => (
                                     <TextField
                                         {...params}
                                         label="Vehicle"
-                                        placeholder="Search by name, Targa, or code..."
+                                        placeholder="Search by name or code..."
                                         size="small"
                                         InputProps={{
                                             ...params.InputProps,
@@ -584,6 +783,13 @@ export default function VehicleCommissionReport() {
                                 )}
                                 renderOption={(props, option, { inputValue }) => {
                                     const { key, ...otherProps } = props;
+                                    if (typeof option === "string") {
+                                        return (
+                                            <Box component="li" key={key || option} {...otherProps}>
+                                                <Typography variant="body2">{option}</Typography>
+                                            </Box>
+                                        );
+                                    }
                                     const nameMatches = match(option.name, inputValue, { insideWords: true });
                                     const nameParts = parse(option.name, nameMatches);
                                     const codeMatches = match(option.code, inputValue, { insideWords: true });
@@ -788,6 +994,26 @@ export default function VehicleCommissionReport() {
                                 sx={{ fontWeight: 400, textTransform: "none", px: 1.5 }}
                             >
                                 Clear Filter
+                            </Button>
+                        )}
+
+                        {canShowPayButton && (
+                            <Button
+                                size="small"
+                                variant="contained"
+                                color="success"
+                                startIcon={
+                                    payMutation.isPending ? (
+                                        <CircularProgress size={16} color="inherit" />
+                                    ) : (
+                                        <PaidOutlined fontSize="small" />
+                                    )
+                                }
+                                onClick={handlePay}
+                                disabled={payMutation.isPending}
+                                sx={{ fontWeight: 500, textTransform: "none", px: 1.5 }}
+                            >
+                                {payMutation.isPending ? "Processing..." : "Pay"}
                             </Button>
                         )}
                     </Stack>
