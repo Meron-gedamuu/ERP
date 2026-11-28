@@ -217,6 +217,11 @@ const router = createBrowserRouter(
           path: 'products/category',
           element: <AuthLayout routeGuard={Boolean(hasProductCategoryAccess)}><Category reference={2} description={'Product Category'} /></AuthLayout>
         },
+
+        {
+          path: 'set/category',
+          element: <AuthLayout routeGuard={Boolean(hasCategoryAccess)}><Category reference={3} description={'set Category'} /></AuthLayout>
+        },
         {
           path: 'items/newItem',
           element: <AuthLayout routeGuard={Boolean(hasItemGeneralTab)}><ItemForm mode="CREATE" reference={1} description={'Item'} /></AuthLayout>

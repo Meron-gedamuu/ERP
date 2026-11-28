@@ -75,6 +75,7 @@ import {
     payVehicleCommission,
     PayVehicleCommissionPayload,
 } from "../../../api/report/paymentReports/payVehicleCommission";
+import getItems from "../../../api/Warehouse/item/getItems";
 import NoReportDataFound from "../documentReport/noReportData";
 import DocumentPreview3 from "../../../components/V/preview/documentPreview3";
 import { DrawerHeader, drawerStateContext, drawerWidth } from "../../root";
@@ -379,31 +380,43 @@ export default function VehicleCommissionReport() {
     const serverPagination: VehicleCommissionPagination | null = apiResponse?.pagination ?? null;
     const serverTotal = serverPagination?.total ?? rawRecords.length;
 
-    // Vehicle options for Autocomplete (deduplicated from API)
+    // Fetch vehicle options from Warehouse getItems API (gslType = 36)
+    const vehicleBranch = (
+        activeBranch ||
+        userDetail?.organizationunitdefinition?.[0]?.code ||
+        localStorage.getItem("activeBranch") ||
+        localStorage.getItem("branch") ||
+        ""
+    ).trim();
+
+    const { data: vehicleItemsResponse, isLoading: isVehiclesLoading } = useQuery({
+        queryKey: ["vehicle_items", vehicleBranch, 36],
+        queryFn: () => getItems({ branch: vehicleBranch, type: 36 }),
+        enabled: Boolean(vehicleBranch),
+        staleTime: 1000 * 60 * 5,
+    });
+
+    // Vehicle options for Autocomplete (from getItems type=36)
     const availableVehicles: VehicleOption[] = useMemo(() => {
+        const items = Array.isArray(vehicleItemsResponse) ? vehicleItemsResponse : [];
         const map = new Map<string, VehicleOption>();
 
-        rawRecords.forEach((r) => {
-            const code = String(r.vehicleCode || "").trim();
+        items.forEach((item: Record<string, unknown>) => {
+            const code = String(item.ArticleCode || "").trim();
             if (!code) return;
-            const name = String(r.vehicleName || code).trim();
-            const targa = String(r.vehicleTarga || "").trim();
-            const driver = String(r.driverName || "").trim();
-            const studentCount = Number(r.studentCount ?? 0);
+            const name = String(item.ArticleName || code).trim();
 
             if (!map.has(code)) {
                 map.set(code, {
                     code,
                     name,
-                    targa,
-                    driver,
-                    studentCount,
+                    targa: "",
                 });
             }
         });
 
         return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
-    }, [rawRecords]);
+    }, [vehicleItemsResponse]);
 
     // Client-side quick search filter (name, code, targa, driver)
     const filteredRecords = useMemo(() => {
@@ -746,14 +759,14 @@ export default function VehicleCommissionReport() {
                                     return Boolean(oCode && vCode && oCode === vCode);
                                 }}
                                 filterOptions={vehicleFilterOptions}
-                                loading={isLoading}
+                                loading={isVehiclesLoading}
                                 loadingText="Loading vehicles..."
                                 noOptionsText="No vehicles found"
                                 renderInput={(params) => (
                                     <TextField
                                         {...params}
                                         label="Vehicle"
-                                        placeholder="Search by name, Targa, or code..."
+                                        placeholder="Search by name or code..."
                                         size="small"
                                         InputProps={{
                                             ...params.InputProps,

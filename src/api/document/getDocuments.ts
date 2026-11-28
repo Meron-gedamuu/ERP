@@ -14,7 +14,9 @@ interface queryDataType {
     pageSize?: number,
     page?: number,
     otherConsignee?: string,
-    otherConsigneeType?: string
+    otherConsigneeType?: string,
+    vehicle?: string,
+    month?: string
 }
 async function getDocuments(queryData: queryDataType) {
     const {
@@ -31,7 +33,9 @@ async function getDocuments(queryData: queryDataType) {
         pageSize,
         page,
         otherConsignee,
-        otherConsigneeType
+        otherConsigneeType,
+        vehicle,
+        month
     } = queryData
     let url = `${BASE_URL}voucher/lightvoucher/?voucherDefnition=${voucherDefnition}`
     if (code) url = `${url}&code=${code}`
@@ -44,6 +48,8 @@ async function getDocuments(queryData: queryDataType) {
     if (consignee) url = `${url}&consignee=${consignee}`
     if (otherConsignee) url = `${url}&otherConsignee=${otherConsignee}`
     if (otherConsigneeType) url = `${url}&otherConsigneeType=${otherConsigneeType}`
+    if (vehicle) url = `${url}&vehicle=${encodeURIComponent(vehicle)}`
+    if (month) url = `${url}&month=${encodeURIComponent(month)}`
     if (branch) url = `${url}&branch=${branch}`
     if (pageSize) url = `${url}&pageSize=${pageSize}`
     if (page) url = `${url}&page=${page}`

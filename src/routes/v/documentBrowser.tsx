@@ -20,6 +20,7 @@ import { sampleDocuments } from '../../Utils/sampleDocuments';
 import updateVoucherState from '../../api/document/upateDocumentState';
 import CustomAlert from '../../components/common/alert';
 import getStores from '../../api/Warehouse/store/getStores';
+import getItems from '../../api/Warehouse/item/getItems';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import getUsers from '../../api/User/getUsersForLogin';
@@ -323,6 +324,12 @@ export default function DocumentBrowser() {
     queryFn: () => getConfiguration({ reference: String(dId), attribute: 'Print Consignee Code' }),
     enabled: Boolean(activeBranch) && Boolean(dId)
   })
+  const { data: abgkSetting, isFetching: abgkSettingFetching, } = useQuery({
+    queryKey: ['abgk_settings', dId],
+    queryFn: () => getConfiguration({ reference: String(dId), attribute: 'Show Vehicle And Month As A Filter Criteria' }),
+    enabled: Boolean(activeBranch) && Boolean(dId)
+  })
+  const [showVehicleAndMonthFilters, setShowVehicleAndMonthFilters] = React.useState(false)
   const { data: consigneeRestrictionSetting, isLoading: restrictConsigneeSelectionByPermissionFetching } = useQuery({
     queryKey: ['restrict_consignee_selection_by_permission', dId],
     queryFn: () => getConfiguration({ reference: String(dId), attribute: 'Default Additional Charge Check' }),
@@ -461,6 +468,31 @@ export default function DocumentBrowser() {
   })
   const [state, setState] = React.useState<any>(null);
   const [stateInputValue, setStateInputvalue] = React.useState('');
+  const [openVehicles, setOpenVehicles] = React.useState(false);
+  const [vehicle, setVehicle] = React.useState<any>(null);
+  const [vehicleInputValue, setVehicleInputValue] = React.useState('');
+  const { data: vehicles, isLoading: vehiclesLoading } = useQuery({
+    queryKey: ['vehicles', activeBranch, 36],
+    queryFn: () => getItems({ branch: activeBranch, type: 36 }),
+    enabled: openVehicles && Boolean(activeBranch),
+  });
+  const vehicleFilterOptions = createFilterOptions({
+    stringify: (option: any) => `${option?.ArticleName || ''} ${option?.ArticleCode || ''}`,
+  });
+  const monthOptions = [
+    'Meskerem',
+    'Tikimt',
+    'Hidar',
+    'Tahsas',
+    'Tir',
+    'Yekatit',
+    'Megabit',
+    'Miazia',
+    'Ginbot',
+    'Sene',
+  ];
+  const [month, setMonth] = React.useState<string | null>(null);
+  const [monthInputValue, setMonthInputValue] = React.useState('');
   const [filteredActivities, setFilteredActiviteis] = React.useState<any[]>([])
   const { data: fieldFormat, isLoading: fieldFormatLoading } = useQuery({
     queryKey: ['get_fieldFormat', dId],
@@ -495,6 +527,8 @@ export default function DocumentBrowser() {
         consignee: consignee?.map((c: any) => c?.code)?.join(','),
         otherConsignee: otherConsigneeCodes.length > 0 ? otherConsigneeCodes.join(',') : undefined,
         otherConsigneeType: otherConsigneeTypes.length > 0 ? otherConsigneeTypes.join(',') : undefined,
+        vehicle: showVehicleAndMonthFilters ? vehicle?.ArticleCode : undefined,
+        month: showVehicleAndMonthFilters ? (month || undefined) : undefined,
         branch: !branchsesForFilter ? activeBranch : branch?.length > 0 ? branch?.map((b: any) => b?.code)?.join(',') : userDetail?.organizationunitdefinition?.map((b: any) => b?.code)?.join(','),
         pageSize: hasNonDateFilters ? undefined : pageSize,
         page: hasNonDateFilters ? undefined : page,
@@ -630,6 +664,19 @@ export default function DocumentBrowser() {
       }
     }
   }, [importSetting])
+
+  React.useEffect(() => {
+    if (Array.isArray(abgkSetting) && abgkSetting.length > 0) {
+      const conf = abgkSetting[0]
+      if (conf?.currentValue === 'True') {
+        setShowVehicleAndMonthFilters(true)
+      }
+      else {
+        setShowVehicleAndMonthFilters(false)
+      }
+    }
+  }, [abgkSetting])
+
   React.useEffect(() => {
     if (Array.isArray(consigneeRestrictionSetting) && consigneeRestrictionSetting.length > 0) {
       const conf = consigneeRestrictionSetting[0]
@@ -1891,6 +1938,86 @@ export default function DocumentBrowser() {
                         renderInput={(params) => <TextField {...params} label="State" />}
                       />
                     </Grid>
+                    {showVehicleAndMonthFilters && (
+                      <>
+                        <Grid item xs={12} sm={6}>
+                          <Autocomplete
+                            open={openVehicles}
+                            onOpen={() => setOpenVehicles(true)}
+                            onClose={() => setOpenVehicles(false)}
+                            loading={vehiclesLoading}
+                            value={vehicle}
+                            onChange={(_e: any, newValue: any) => {
+                              setVehicle(newValue);
+                            }}
+                            inputValue={vehicleInputValue}
+                            onInputChange={(_e: any, newValue: any) => {
+                              setVehicleInputValue(newValue);
+                            }}
+                            options={Array.isArray(vehicles) ? vehicles : []}
+                            filterOptions={vehicleFilterOptions}
+                            getOptionLabel={(option: any) => option?.ArticleName || ''}
+                            isOptionEqualToValue={(option: any, value: any) => option?.ArticleCode === value?.ArticleCode}
+                            renderInput={(params) => <TextField {...params} label="Vehicle" />}
+                            renderOption={(props, option, { inputValue }) => {
+                              const { key, ...restProps } = props as any;
+                              const nameMatches = match(option?.ArticleName || '', inputValue, { insideWords: true });
+                              const nameParts = parse(option?.ArticleName || '', nameMatches);
+                              const codeMatches = match(option?.ArticleCode || '', inputValue, { insideWords: true });
+                              const codeParts = parse(option?.ArticleCode || '', codeMatches);
+                              return (
+                                <Box key={option.ArticleCode} component='li' sx={{ display: "flex" }} {...restProps}>
+                                  <li style={{ flexGrow: 1 }}>
+                                    <div>
+                                      {nameParts.map((part: any, index: number) => (
+                                        <span
+                                          key={index}
+                                          style={{
+                                            fontWeight: part.highlight ? 700 : 400,
+                                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                          }}
+                                        >
+                                          {part.text}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </li>
+                                  <li>
+                                    <div>
+                                      {codeParts.map((part: any, index: number) => (
+                                        <span
+                                          key={index}
+                                          style={{
+                                            fontWeight: part.highlight ? 700 : 400,
+                                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                          }}
+                                        >
+                                          {part.text}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </li>
+                                </Box>
+                              );
+                            }}
+                          />
+                        </Grid>
+                        <Grid item xs={12} sm={6}>
+                          <Autocomplete
+                            options={monthOptions}
+                            value={month}
+                            onChange={(_e: any, newValue: string | null) => {
+                              setMonth(newValue);
+                            }}
+                            inputValue={monthInputValue}
+                            onInputChange={(_e: any, newValue: string) => {
+                              setMonthInputValue(newValue);
+                            }}
+                            renderInput={(params) => <TextField {...params} label="Month" />}
+                          />
+                        </Grid>
+                      </>
+                    )}
                   </Grid>
 
                   <Divider sx={{ m: 2, }} />
@@ -1906,7 +2033,9 @@ export default function DocumentBrowser() {
                           sourceStore ||
                           destinationStore ||
                           user ||
-                          state
+                          state ||
+                          vehicle ||
+                          month
                         );
                         setHasNonDateFilters(hasFilters);
 

@@ -119,6 +119,16 @@ const sideNavs = [
                 addNewPath: `/sets/newSet`,
                 hasNewPrevilage: canMantainProduct,
             },
+
+            {
+                description: "Set Category",
+                icon: <Tooltip placement='right' title="Category"><CategoryIcon fontSize='small' color='inherit' /></Tooltip>,
+                path: 'set/category',
+                name: 'set_category',
+                hiddelsen: false,
+                dataToPass: null,
+
+            },
         ]
     },
     {
