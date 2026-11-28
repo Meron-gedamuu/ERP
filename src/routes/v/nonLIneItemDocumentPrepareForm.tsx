@@ -210,9 +210,10 @@ interface NonLineItemDocumentFormProps {
   dialogDisplay?: boolean,
   internalRefDocument?: string,
   internalRefDocumentDef?: string,
+  isQuickEdit?: boolean,
 }
 export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormProps) {
-  const { mode, providedDocumentId, providedDocumentCode, providedDocumentTitle, onClose, customSuccessCallback, dialogDisplay, internalRefDocument, internalRefDocumentDef } = props
+  const { mode, providedDocumentId, providedDocumentCode, providedDocumentTitle, onClose, customSuccessCallback, dialogDisplay, internalRefDocument, internalRefDocumentDef, isQuickEdit } = props
   const loggedinUserCode = localStorage.getItem('code')
   const { docTitle, code } = useParams()
   const { smallScreen } = useSmallScreen();
@@ -890,15 +891,16 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
         period: null,
         remark: '',
         type: 'LKUP000000853',
-        latestObj: mode === 'EDIT' ? "OSD000000051" : "OSD000000043",
+        latestObj: mode === 'EDIT' ? isQuickEdit ? 'OSD000000112' : "OSD000000051" : "OSD000000043",
       },
       line_item_data: [],
       activity_data: {
         orgUnitDef: activeBranch,
         device: null,
         user: localStorage.getItem('code'),
-        activitiyDefinition: mode === 'EDIT' ? documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'EDITED')?.activityDefinition :
-          documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'PREPARED')?.activityDefinition,
+        activitiyDefinition: mode === 'EDIT' ?
+          isQuickEdit ? documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'Quick Edit')?.activityDefinition : documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'EDITED')?.activityDefinition :
+          documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'PREPARED')?.activityDefinition
       },
       voucher_value_data: {
         discount: 0,
@@ -972,14 +974,14 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
     setChangesWereMade(false)
 
   }, [consignee, documentNote])
-  React.useEffect(() => {
-    if (consignee) {
-      setMandatoryConsigneeError('');
-    }
-    else {
-      setMandatoryConsigneeError('Consignee is Mandatory')
-    }
-  }, [consignee])
+  // React.useEffect(() => {
+  //   if (consignee) {
+  //     setMandatoryConsigneeError('');
+  //   }
+  //   else {
+  //     setMandatoryConsigneeError('Consignee is Mandatory')
+  //   }
+  // }, [consignee])
   React.useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       if (changesWereMade) {
@@ -2044,7 +2046,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                                 )
                               }
                               {
-                                mode === 'EDIT' && providedNonLineitemReference?.length > 0 && (
+                                mode === 'EDIT' && providedNonLineitemReference?.length > 0 && !isQuickEdit && (
                                   <Stack
                                     spacing={.5}
                                     sx={{
@@ -2169,7 +2171,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                           </Grid>
                         </Grid>
                         {
-                          Array.isArray(documentReferences) && documentReferences?.length > 0 && !internalRefDocument && (
+                          !isQuickEdit && Array.isArray(documentReferences) && documentReferences?.length > 0 && !internalRefDocument && (
                             <Box>
                               <Paper
                                 sx={{

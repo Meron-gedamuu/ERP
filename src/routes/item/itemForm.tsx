@@ -119,6 +119,8 @@ export interface IFormulationData {
   portion: number,
   formulationCode?: string,
   productCode?: string
+  category?: any
+  parentItem?: any,
 }
 export default function ItemForm(props: ItemFormProps) {
   const { mode, reference, description } = props
@@ -143,6 +145,7 @@ export default function ItemForm(props: ItemFormProps) {
   const [defaultPrice, setDefaultPrice] = React.useState('')
   const [weight, setWeight] = React.useState('')
   const [height, setHeight] = React.useState('')
+  const [volume, setVolume] = React.useState('')
   const [width, setWidth] = React.useState('')
   const [length, setLength] = React.useState('')
   const [area, setArea] = React.useState('')
@@ -312,14 +315,18 @@ export default function ItemForm(props: ItemFormProps) {
     if (color) {
       formData.append('color', color)
     }
-    if (weight || height || width || length || area || unitPrice) {
+    if (weight || height || width || length || area || unitPrice || volume) {
       const weightValue = weight ? Number(weight) : 0
       const heightValue = height ? Number(height) : 0
+      const volumeValue = volume ? Number(volume) : 0
       const widthValue = width ? Number(width) : 0
       const lengthValue = length ? Number(length) : 0
       const areaValue = area ? Number(area) : 0
       const unitPriceValue = unitPrice ? Number(unitPrice) : 0
-      formData.append('physicalDimension', JSON.stringify({ weight: weightValue, height: heightValue, width: widthValue, length: lengthValue, area: areaValue, unitPrice: unitPriceValue }))
+      formData.append(
+        'physicalDimension',
+        JSON.stringify({ weight: weightValue, height: heightValue, width: widthValue, length: lengthValue, area: areaValue, unitPrice: unitPriceValue, volume: volume, volumeUnit: 'L' })
+      )
     }
     if (selectedImages?.length > 0) {
       selectedImages?.forEach((image: any, index: number) => {
@@ -1308,6 +1315,24 @@ export default function ItemForm(props: ItemFormProps) {
                                     spacing={.5}
                                   >
                                     <Typography variant='body2'>
+                                      {
+                                        `Volume (L)`
+                                      }
+                                    </Typography>
+                                    <TextField
+                                      value={volume}
+                                      onChange={(e) => {
+                                        const value = e.target.value;
+                                        const sanitizedValue = value.replace(/[^0-9.]/g, '');   // accept only numbers
+                                        setVolume(sanitizedValue)
+                                      }}
+                                      type="number"
+                                    />
+                                  </Stack>
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant='body2'>
                                       Area
                                     </Typography>
                                     <TextField
@@ -1318,7 +1343,6 @@ export default function ItemForm(props: ItemFormProps) {
                                         setArea(sanitizedValue)
                                       }}
                                       type="number"
-
                                     />
                                   </Stack>
                                   <Stack
@@ -1351,6 +1375,7 @@ export default function ItemForm(props: ItemFormProps) {
                                 <FormulationList
                                   formulationData={formulationData}
                                   setFormulationData={setFormulationData}
+                                  gslType={String(reference)}
                                 />
                               </CustomCollapse>
                             )

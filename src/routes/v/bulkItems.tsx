@@ -521,6 +521,12 @@ export default function BulkItems(props: BulkItemsProps) {
     },
   ];
   const [selectedItemsColumns, setSelectedItemColumns] = useState<GridColDef[]>(initialSelectedItemsColumns)
+  const isEmbaskuDomain = (typeof window !== 'undefined') && [
+    '72.62.21.78', '153.92.209.128', 'app.endurancealuminum.cloud',
+    'test.4loopes.com',
+    "endurance.4loop.tech",
+    'endurance.technotrendset.net',
+  ].includes(window.location.hostname);
   const { data: categories } = useQuery({
     queryKey: ['category',],
     queryFn: () => getCategories({
@@ -536,7 +542,7 @@ export default function BulkItems(props: BulkItemsProps) {
       {
         category: category?.code,
         documentDef,
-        branch: activeBranch,
+        branch: isEmbaskuDomain ? undefined : activeBranch,
       }
     ),
     enabled: Boolean(category),

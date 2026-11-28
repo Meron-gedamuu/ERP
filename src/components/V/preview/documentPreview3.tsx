@@ -2095,10 +2095,10 @@ const DocumentPreview3 = (props: previewProps) => {
                           )
                         }
                         {
-                          type === 'L' && !isVoid && (activities?.activity?.find((activity: any) => activity?.objectstateCode === 'OSD000000112')) &&
+                          !isVoid && (activities?.activity?.find((activity: any) => activity?.objectstateCode === 'OSD000000112')) &&
                           (
                             <>
-                              <Divider orientation="vertical" variant="middle" flexItem />
+                              {/* <Divider orientation="vertical" variant="middle" flexItem /> */}
                               <Tooltip title="Edit Document Detail Excluding Line Items">
                                 <Button
                                   variant='text'
@@ -2662,17 +2662,33 @@ const DocumentPreview3 = (props: previewProps) => {
           sx: { background: '#ebedef' }
         }}
       >
-        <MainDocumentForm
-          mode='EDIT'
-          providedDocumentCode={documentCode}
-          providedDocumentId={String(documentAttachmentInfo?.voucher_data?.voucherDefinition)}
-          providedDocumentTitle={documentAttachmentInfo?.voucher_data?.voucherDefinitionName}
-          hideLineitems
-          onClose={() => setOpenQuickEditModal(false)}
-          customSuccessCallback={handleDocumentDetailInvalidation}
-          isQuickEdit
-          dialogDisplay
-        />
+        {
+          type === 'L' ? (
+            <MainDocumentForm
+              mode='EDIT'
+              providedDocumentCode={documentCode}
+              providedDocumentId={String(documentAttachmentInfo?.voucher_data?.voucherDefinition)}
+              providedDocumentTitle={documentAttachmentInfo?.voucher_data?.voucherDefinitionName}
+              hideLineitems
+              onClose={() => setOpenQuickEditModal(false)}
+              customSuccessCallback={handleDocumentDetailInvalidation}
+              isQuickEdit
+              dialogDisplay
+            />
+          ) :
+            (
+              <NonLineItemDocumentForm
+                mode='EDIT'
+                providedDocumentCode={documentCode}
+                providedDocumentId={String(documentAttachmentInfo?.voucher_data?.voucherDefinition)}
+                providedDocumentTitle={documentAttachmentInfo?.voucher_data?.voucherDefinitionName}
+                onClose={() => setOpenQuickEditModal(false)}
+                customSuccessCallback={handleDocumentDetailInvalidation}
+                isQuickEdit
+                dialogDisplay
+              />
+            )
+        }
       </Dialog>
       <Dialog
         open={openVoidReason}

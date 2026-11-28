@@ -17,6 +17,7 @@ import { randomId } from "@mui/x-data-grid-generator";
 import ImageUploader from "../../item/imageUploader";
 import RecentTransaction from "../../item/itemRecentTransaction";
 import SetItemsDisplay from "./setItemDisplay";
+import ProductFormulation from "../../item/productFormulation";
 export const StyledTableCell = styled(TableCell)(({ theme }) => ({
     [`&.${tableCellClasses.head}`]: {
         color: theme.palette.common.black,
@@ -53,8 +54,8 @@ function CustomTabPanel(props: TabPanelProps) {
         <div
             role="tabpanel"
             hidden={value !== index}
-            id={`item-tabpanel-${index}`}
-            aria-labelledby={`item-tab-${index}`}
+            id={`set-tabpanel-${index}`}
+            aria-labelledby={`set-tab-${index}`}
             {...other}
         >
             {value === index && (
@@ -67,8 +68,8 @@ function CustomTabPanel(props: TabPanelProps) {
 }
 function a11yProps(index: number) {
     return {
-        id: `item-tab-${index}`,
-        'aria-controls': `item-tabpanel-${index}`,
+        id: `set-tab-${index}`,
+        'aria-controls': `set-tabpanel-${index}`,
     };
 }
 export interface ImageType {
@@ -221,8 +222,9 @@ export default function SetDetails(props: ItemDetailProps) {
                                 <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
                                     <Tabs value={value} onChange={handleChange} aria-label="item-detail-tabs">
                                         <Tab label="Overview" {...a11yProps(0)} />
-                                        <Tab label="Recent Transactions" {...a11yProps(2)} />
-                                        <Tab label="History" {...a11yProps(4)} />
+                                        <Tab label="Recent Transactions" {...a11yProps(1)} />
+                                        <Tab label="Formulation" {...a11yProps(2)} />
+                                        <Tab label="History" {...a11yProps(3)} />
                                     </Tabs>
                                 </Box>
                                 <CustomTabPanel value={value} index={0}>
@@ -454,32 +456,32 @@ export default function SetDetails(props: ItemDetailProps) {
                                                 xs={12}
                                                 sm={8}
                                             >
-                                               {
-                                                SetDetail?.package && (
-                                                    <SetItemsDisplay
-                                                      baseItems={SetDetail?.package?.package_item?.map((pItem:any,index:number)=>({
-                                                        id: `${pItem?.code}-${index}`,
-                                                        itemCode: pItem?.code,
-                                                        itemName: pItem?.name,
-                                                        quantity: pItem?.quantity,
-                                                        uom: pItem?.uom_description
-                                                      }))}
-                                                      variantGroups={
-                                                        SetDetail?.package?.variation?.map((varItem:any)=>({
-                                                        id:varItem?.id,
-                                                        name:varItem?.description,
-                                                        items:varItem?.items?.map((vI:any,index:number)=>({
-                                                            id: `${vI?.code}-${index}`,
-                                                            itemCode: vI?.code,
-                                                            itemName: vI?.name,
-                                                            quantity: vI?.quantity,
-                                                            uom: vI?.uom_description
-                                                        }))
-                                                      }))
-                                                    }
-                                                    />
-                                                )
-                                               }
+                                                {
+                                                    SetDetail?.package && (
+                                                        <SetItemsDisplay
+                                                            baseItems={SetDetail?.package?.package_item?.map((pItem: any, index: number) => ({
+                                                                id: `${pItem?.code}-${index}`,
+                                                                itemCode: pItem?.code,
+                                                                itemName: pItem?.name,
+                                                                quantity: pItem?.quantity,
+                                                                uom: pItem?.uom_description
+                                                            }))}
+                                                            variantGroups={
+                                                                SetDetail?.package?.variation?.map((varItem: any) => ({
+                                                                    id: varItem?.id,
+                                                                    name: varItem?.description,
+                                                                    items: varItem?.items?.map((vI: any, index: number) => ({
+                                                                        id: `${vI?.code}-${index}`,
+                                                                        itemCode: vI?.code,
+                                                                        itemName: vI?.name,
+                                                                        quantity: vI?.quantity,
+                                                                        uom: vI?.uom_description
+                                                                    }))
+                                                                }))
+                                                            }
+                                                        />
+                                                    )
+                                                }
                                             </Grid>
                                             <Grid
                                                 item
@@ -492,10 +494,38 @@ export default function SetDetails(props: ItemDetailProps) {
                                     </Stack>
                                 </CustomTabPanel >
 
-                                <CustomTabPanel value={value} index={2}>
+                                <CustomTabPanel value={value} index={1}>
                                     <RecentTransaction />
                                 </CustomTabPanel>
-                                <CustomTabPanel value={value} index={4}>
+                                <CustomTabPanel value={value} index={2}>
+                                    <ProductFormulation
+                                        formulationData={
+                                            SetDetail?.formulation?.map((formula: any) => ({
+                                                id: formula?.formulationCode,
+                                                description: formula?.productDescription,
+                                                totalCost: formula?.prodctCost,
+                                                portion: formula?.portion || 1,
+                                                rawMaterials: formula?.items?.map((rawMaterial: any) => (
+                                                    {
+                                                        id: rawMaterial?.article,
+                                                        itemCode: rawMaterial?.article,
+                                                        itemName: rawMaterial?.articleName,
+                                                        qty: rawMaterial?.quantity,
+                                                        unitCost: rawMaterial?.unitCost,
+                                                        totalCost: rawMaterial?.unitCost * rawMaterial?.quantity,
+                                                        formulationCode: rawMaterial?.code,
+                                                        uomCode: rawMaterial?.uom,
+                                                        uomDesc: rawMaterial?.uomDescription || '',
+                                                    }
+                                                ))
+                                            }))
+                                        }
+                                        productName={SetDetail?.article_info?.name}
+                                        articleCode={SetDetail?.article_info?.code}
+                                        gslType={'3'}
+                                    />
+                                </CustomTabPanel>
+                                <CustomTabPanel value={value} index={3}>
                                     History
                                 </CustomTabPanel>
                             </Box >

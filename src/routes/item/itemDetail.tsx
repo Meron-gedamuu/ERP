@@ -823,6 +823,7 @@ export default function ItemDetail(props: ItemDetailProps) {
                     }
                     productName={ItemDetail?.article_info?.name}
                     articleCode={ItemDetail?.article_info?.code}
+                    gslType={String(reference)}
                   />
                 </CustomTabPanel>
                 <CustomTabPanel value={value} index={4}>

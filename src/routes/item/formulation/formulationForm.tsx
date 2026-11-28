@@ -20,6 +20,7 @@ import updateFormulation from "../../../api/menu/updateFormulation";
 import getLookups from "../../../api/common/getLookups";
 import createFormulation from "../../../api/menu/createFormulation";
 import getFormulation from "../../../api/menu/getFormulation";
+import getCategories from "../../../api/Warehouse/category/getCategories";
 export interface IRawMaterialsRow {
   id: string,
   itemCode: string,
@@ -38,10 +39,13 @@ interface IFormulationFormProps {
   onSave?: (data: IFormulationData) => void,
   mode: 'CREATE' | 'EDIT',
   formulationToUpdate: IFormulationData | undefined
-  ArticleCode?: string
+  ArticleCode?: string,
+  enableCategoryAndParentItem?: boolean,
+  gslType?: string,
 }
 export default function FormulationForm(props: IFormulationFormProps) {
-  const { onClose, onSave, mode, formulationToUpdate, ArticleCode } = props
+  const { onClose, onSave, mode, formulationToUpdate, ArticleCode, enableCategoryAndParentItem, gslType } = props
+  console.log('update data', formulationToUpdate)
   const initialRowState: IRawMaterialsRow = {
     id: randomId(),
     itemCode: '',
@@ -63,11 +67,18 @@ export default function FormulationForm(props: IFormulationFormProps) {
   const [product, setProduct] = useState<any>(null);
   const [productInputValue, setProductInputValue] = useState('');
   const [openProduct, setOpenProduct] = useState(false)
+  const [openParentItem, setOpenParentItem] = useState(false)
   const onlyOneItemLeft = rawMaterials?.length === 1
   const { activeBranch } = useContext(BranchContext)
   const theme = useTheme();
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const emptyRowsExist = rawMaterials?.some((item) => !item?.itemCode) // check if there are empty rows in line item table
+  const [openCategory, setOpenCategory] = useState(false)
+  const [category, setCategory] = useState<any>(null)
+  const [categoryInputValue, setCategoryInputValue] = useState('')
+  const [parentItem, setParentItem] = useState<any>(null)
+  const [parentItemInputValue, setParentItemInputValue] = useState('')
+  const [providedTotalCost, setProvidedTotalCost] = useState('0')
   const { data: uoms, isLoading: uomsLoading } = useQuery({
     queryKey: ['units2'],
     queryFn: () => getLookups('Unit of Measurement', 'CoMP000000003'),
@@ -81,10 +92,21 @@ export default function FormulationForm(props: IFormulationFormProps) {
     queryFn: () => getItems({ branch: activeBranch, type: 2 }),
     enabled: openProduct
   })
+  const { data: parentItems, isLoading: parentsItemLoading } = useQuery({
+    queryKey: ['get_parent_items', activeBranch],
+    queryFn: () => getItems({ branch: activeBranch, type: 3 }),
+    enabled: openParentItem
+  })
   const { data: productFormulations, isLoading: productFormulationLoading } = useQuery({
     queryKey: ['get_formulation_by_product', product],
     queryFn: () => getFormulation(product?.ArticleCode),
     enabled: Boolean(product)
+  })
+  const queryData = { component: 'CoMP000000060', reference: gslType as string }
+  const { data: categories, isLoading: categoriesLoading } = useQuery({
+    queryKey: ['category_list', gslType],
+    queryFn: () => getCategories(queryData),
+    enabled: enableCategoryAndParentItem && Boolean(gslType) && openCategory
   })
   const [formulationToClone, setFormulationToClone] = useState<any>(null)
   const [formulationToCloneInputValue, setFormulationToCloneInputValue] = useState('')
@@ -150,7 +172,7 @@ export default function FormulationForm(props: IFormulationFormProps) {
       setRawMaterials(rowsCopy)
     }
   }
-  const totalCost = useMemo(() => {
+  const totalCost = providedTotalCost ? Number(providedTotalCost) : useMemo(() => {
     return rawMaterials?.filter((row) => row?.itemCode).reduce((acc, cv) => acc + (Number(cv.qty) * Number(cv?.unitCost)), 0)
   }, [rawMaterials])
   const clearData = () => {
@@ -190,7 +212,9 @@ export default function FormulationForm(props: IFormulationFormProps) {
           )),
           totalCost: formulationData?.prodctCost,
           portion: formulationData?.portion,
-          productCode: formulationData?.product
+          productCode: formulationData?.product,
+          category: category,
+          parentItem: parentItem
         })
         onClose();
       }
@@ -202,6 +226,9 @@ export default function FormulationForm(props: IFormulationFormProps) {
       setRemark(formulationToUpdate.remark || '')
       setRawMaterials(formulationToUpdate.rawMaterials);
       setPortion(String(formulationToUpdate.portion));
+      if (formulationToUpdate?.totalCost) {
+        setProvidedTotalCost(String(formulationToUpdate?.totalCost))
+      }
     }
   }, [mode, formulationToUpdate])
   useEffect(() => {
@@ -253,6 +280,8 @@ export default function FormulationForm(props: IFormulationFormProps) {
             portion: Number(portion),
             product: ArticleCode,
             reference: ArticleCode,
+            parentItemCode: parentItem ? parentItem?.ArticleCode : undefined,
+            categoryCode: category ? category?.code : undefined,
           }
           if (formulationToUpdate) {
             payload.formulationCode = formulationToUpdate?.id
@@ -268,7 +297,9 @@ export default function FormulationForm(props: IFormulationFormProps) {
             rawMaterials,
             totalCost,
             portion: Number(portion),
-            productCode: ArticleCode
+            productCode: ArticleCode,
+            category: category,
+            parentItem: parentItem
           })
         }
         onClose();
@@ -421,8 +452,126 @@ export default function FormulationForm(props: IFormulationFormProps) {
         required
         label={"Portion"}
       />
+      {
+        enableCategoryAndParentItem && (
+          <Autocomplete
+            options={categories || []}
+            value={category}
+            onChange={(event: any, newValue: any) => {
+
+              setCategory(newValue)
+            }}
+            inputValue={categoryInputValue}
+            onInputChange={(event, newInputValue) => {
+              setCategoryInputValue(newInputValue);
+            }}
+            open={openCategory}
+            onOpen={() => setOpenCategory(true)}
+            onClose={() => setOpenCategory(false)}
+            loading={categoriesLoading}
+            renderInput={(params) => <TextField {...params} label="Category" />}
+            getOptionLabel={(option: any) => option?.description}
+            renderOption={(props, option, { inputValue }) => {
+              const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+              const descriptionParts = parse(option.description, descriptionMatches);
+              return (
+
+                <Box component='li' sx={{ display: "flex" }} {...props} >
+                  <li style={{ flexGrow: 1 }}>
+                    <div>
+                      {descriptionParts?.map((part: any, index: number) => (
+                        <span
+                          key={index}
+                          style={{
+                            fontWeight: part.highlight ? 700 : 400,
+                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                          }}
+                        >
+                          {part.text.toUpperCase()}
+                        </span>
+                      ))}
+                    </div>
+                  </li>
+                </Box>
+
+              );
+            }}
+          />
+
+        )
+      }
+      {
+        enableCategoryAndParentItem && (
+          <Autocomplete
+            options={
+              parentItems || []
+            }
+            renderInput={(params) => <TextField {...params}
+              label={`Parent Item`}
+            />}
+            open={openParentItem}
+            loading={parentsItemLoading}
+            onOpen={() => setOpenParentItem(true)}
+            onClose={() => setOpenParentItem(false)}
+            value={parentItem}
+            inputValue={parentItemInputValue}
+            onInputChange={(_, newValue) => (
+              setParentItemInputValue(newValue)
+            )}
+            filterOptions={articleFilterOptions}
+            onChange={(_, newValue) => {
+              setParentItem(newValue)
+            }}
+            getOptionLabel={(option: any) => `${option.ArticleName}`}
+            renderOption={(props, option, { inputValue }) => {
+              const nameMatches = match(option.ArticleName, inputValue, { insideWords: true });
+              const nameParts = parse(option.ArticleName, nameMatches);
+              const codeMatches = match(option.ArticleCode, inputValue, { insideWords: true });
+              const codeParts = parse(option.ArticleCode, codeMatches);
+              return (
+
+                <Box component='li' sx={{ display: "flex" }} {...props} >
+                  <li style={{ flexGrow: 1 }}>
+                    <div>
+                      {nameParts.map((part: any, index: number) => (
+                        <span
+                          key={index}
+                          style={{
+                            fontWeight: part.highlight ? 700 : 400,
+                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                          }}
+                        >
+                          {part.text.toLowerCase()}
+                        </span>
+                      ))}
+                    </div>
+                  </li>
+
+                  <li>
+                    <div>
+                      {codeParts.map((part: any, index: number) => (
+                        <span
+                          key={index}
+                          style={{
+                            fontWeight: part.highlight ? 700 : 400,
+                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                          }}
+                        >
+                          {part.text}
+                        </span>
+                      ))}
+                    </div>
+                  </li>
+
+                </Box>
+
+              );
+            }}
+          />
+        )
+      }
       <Stack
-        spacing={1}
+        spacing={2}
         sx={{
           height: 'calc(100vh - 260px)',
         }}
@@ -783,16 +932,30 @@ export default function FormulationForm(props: IFormulationFormProps) {
             </TableBody>
           </Table>
         </TableContainer>
-        <Typography
-          sx={{
-            alignSelf: 'flex-end'
-          }}
-          variant="h6"
-        >
-          {
-            `Total Cost : ${totalCost}`
-          }
-        </Typography>
+        {
+          <Stack
+            sx={{
+              alignSelf: 'flex-end',
+              alignItems: 'center'
+            }}
+            spacing={1}
+            direction={'row'}
+          >
+            <TextField
+              label="Manually Provide Total Cost"
+              value={providedTotalCost}
+              onChange={(e) => setProvidedTotalCost(e.target.value)}
+              type="number"
+            />
+            <Typography
+              variant="h6"
+            >
+              {
+                `Total Cost : ${totalCost}`
+              }
+            </Typography>
+          </Stack>
+        }
       </Stack>
       <TrapFocus open disableAutoFocus disableEnforceFocus>
         <Fade appear={false} in={true}>

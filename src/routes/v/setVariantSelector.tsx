@@ -10,6 +10,7 @@ import getItemDetailForDocument from "../../api/Warehouse/item/getItemDetailForD
 import { useQuery } from "@tanstack/react-query";
 import { FadingBalls } from "react-cssfx-loading";
 import { randomId } from "@mui/x-data-grid-generator";
+import SetProductSelector from "./setProductSelector";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface VariantItem {
@@ -38,6 +39,7 @@ interface SetVariantSelectorProps {
   variantSelectionMandatory?: boolean;
   variantsAreMutualyExclusive?: boolean;
   showVariantsGroupsInTabs?: boolean;
+  associatedProductsMandatory?: boolean;
   variantData?: VariantGroup[];
   providedSelectedVariants: {
     groupId: string;
@@ -394,6 +396,7 @@ export default function SetVariantSelector(props: SetVariantSelectorProps) {
     onClose, lineItemId, variantData, handleSetVariantItemSelection,
     providedSelectedVariants, itemCode, dId,
     variantSelectionMandatory, variantsAreMutualyExclusive, showVariantsGroupsInTabs = false,
+    associatedProductsMandatory = false,
   } = props;
 
   const [itemVariants, setItemVariants] = useState<VariantGroup[]>([]);
@@ -405,7 +408,7 @@ export default function SetVariantSelector(props: SetVariantSelectorProps) {
   const { data: itemDetails, isLoading } = useQuery({
     queryKey: ["multiple_item_details", itemCode],
     queryFn: () => getItemDetailForDocument({ itemCodes: itemCode, documentDef: dId as string }),
-    enabled: Boolean(itemCode) && Boolean(dId),
+    enabled: Boolean(itemCode) && Boolean(dId) && !associatedProductsMandatory,
   });
 
   // ── Handlers ──────────────────────────────────────────────────────────────
@@ -466,6 +469,20 @@ export default function SetVariantSelector(props: SetVariantSelectorProps) {
 
   // ── Dims ──────────────────────────────────────────────────────────────────
   const modalH = smallScreen ? "100dvh" : 680;
+
+  if (associatedProductsMandatory) {
+    return (
+      <SetProductSelector
+        onClose={onClose}
+        lineItemId={lineItemId}
+        selectionMandatory={variantSelectionMandatory}
+        mutuallyExclusive={variantsAreMutualyExclusive}
+        showGroupsInTabs={true}
+        providedSelectedProducts={providedSelectedVariants}
+        handleSetProductSelection={handleSetVariantItemSelection}
+      />
+    );
+  }
 
   return (
     <Box

@@ -91,7 +91,6 @@ import getQtySumByUom from '../../Utils/getQtySumByUom';
 import DateExtn, { createDateExtnValue, createEmptyDateExtnValue, DateExtnValue, findExistingDateExtension, getEmptyDateExtnValues } from './DateExtn';
 import getConsigneeInfo from '../../api/consignees/getConsigneeInfo';
 import LineitemFormulationForm from './LineitemFormulationForm';
-import ProductFormulation from '../item/productFormulation';
 dayjs.extend(utc)
 export interface SerialData {
   id: string,
@@ -581,6 +580,8 @@ export default function MainDocumentForm(props: DocumentProps) {
   const maxNoOfLineitem = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Max Line Item')
   const variantsAreMutualyExclusive = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Set Variant Groups Are Mutually Exclusive')?.currentValue === 'True'
   const showVariantsGroupsInTabs = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Show Variant Groups In Tabs')?.currentValue === 'True'
+  const associatedProductsMandatory = true;
+  // documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Associated Product Is Mandatory')?.currentValue === 'True'
 
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     '72.62.21.78', '153.92.209.128', 'app.endurancealuminum.cloud',
@@ -588,6 +589,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     "endurance.4loop.tech",
     'endurance.technotrendset.net',
   ].includes(window.location.hostname);
+
   const { data: paymentMethods, } = useQuery({
     queryKey: ['paymentMethods'],
     queryFn: () => getLookups('Payment Methods', 'CoMP000000188'),
@@ -8836,8 +8838,9 @@ export default function MainDocumentForm(props: DocumentProps) {
           itemCode={(mode === 'EDIT' || mode === 'REFERENCE') ? lineItemRows.find((row) => row.id === selectedSetLineitem)?.itemCode : undefined}
           dId={dId}
           variantSelectionMandatory={setVariantSelectionMandatory}
-          showVariantsGroupsInTabs={true}
-          variantsAreMutualyExclusive={true}
+          showVariantsGroupsInTabs={showVariantsGroupsInTabs}
+          variantsAreMutualyExclusive={variantsAreMutualyExclusive}
+          associatedProductsMandatory={associatedProductsMandatory}
         />
       </Dialog>
       <Dialog
