@@ -1,4 +1,4 @@
-import { Box, Divider, Button, Paper, Drawer, Tooltip, Menu, MenuItem, CircularProgress, Popover, Modal, ButtonGroup, TableContainer, Table, TableHead, TableBody, TableRow, Autocomplete, TextField, TableCell, Dialog, DialogContent, DialogContentText, DialogActions, Slide, ToggleButton, ToggleButtonGroup } from '@mui/material'
+import { Box, Divider, Button, Paper, Drawer, Tooltip, Menu, MenuItem, CircularProgress, Popover, Modal, ButtonGroup, TableContainer, Table, TableHead, TableBody, TableRow, Autocomplete, TextField, TableCell, Dialog, DialogContent, DialogContentText, DialogActions, Slide, ToggleButton, ToggleButtonGroup, InputAdornment } from '@mui/material'
 import { Typography, Stack } from '@mui/material'
 import React, { useEffect, useState } from 'react'
 import { useTheme } from '@mui/material/styles'
@@ -22,7 +22,7 @@ import useSmallScreen from '../../../Utils/hooks/useSmallScreen';
 import getConfiguration from '../../../api/common/getConfigurationSetting';
 import PreviewFooterComponent from './footerComponent';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
-import { Add, ArrowBack, AttachFile, DeleteOutlineOutlined, Folder, FolderOpen, FormatListNumberedRtlOutlined, Launch, LaunchOutlined, LocalShipping, SwapHoriz, Upload } from '@mui/icons-material';
+import { Add, ArrowBack, AttachFile, DeleteOutlineOutlined, Folder, FolderOpen, FormatListNumberedRtlOutlined, Launch, LaunchOutlined, LocalShipping, Search, SwapHoriz, Upload } from '@mui/icons-material';
 import { useDropzone } from 'react-dropzone';
 import getDocumentReferenceInfo from '../../../api/document/getDocumentReferenceInfo';
 import getLineItemReferenceHistory from '../../../api/document/getLineItemReferenceHistory';
@@ -169,6 +169,7 @@ const DocumentPreview3 = (props: previewProps) => {
   const [selectedScheduleIds, setSelectedScheduleIds] = React.useState<string[]>([])
   const [assignedQuantities, setAssignedQuantities] = React.useState<Record<string, string>>({})
   const [assignedQtyErrors, setAssignedQtyErrors] = React.useState<Record<string, string>>({})
+  const [scheduleSearchQuery, setScheduleSearchQuery] = React.useState('')
   const { data: brandingDetails } = useQuery({
     queryKey: ['get_branding_detail'],
     queryFn: () => getBrandingDetails(),
@@ -224,6 +225,7 @@ const DocumentPreview3 = (props: previewProps) => {
       setSelectedScheduleIds([]);
       setAssignedQuantities({});
       setAssignedQtyErrors({});
+      setScheduleSearchQuery('');
       setOpenAssignScheduleModal(false);
       queryClient.invalidateQueries({ queryKey: ['document_info', documentCode] });
       queryClient.invalidateQueries({ queryKey: ['assign_schedules', assignArticleCode] });
@@ -2550,6 +2552,8 @@ const DocumentPreview3 = (props: previewProps) => {
           if (reassignScheduleMutation.isPending) return;
           setSelectedScheduleIds([]);
           setAssignedQuantities({});
+          setAssignedQtyErrors({});
+          setScheduleSearchQuery('');
           setOpenAssignScheduleModal(false);
         }}
         TransitionComponent={Transition}
@@ -2570,6 +2574,8 @@ const DocumentPreview3 = (props: previewProps) => {
               onClick={() => {
                 setSelectedScheduleIds([]);
                 setAssignedQuantities({});
+                setAssignedQtyErrors({});
+                setScheduleSearchQuery('');
                 setOpenAssignScheduleModal(false);
               }}
             >
@@ -2577,18 +2583,87 @@ const DocumentPreview3 = (props: previewProps) => {
             </IconButton>
           </Stack>
           <Divider />
+          <TextField
+            size="small"
+            placeholder="search here..."
+            value={scheduleSearchQuery}
+            onChange={(e) => setScheduleSearchQuery(e.target.value)}
+            sx={{ width: 280, maxWidth: '100%' }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <Search fontSize="small" />
+                </InputAdornment>
+              ),
+              endAdornment: scheduleSearchQuery ? (
+                <InputAdornment position="end">
+                  <IconButton size="small" onClick={() => setScheduleSearchQuery('')}>
+                    <CloseIcon fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              ) : null,
+            }}
+          />
           <Box sx={{ flex: 1, overflow: 'auto' }}>
-            {!assignArticleCode ? (
-              <Typography color="text.secondary">No article code found for this document.</Typography>
-            ) : availableSchedulesLoading ? (
-              <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
-                <FadingBalls color="black" />
-              </Box>
-            ) : availableSchedulesError ? (
-              <Typography color="error">Failed to load available schedules.</Typography>
-            ) : availableSchedules.length === 0 ? (
-              <Typography color="text.secondary">No in-progress or pending schedules found for this article.</Typography>
-            ) : (
+            {(() => {
+              const q = scheduleSearchQuery.trim().toLowerCase();
+              const filteredSchedules = !q
+                ? availableSchedules
+                : availableSchedules.filter((row: any) => {
+                    const rawSite =
+                      row?.site ||
+                      row?.siteName ||
+                      row?.site_name ||
+                      row?.project ||
+                      row?.projectName ||
+                      row?.lqprojectname1 ||
+                      row?.customerSite ||
+                      row?.customer?.site ||
+                      row?.consignee?.site;
+                    const site =
+                      (typeof rawSite === 'object' && rawSite !== null
+                        ? rawSite?.name || rawSite?.site || rawSite?.code
+                        : rawSite) || '';
+                    const fields = [
+                      row?.customerName,
+                      row?.consignee,
+                      row?.customer,
+                      site,
+                      row?.name,
+                      row?.productName,
+                      row?.productCode,
+                      row?.quantity,
+                      row?.producedQuantity,
+                      row?.code,
+                      row?.scheduleCode,
+                      row?.id,
+                    ];
+                    return fields.some((val) =>
+                      val !== null && val !== undefined && String(val).toLowerCase().includes(q)
+                    );
+                  });
+
+              if (!assignArticleCode) {
+                return <Typography color="text.secondary">No article code found for this document.</Typography>;
+              }
+              if (availableSchedulesLoading) {
+                return (
+                  <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+                    <FadingBalls color="black" />
+                  </Box>
+                );
+              }
+              if (availableSchedulesError) {
+                return <Typography color="error">Failed to load available schedules.</Typography>;
+              }
+              if (availableSchedules.length === 0) {
+                return <Typography color="text.secondary">No in-progress or pending schedules found for this article.</Typography>;
+              }
+              if (filteredSchedules.length === 0) {
+                return <Typography color="text.secondary">No schedules match your search.</Typography>;
+              }
+
+              return (
               <TableContainer component={Paper} variant="outlined">
                 <Table size="small">
                   <TableHead>
@@ -2602,7 +2677,7 @@ const DocumentPreview3 = (props: previewProps) => {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {availableSchedules.map((row: any, idx: number) => {
+                    {filteredSchedules.map((row: any, idx: number) => {
                       const qty = Number(row?.quantity || 0);
                       const produced = Number(row?.producedQuantity || 0);
                       const rowRemainingQty = Math.max(0, qty - produced);
@@ -2704,7 +2779,8 @@ const DocumentPreview3 = (props: previewProps) => {
                   </TableBody>
                 </Table>
               </TableContainer>
-            )}
+              );
+            })()}
           </Box>
           <Divider />
           {(() => {
@@ -2779,6 +2855,8 @@ const DocumentPreview3 = (props: previewProps) => {
                     onClick={() => {
                       setSelectedScheduleIds([]);
                       setAssignedQuantities({});
+                      setAssignedQtyErrors({});
+                      setScheduleSearchQuery('');
                       setOpenAssignScheduleModal(false);
                     }}
                   >
