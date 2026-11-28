@@ -578,7 +578,8 @@ export default function MainDocumentForm(props: DocumentProps) {
   const useSourceDocumentDateOnReference = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Enable Mobile Transaction')?.currentValue === 'True'
   const userHasNotConsigneeSlectionPermission = documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'YOURS ONLY')
   const maxNoOfLineitem = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Max Line Item')
-  const variantsAreMutualyExclusive = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Set Variant Groups Are Mutually Exclusive')?.currentValue === 'True'
+  const variantsAreMutualyExclusive = true
+  // documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Set Variant Groups Are Mutually Exclusive')?.currentValue === 'True'
   const showVariantsGroupsInTabs = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Show Variant Groups In Tabs')?.currentValue === 'True'
   const associatedProductsMandatory = true;
   // documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Associated Product Is Mandatory')?.currentValue === 'True'
@@ -930,7 +931,36 @@ export default function MainDocumentForm(props: DocumentProps) {
     setSelectedLineitemSubstitute([])
   }
   const [selectedSetVariants, setSelectedSetVariants] = React.useState<ISelectedVariants[]>([])
-  const handleSetVariantItemSelection = (lineItemId: string, variantData: { groupId: string, groupDescription: string, itemCode: string, itemName: string, quantity: number }[]) => {
+  // console.log('selected variants', selectedSetVariants)
+  const handleSetVariantItemSelection = (lineItemId: string, variantData: { groupId: string, groupDescription: string, itemCode: string, itemName: string, quantity: number, price?: number, totalCost?: number }[]) => {
+    if (associatedProductsMandatory && variantData.length > 0) {
+      const computedUnitAmnt = variantData.reduce(
+        (sum, item) => sum + (Number(item.price) || 0) + (Number(item.totalCost) || 0),
+        0
+      );
+      setLineItemRows((prevRows) =>
+        prevRows.map((row) => {
+          if (row.id !== lineItemId) return row;
+          const unitAmnt = computedUnitAmnt.toFixed(Number(roundDigitUnitPrice || 5));
+          const quantity = Number(row?.Qty) || 0;
+          const taxVal = row?.taxValue || 0;
+          const calculatedUnitPrice = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(unitAmnt) / (1 + taxVal / 100)) : Number(unitAmnt);
+          const taxAmount = valueType === 'NotApplicable' ? 0 :
+            valueIsTaxInclusive ?
+              (quantity * Number(unitAmnt)) / (1 + (taxVal / 100)) * (taxVal / 100)
+              :
+              (taxVal / 100) * (quantity * Number(unitAmnt));
+          const totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (quantity * Number(unitAmnt)) / (1 + (taxVal / 100)) : (quantity * Number(unitAmnt));
+          return {
+            ...row,
+            unitAmnt,
+            unitPrice: calculatedUnitPrice,
+            taxAmount: parseFloat(taxAmount.toFixed(3)),
+            totalAmount: parseFloat(totalAmount.toFixed(3)),
+          };
+        })
+      );
+    }
     const existingSetVariantItems = selectedSetVariants.find((selectedVariants) => selectedVariants.lineItemId === lineItemId)
     if (existingSetVariantItems) {
       const existingGroupIndex = selectedSetVariants.findIndex((selectedVariants) => selectedVariants.lineItemId === lineItemId);
@@ -2736,7 +2766,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                 }
               ]
             : null,
-          package_detail: (row?.setInfo) && (row?.setInfo?.baseItems?.length > 0 || row?.setInfo?.variantItems?.length > 0) ? createLineitemSetDetail(row?.id) : null,
+          package_detail: ((row?.setInfo) && (row?.setInfo?.baseItems?.length > 0 || row?.setInfo?.variantItems?.length > 0) || associatedProductsMandatory) ? createLineitemSetDetail(row?.id) : null,
           lineitem_value_factor: valueType !== 'NotApplicable' && row?.defaultPrice && (Number(row?.unitAmnt) !== Number(row?.defaultPrice)) ? {
             amount: Math.abs(Number(row?.unitAmnt) - Number(row?.defaultPrice)).toFixed(3),
             isDiscount: (Number(row?.unitAmnt) < Number(row?.defaultPrice)),
@@ -2822,6 +2852,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       setChangesWereMade(false)
     }
     addDocumentMutation.mutate(vData)
+    // console.log('vdata', vData)
   }
   React.useEffect(() => {
     localStorage.removeItem('referedItems')
@@ -3593,7 +3624,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           return
         }
         const setItemVariants = itemDetail?.article_info?.package?.variation
-        if (Array.isArray(setItemVariants) && setItemVariants?.length > 0) {
+        if (associatedProductsMandatory || (Array.isArray(setItemVariants) && setItemVariants?.length > 0)) {
           const modifiedVariants = setItemVariants.map((variant: any) => ({
             ...variant,
             items: variant?.items.map((varItem: any) => ({
@@ -3610,7 +3641,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         }
       }
     }
-  }, [item, multipleItemDetails])
+  }, [item, multipleItemDetails, associatedProductsMandatory])
   React.useEffect(() => {
     const providedPaymentMethodDetail = documentInfo?.payment_info
     if (Array.isArray(providedPaymentMethodDetail) && providedPaymentMethodDetail?.length > 0) {
@@ -4875,7 +4906,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                     </Tooltip>
                                                                   )}
                                                                 {
-                                                                  row?.setInfo && row?.setInfo?.variantItems?.length > 0 && (
+                                                                  ((row?.setInfo && row?.setInfo?.variantItems?.length > 0) || associatedProductsMandatory) && (
                                                                     <Tooltip
                                                                       title="Choose Variation items for this set"
                                                                     >
@@ -5614,7 +5645,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                               )
                                                                             }
                                                                             {
-                                                                              row?.setInfo && row?.setInfo?.variantItems?.length > 0 && (
+                                                                              ((row?.setInfo && row?.setInfo?.variantItems?.length > 0) || associatedProductsMandatory) && (
                                                                                 <Tooltip
                                                                                   title="Choose Variation items for this set"
                                                                                 >

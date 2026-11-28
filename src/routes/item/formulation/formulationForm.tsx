@@ -102,7 +102,7 @@ export default function FormulationForm(props: IFormulationFormProps) {
     queryFn: () => getFormulation(product?.ArticleCode),
     enabled: Boolean(product)
   })
-  const queryData = { component: 'CoMP000000060', reference: gslType as string }
+  const queryData = { component: 'CoMP000000060', reference: '2', rootOnly: true }
   const { data: categories, isLoading: categoriesLoading } = useQuery({
     queryKey: ['category_list', gslType],
     queryFn: () => getCategories(queryData),
@@ -501,7 +501,7 @@ export default function FormulationForm(props: IFormulationFormProps) {
         )
       }
       {
-        enableCategoryAndParentItem && (
+        enableCategoryAndParentItem && (gslType !== '3') && (
           <Autocomplete
             options={
               parentItems || []
