@@ -1,4 +1,4 @@
-import { Box, Divider, Button, Paper, Drawer, Tooltip, Menu, MenuItem, CircularProgress, Popover, Modal, ButtonGroup, TableContainer, Table, TableHead, TableBody, Autocomplete, TextField, TableCell, Dialog, DialogContent, DialogContentText, DialogActions, Slide, ToggleButton, ToggleButtonGroup } from '@mui/material'
+import { Box, Divider, Button, Paper, Drawer, Tooltip, Menu, MenuItem, CircularProgress, Popover, Modal, ButtonGroup, TableContainer, Table, TableHead, TableBody, TableRow, Autocomplete, TextField, TableCell, Dialog, DialogContent, DialogContentText, DialogActions, Slide, ToggleButton, ToggleButtonGroup } from '@mui/material'
 import { Typography, Stack } from '@mui/material'
 import React, { useEffect, useState } from 'react'
 import { useTheme } from '@mui/material/styles'
@@ -49,6 +49,8 @@ import toast, { Toaster } from 'react-hot-toast'
 import NonLineItemDocumentForm from '../../../routes/v/nonLIneItemDocumentPrepareForm';
 import deleteAttachment from '../../../api/common/deleteAttachment';
 import ReadyMixBatchReport from '../../common/readyMixBatchReport';
+import getSchedules from '../../../api/schedule/getSchedules';
+import reassignDeliverySchedule from '../../../api/schedule/reassignDeliverySchedule';
 import { TransitionProps } from '@mui/material/transitions';
 import { motion, AnimatePresence } from 'framer-motion'
 import DeliveryDetailsModal, { StoreAssignment } from '../../DeliveryDetailsModal';
@@ -128,7 +130,7 @@ const DocumentPreview3 = (props: previewProps) => {
     'localhost'
   ].includes(window.location.hostname);
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
+    '72.62.21.78', '153.92.209.128', 'app.endurancealuminum.cloud',
     'test.4loopes.com',
     'endurance.technotrendset.net',
     "endurance.4loop.tech",
@@ -163,6 +165,10 @@ const DocumentPreview3 = (props: previewProps) => {
   }
   const [openQuickEditModal, setOpenQuickEditModal] = React.useState(false)
   const [openReadyMixBatchReportModal, setOpenReadyMixBatchReportModal] = React.useState(false)
+  const [openAssignScheduleModal, setOpenAssignScheduleModal] = React.useState(false)
+  const [selectedScheduleIds, setSelectedScheduleIds] = React.useState<string[]>([])
+  const [assignedQuantities, setAssignedQuantities] = React.useState<Record<string, string>>({})
+  const [assignedQtyErrors, setAssignedQtyErrors] = React.useState<Record<string, string>>({})
   const { data: brandingDetails } = useQuery({
     queryKey: ['get_branding_detail'],
     queryFn: () => getBrandingDetails(),
@@ -191,6 +197,40 @@ const DocumentPreview3 = (props: previewProps) => {
     queryKey: ['document_info', documentCode],
     queryFn: () => getDocumentInfoByCode(documentCode),
     enabled: Boolean(documentCode)
+  })
+  const assignArticleCode = documentAttachmentInfo?.line_item_data?.[0]?.articleCode
+  const sourceLineItemQty = Number(documentAttachmentInfo?.line_item_data?.[0]?.quantity || 0)
+  const {
+    data: availableSchedules = [],
+    isFetching: availableSchedulesLoading,
+    isError: availableSchedulesError,
+  } = useQuery({
+    queryKey: ['assign_schedules', assignArticleCode],
+    queryFn: async () => {
+      const requestParams = { article: assignArticleCode, status: 'in_progress', approved: true };
+      console.log('[AssignModal] getSchedules request params:', requestParams);
+      const res = await getSchedules(requestParams);
+      console.log('[AssignModal] getSchedules raw response:', res);
+      const parsed = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : Array.isArray(res?.result) ? res.result : [];
+      console.log('[AssignModal] getSchedules parsed schedules:', parsed);
+      return parsed;
+    },
+    enabled: openAssignScheduleModal && Boolean(assignArticleCode),
+  })
+  const reassignScheduleMutation = useMutation({
+    mutationFn: reassignDeliverySchedule,
+    onSuccess: () => {
+      toast.success('Delivery reassigned successfully');
+      setSelectedScheduleIds([]);
+      setAssignedQuantities({});
+      setAssignedQtyErrors({});
+      setOpenAssignScheduleModal(false);
+      queryClient.invalidateQueries({ queryKey: ['document_info', documentCode] });
+      queryClient.invalidateQueries({ queryKey: ['assign_schedules', assignArticleCode] });
+    },
+    onError: (error: any) => {
+      toast.error(error?.message || 'Failed to reassign delivery');
+    },
   })
 
   const { data: activities } = useQuery({
@@ -2026,6 +2066,18 @@ const DocumentPreview3 = (props: previewProps) => {
                                   Batch Info
                                 </Button>
                               </Tooltip>
+                              <Divider orientation="vertical" variant="middle" flexItem />
+                              <Tooltip title="Assign Schedule">
+                                <Button
+                                  variant='text'
+                                  color='inherit'
+                                  onClick={() => {
+                                    setOpenAssignScheduleModal(true)
+                                  }}
+                                >
+                                  assign
+                                </Button>
+                              </Tooltip>
                             </>
                           )
                         }
@@ -2051,75 +2103,75 @@ const DocumentPreview3 = (props: previewProps) => {
                         )}
                       </Box>
                     ) : (
-                    <PrintContainer
-                      ref={componentRef}
-                      style={documentPaletteCssVars(documentPalette)}
-                    >
-                      <Content>
-                        {
-                          (isVoid || (!isIssued && false)) && (
-                            <Box
-                              sx={{
-                                position: 'absolute',
-                                left: 0,
-                                top: 0,
-                                p: .4,
-                                minWidth: 100,
-                                background: isVoid ? 'red' : (!isIssued && false) ? '#FC9534' : 'gray',
-                                color: "white"
-                              }}
-                            >
-                              <Typography
-                                textTransform={'uppercase'}
-                                textAlign={'center'}
+                      <PrintContainer
+                        ref={componentRef}
+                        style={documentPaletteCssVars(documentPalette)}
+                      >
+                        <Content>
+                          {
+                            (isVoid || (!isIssued && false)) && (
+                              <Box
                                 sx={{
-                                  textDecoration: isVoid ? 'line-through' : ''
+                                  position: 'absolute',
+                                  left: 0,
+                                  top: 0,
+                                  p: .4,
+                                  minWidth: 100,
+                                  background: isVoid ? 'red' : (!isIssued && false) ? '#FC9534' : 'gray',
+                                  color: "white"
                                 }}
                               >
-                                {
-                                  isVoid ? 'Void' : (!isIssued && false) ? 'Invalid' : ''
-                                }
-                              </Typography>
-                            </Box>
-                          )
-                        }
-                        <PreviewBody
-                          companyInfo={companyDetail}
-                          documentAttachment={documentAttachmentInfo}
-                          isFromPreparation={false}
-                          printValues={userHasViewWorkFlow ? 'None' : showAmountInfo ? printValues : 'None'}
-                          ref={mainContentRef}
-                          showGrandTotalInfo={!showAmountInfo && printValues !== 'None'}
-                          hideVatColumn={hideVatColumn}
-                          dId={documentAttachmentInfo?.voucher_data?.voucherDefinition}
-                          category={category}
-                          categoryInputValue={categoryInputValue}
-                          setCategoryInputValue={setCategoryInputValue}
-                          setCategory={setCategory}
-                          type={type}
-                          hasReferenceColumn={showReferenceColumn}
-                          shipmentGroupedLineitemDisplay={enableShipmentDetail}
-                          showAncestorReference={showAncestorReference}
-                          enableLineitemRemoval={enableLineitemRemoval}
-                          showItemCodeInsteadOfName={showItemCodeInsteadOfName}
-                          showOnlyGrandTotal={showOnlyGrandTotal}
-                          hideItemSpecification={hideItemSpecification}
-                          targetCharacterToHideItemSpecification={targetCharacterToHideItemSpecification}
-                          printArticleCode={printArticleCode}
-                          totalItems={
-                            showTotalNumberOfItems ? documentAttachmentInfo?.line_item_data?.filter((lt: any) => category.length === 0 ? true : categoryCodes?.includes(lt?.preference))?.reduce((acc: number, cv: any) => acc + cv?.quantity, 0) : undefined
+                                <Typography
+                                  textTransform={'uppercase'}
+                                  textAlign={'center'}
+                                  sx={{
+                                    textDecoration: isVoid ? 'line-through' : ''
+                                  }}
+                                >
+                                  {
+                                    isVoid ? 'Void' : (!isIssued && false) ? 'Invalid' : ''
+                                  }
+                                </Typography>
+                              </Box>
+                            )
                           }
-                        />
-                      </Content>
-                      <PrintFooter>
-                        <PreviewFooterComponent
-                          activity_data={documentAttachmentInfo?.activity_data}
-                          documentDef={documentAttachmentInfo?.voucher_data?.voucherDefinition}
-                          ref={footerRef}
-                          showStamp={showStamp}
-                        />
-                      </PrintFooter>
-                    </PrintContainer>
+                          <PreviewBody
+                            companyInfo={companyDetail}
+                            documentAttachment={documentAttachmentInfo}
+                            isFromPreparation={false}
+                            printValues={userHasViewWorkFlow ? 'None' : showAmountInfo ? printValues : 'None'}
+                            ref={mainContentRef}
+                            showGrandTotalInfo={!showAmountInfo && printValues !== 'None'}
+                            hideVatColumn={hideVatColumn}
+                            dId={documentAttachmentInfo?.voucher_data?.voucherDefinition}
+                            category={category}
+                            categoryInputValue={categoryInputValue}
+                            setCategoryInputValue={setCategoryInputValue}
+                            setCategory={setCategory}
+                            type={type}
+                            hasReferenceColumn={showReferenceColumn}
+                            shipmentGroupedLineitemDisplay={enableShipmentDetail}
+                            showAncestorReference={showAncestorReference}
+                            enableLineitemRemoval={enableLineitemRemoval}
+                            showItemCodeInsteadOfName={showItemCodeInsteadOfName}
+                            showOnlyGrandTotal={showOnlyGrandTotal}
+                            hideItemSpecification={hideItemSpecification}
+                            targetCharacterToHideItemSpecification={targetCharacterToHideItemSpecification}
+                            printArticleCode={printArticleCode}
+                            totalItems={
+                              showTotalNumberOfItems ? documentAttachmentInfo?.line_item_data?.filter((lt: any) => category.length === 0 ? true : categoryCodes?.includes(lt?.preference))?.reduce((acc: number, cv: any) => acc + cv?.quantity, 0) : undefined
+                            }
+                          />
+                        </Content>
+                        <PrintFooter>
+                          <PreviewFooterComponent
+                            activity_data={documentAttachmentInfo?.activity_data}
+                            documentDef={documentAttachmentInfo?.voucher_data?.voucherDefinition}
+                            ref={footerRef}
+                            showStamp={showStamp}
+                          />
+                        </PrintFooter>
+                      </PrintContainer>
                     )}
                   </Stack>
                 </motion.div>
@@ -2490,6 +2542,269 @@ const DocumentPreview3 = (props: previewProps) => {
           documentCode={documentCode}
           onClose={() => setOpenReadyMixBatchReportModal(false)}
         />
+      </Dialog>
+      <Dialog
+        fullScreen
+        open={openAssignScheduleModal}
+        onClose={() => {
+          if (reassignScheduleMutation.isPending) return;
+          setSelectedScheduleIds([]);
+          setAssignedQuantities({});
+          setOpenAssignScheduleModal(false);
+        }}
+        TransitionComponent={Transition}
+      >
+        <Stack spacing={2} sx={{ p: 2, height: '100%' }}>
+          <Stack direction="row" alignItems="center" justifyContent="space-between">
+            <Box>
+              <Typography variant="h6">Available Schedules</Typography>
+              {assignArticleCode && (
+                <Typography variant="body2" color="text.secondary">
+                  Article: {assignArticleCode} | Source Qty: {sourceLineItemQty}
+                </Typography>
+              )}
+            </Box>
+            <IconButton
+              size="small"
+              disabled={reassignScheduleMutation.isPending}
+              onClick={() => {
+                setSelectedScheduleIds([]);
+                setAssignedQuantities({});
+                setOpenAssignScheduleModal(false);
+              }}
+            >
+              <CloseIcon color="error" />
+            </IconButton>
+          </Stack>
+          <Divider />
+          <Box sx={{ flex: 1, overflow: 'auto' }}>
+            {!assignArticleCode ? (
+              <Typography color="text.secondary">No article code found for this document.</Typography>
+            ) : availableSchedulesLoading ? (
+              <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+                <FadingBalls color="black" />
+              </Box>
+            ) : availableSchedulesError ? (
+              <Typography color="error">Failed to load available schedules.</Typography>
+            ) : availableSchedules.length === 0 ? (
+              <Typography color="text.secondary">No in-progress or pending schedules found for this article.</Typography>
+            ) : (
+              <TableContainer component={Paper} variant="outlined">
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Customer Name</TableCell>
+                      <TableCell>Site</TableCell>
+                      <TableCell>Product Name</TableCell>
+                      <TableCell align="right">Qty</TableCell>
+                      <TableCell align="right">Produced Qty</TableCell>
+                      <TableCell align="right">Assigned Qty</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {availableSchedules.map((row: any, idx: number) => {
+                      const qty = Number(row?.quantity || 0);
+                      const produced = Number(row?.producedQuantity || 0);
+                      const rowRemainingQty = Math.max(0, qty - produced);
+                      const scheduleId = row?.id ?? row?.code ?? row?.scheduleCode ?? idx;
+                      const scheduleKey = String(scheduleId);
+                      const isSelected = selectedScheduleIds.includes(scheduleKey);
+                      const currentValStr = assignedQuantities[scheduleKey] ?? '';
+                      const currentValNum = Number(currentValStr);
+                      const exceedsRowMax = currentValStr !== '' && Number.isFinite(currentValNum) && currentValNum > rowRemainingQty;
+                      const rowErrorMsg = assignedQtyErrors[scheduleKey] || (exceedsRowMax ? `Max ${rowRemainingQty}` : '');
+                      const rawSite =
+                        row?.site ||
+                        row?.siteName ||
+                        row?.site_name ||
+                        row?.project ||
+                        row?.projectName ||
+                        row?.lqprojectname1 ||
+                        row?.customerSite ||
+                        row?.customer?.site ||
+                        row?.consignee?.site;
+                      const site =
+                        (typeof rawSite === 'object' && rawSite !== null
+                          ? rawSite?.name || rawSite?.site || rawSite?.code
+                          : rawSite) || '-';
+                      return (
+                        <TableRow
+                          key={scheduleKey}
+                          hover
+                          selected={isSelected}
+                          onClick={() =>
+                            setSelectedScheduleIds((prev) =>
+                              prev.includes(scheduleKey)
+                                ? prev.filter((id) => id !== scheduleKey)
+                                : [...prev, scheduleKey]
+                            )
+                          }
+                          sx={{ cursor: 'pointer' }}
+                        >
+                          <TableCell>{row?.customerName || row?.consignee || row?.customer || '-'}</TableCell>
+                          <TableCell>{site}</TableCell>
+                          <TableCell>{row?.name || row?.productName || row?.productCode || '-'}</TableCell>
+                          <TableCell align="right">{qty}</TableCell>
+                          <TableCell align="right">{produced}</TableCell>
+                          <TableCell align="right" onClick={(e) => e.stopPropagation()}>
+                            <TextField
+                              size="small"
+                              type="number"
+                              placeholder="0"
+                              value={currentValStr}
+                              error={Boolean(rowErrorMsg)}
+                              helperText={rowErrorMsg || undefined}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                if (val === '') {
+                                  setAssignedQuantities((prev) => ({
+                                    ...prev,
+                                    [scheduleKey]: '',
+                                  }));
+                                  setAssignedQtyErrors((prev) => {
+                                    const next = { ...prev };
+                                    delete next[scheduleKey];
+                                    return next;
+                                  });
+                                  return;
+                                }
+                                const numVal = Number(val);
+                                if (!Number.isFinite(numVal) || numVal < 0) {
+                                  return;
+                                }
+                                if (numVal > rowRemainingQty) {
+                                  setAssignedQtyErrors((prev) => ({
+                                    ...prev,
+                                    [scheduleKey]: `Cannot exceed remaining qty (${rowRemainingQty})`,
+                                  }));
+                                  return;
+                                }
+                                setAssignedQtyErrors((prev) => {
+                                  const next = { ...prev };
+                                  delete next[scheduleKey];
+                                  return next;
+                                });
+                                setAssignedQuantities((prev) => ({
+                                  ...prev,
+                                  [scheduleKey]: val,
+                                }));
+                                if (numVal > 0 && !selectedScheduleIds.includes(scheduleKey)) {
+                                  setSelectedScheduleIds((prev) =>
+                                    prev.includes(scheduleKey) ? prev : [...prev, scheduleKey]
+                                  );
+                                }
+                              }}
+                              inputProps={{ min: 0, max: rowRemainingQty, step: 'any', style: { textAlign: 'right' } }}
+                              sx={{ width: 130 }}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+          </Box>
+          <Divider />
+          {(() => {
+            const totalAssignedQty = selectedScheduleIds.reduce((sum, key) => {
+              const val = Number(assignedQuantities[key] || 0);
+              return sum + (Number.isFinite(val) && val > 0 ? val : 0);
+            }, 0);
+            const hasInvalidQty = selectedScheduleIds.some((key) => {
+              const val = Number(assignedQuantities[key]);
+              if (!Number.isFinite(val) || val <= 0) return true;
+              const matchedRow = availableSchedules.find(
+                (r: any, i: number) => String(r?.id ?? r?.code ?? r?.scheduleCode ?? i) === key
+              );
+              const rowRemaining = Math.max(0, Number(matchedRow?.quantity || 0) - Number(matchedRow?.producedQuantity || 0));
+              return val > rowRemaining;
+            });
+            const exceedsSourceQty = totalAssignedQty > sourceLineItemQty;
+
+            const handleAssignSubmit = () => {
+              if (selectedScheduleIds.length === 0) {
+                toast.error('Please select at least one schedule');
+                return;
+              }
+              if (hasInvalidQty) {
+                toast.error('Please enter a valid positive Assigned Qty within each schedule remaining qty');
+                return;
+              }
+              if (exceedsSourceQty) {
+                toast.error(`Total assigned quantity (${totalAssignedQty}) exceeds source quantity (${sourceLineItemQty})`);
+                return;
+              }
+              const userId = localStorage.getItem('code') || '';
+              if (!userId) {
+                toast.error('Logged-in user ID not found');
+                return;
+              }
+              const assignments = selectedScheduleIds.map((key) => {
+                const matchedRow = availableSchedules.find(
+                  (r: any, i: number) => String(r?.id ?? r?.code ?? r?.scheduleCode ?? i) === key
+                );
+                const newScheduleId = matchedRow?.code ?? matchedRow?.scheduleCode ?? matchedRow?.id ?? key;
+                return {
+                  newScheduleId,
+                  quantity: Number(assignedQuantities[key]),
+                };
+              });
+              reassignScheduleMutation.mutate({
+                deliveryVoucherCode: documentCode,
+                assignments,
+                user: userId,
+                reason: 'test reason',
+              });
+            };
+
+            return (
+              <DialogActions sx={{ px: 0, justifyContent: 'space-between' }}>
+                <Box>
+                  <Typography
+                    variant="body2"
+                    color={exceedsSourceQty ? 'error' : 'text.secondary'}
+                  >
+                    Selected: {selectedScheduleIds.length} | Total Assigned: {totalAssignedQty} / {sourceLineItemQty}
+                    {exceedsSourceQty ? ` — Exceeds source quantity (${sourceLineItemQty})` : ''}
+                  </Typography>
+                </Box>
+                <Stack direction="row" spacing={1}>
+                  <Button
+                    size="small"
+                    variant="text"
+                    color="inherit"
+                    disabled={reassignScheduleMutation.isPending}
+                    onClick={() => {
+                      setSelectedScheduleIds([]);
+                      setAssignedQuantities({});
+                      setOpenAssignScheduleModal(false);
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="contained"
+                    disabled={
+                      reassignScheduleMutation.isPending ||
+                      selectedScheduleIds.length === 0 ||
+                      hasInvalidQty ||
+                      exceedsSourceQty
+                    }
+                    onClick={handleAssignSubmit}
+                  >
+                    {reassignScheduleMutation.isPending ? (
+                      <CircularProgress size={16} color="inherit" sx={{ mr: 1 }} />
+                    ) : null}
+                    {reassignScheduleMutation.isPending ? 'Assigning...' : 'Assign'}
+                  </Button>
+                </Stack>
+              </DialogActions>
+            );
+          })()}
+        </Stack>
       </Dialog>
       {
         openShipment && (
