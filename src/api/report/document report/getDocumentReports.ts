@@ -26,14 +26,15 @@ interface queryDataType {
     otherConsigneeType?: string,
     fsFilter?: 'nonreciept' | 'reciept' | 'all',
     gslType?: string | number,
-    store?: string
+    store?: string,
+    includeReceiptInfo?: boolean
 }
 async function getDocumentReports(queryData: queryDataType) {
     const {
         voucherDefinition, path, startDateTime,
         endDateTime, fromDate, toDate, branchCode, user, item, consignee, voidState,
         category, itemState, sourceStore, destinationStore, priceType, branch, lastState, paymentMethod, parentCategory, referenced,
-        otherConsignee, otherConsigneeType, gslType, store
+        otherConsignee, otherConsigneeType, gslType, store, includeReceiptInfo
     } = queryData
     const cleanPath = path ? path.replace(/\/+$/, '') : ''
     const endpointPath = (cleanPath === 'getDocumentReport' || cleanPath === 'summarizedDailyReport') ? cleanPath : `${cleanPath}/`
@@ -84,6 +85,9 @@ async function getDocumentReports(queryData: queryDataType) {
     // if (fsFilter) url = `${url}&fsFilter=${fsFilter}`
     if (gslType) url = `${url}&gslType=${gslType}`
     if (store) url = `${url}&store=${store}`
+    if (cleanPath === 'payment' && typeof includeReceiptInfo === 'boolean') {
+        url = `${url}&includeReceiptInfo=${includeReceiptInfo}`
+    }
     console.log('[getDocumentReports] Request URL:', url);
     try {
         const { data } = await axios.get(

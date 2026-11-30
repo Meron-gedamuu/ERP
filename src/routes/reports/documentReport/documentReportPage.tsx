@@ -17,6 +17,7 @@ export default function NewDocumentReport() {
   const { reportType } = useParams()
   const { companyDetail, userDetail } = React.useContext(BranchContext)
   const selectedReportType = documentReportTypes?.find((report) => report.key === reportType)
+  const isPaymentMethodReport = selectedReportType?.key === 'summerizedByPaymentMethod' || selectedReportType?.apiPath === 'payment';
   const isMockReport = selectedReportType?.key === 'summerizedByUser' || selectedReportType?.key === 'categorizedByUserAndSummerizedByItem';
   // report criteria props
   // summarizedDailySalesReport needs Custom Range by default so user picks a date window
@@ -204,6 +205,15 @@ export default function NewDocumentReport() {
   const handleVoidStateChange = (e: SelectChangeEvent<any>) => {
     setVoidState(e.target.value)
   }
+  const hasRunReportRef = React.useRef(false)
+  const pendingReceiptToggleRefetch = React.useRef(false)
+  const [includeReceiptInfo, setIncludeReceiptInfo] = React.useState<boolean>(false)
+  const handleIncludeReceiptInfoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (isPaymentMethodReport && (hasRunReportRef.current || Boolean(reportData))) {
+      pendingReceiptToggleRefetch.current = true
+    }
+    setIncludeReceiptInfo(e.target.checked)
+  }
   const exportTableToExcel = (tableId: string, fileName = 'table.xlsx') => {
     const table = document.getElementById(tableId);
     const workbook = XLSX.utils.table_to_book(table);
@@ -237,6 +247,7 @@ export default function NewDocumentReport() {
       fsFilter,
       user,
       voidState,
+      isPaymentMethodReport ? includeReceiptInfo : undefined,
     ],
     queryFn: () => {
       const otherConsigneeTypes: string[] = [];
@@ -325,6 +336,7 @@ export default function NewDocumentReport() {
         parentCategory: parentCategory?.code,
         fsFilter: fsFilter,
         store: effectiveStore,
+        includeReceiptInfo: isPaymentMethodReport ? includeReceiptInfo : undefined,
       });
     },
     enabled: false,
@@ -394,6 +406,7 @@ export default function NewDocumentReport() {
     if (!isValid) {
       return;
     }
+    hasRunReportRef.current = true;
     refetch();
   }
   // console.log(reportData,isError,error)
@@ -451,8 +464,20 @@ export default function NewDocumentReport() {
   }, [reportData, isError, error, selectedReportType?.key]);
 
   React.useEffect(() => {
+    if (pendingReceiptToggleRefetch.current && isPaymentMethodReport) {
+      pendingReceiptToggleRefetch.current = false;
+      if (validateFilters()) {
+        refetch();
+      }
+    }
+  }, [includeReceiptInfo, isPaymentMethodReport]);
+
+  React.useEffect(() => {
+    hasRunReportRef.current = false;
+    pendingReceiptToggleRefetch.current = false;
     setDocumentDef([]);
     setVoidState('False');
+    setIncludeReceiptInfo(false);
     // Reset date criterion: summarizedDailySalesReport needs Custom Range so user picks a date window
     setDateCriterion(selectedReportType?.key === 'summarizedDailySalesReport' ? 'cr' : 'daily');
   }, [reportType, selectedReportType?.key]);
@@ -525,6 +550,9 @@ export default function NewDocumentReport() {
         handleFsFilterChange={handleFsFilterChange}
         voidState={voidState}
         handleVoidStateChange={handleVoidStateChange}
+        showIncludeReceiptInfo={isPaymentMethodReport}
+        includeReceiptInfo={includeReceiptInfo}
+        handleIncludeReceiptInfoChange={handleIncludeReceiptInfoChange}
         errors={filterErrors}
         setErrors={setFilterErrors}
         clearError={clearError}
