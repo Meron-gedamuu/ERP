@@ -52,6 +52,7 @@ export interface VolumeProductItem {
   volumeUnit: string;
   dimensionUnitPrice: number | null;
   price: number;
+  totalCost?: number;
 }
 
 export interface VolumeGroup {
@@ -70,6 +71,7 @@ export interface SelectedProduct {
   volume?: number;
   volumeUnit?: string;
   price?: number;
+  totalCost?: number;
   quantity: number;
 }
 
@@ -111,11 +113,10 @@ function MetaBadge({
         bgcolor: selected
           ? alpha(theme.palette.primary.main, 0.12)
           : alpha(theme.palette.grey[500], 0.08),
-        border: `1px solid ${
-          selected
+        border: `1px solid ${selected
             ? alpha(theme.palette.primary.main, 0.2)
             : alpha(theme.palette.grey[500], 0.15)
-        }`,
+          }`,
       }}
     >
       <Typography
@@ -179,30 +180,30 @@ function ProductItemCard({
         borderColor: isSelected ? primary : alpha(theme.palette.grey[400], 0.55),
         background: isSelected
           ? `linear-gradient(135deg, ${alpha(primary, 0.04)} 0%, ${alpha(
-              primary,
-              0.09
-            )} 100%)`
+            primary,
+            0.09
+          )} 100%)`
           : "#fff",
         boxShadow: isSelected
           ? `0 0 0 3px ${alpha(primary, 0.12)}, 0 2px 8px ${alpha(
-              primary,
-              0.1
-            )}`
+            primary,
+            0.1
+          )}`
           : `0 1px 3px ${alpha(theme.palette.grey[900], 0.06)}`,
         opacity: isDisabled ? 0.38 : 1,
         filter: isDisabled ? "grayscale(0.4)" : "none",
         "&:hover": isDisabled
           ? {}
           : {
-              borderColor: isSelected ? primary : alpha(primary, 0.5),
-              boxShadow: isSelected
-                ? `0 0 0 3px ${alpha(primary, 0.18)}, 0 4px 16px ${alpha(
-                    primary,
-                    0.15
-                  )}`
-                : `0 4px 16px ${alpha(theme.palette.grey[900], 0.1)}`,
-              transform: "translateY(-2px)",
-            },
+            borderColor: isSelected ? primary : alpha(primary, 0.5),
+            boxShadow: isSelected
+              ? `0 0 0 3px ${alpha(primary, 0.18)}, 0 4px 16px ${alpha(
+                primary,
+                0.15
+              )}`
+              : `0 4px 16px ${alpha(theme.palette.grey[900], 0.1)}`,
+            transform: "translateY(-2px)",
+          },
       }}
     >
       {/* ── Checkmark ── */}
@@ -588,7 +589,7 @@ export default function SetProductSelector(props: SetProductSelectorProps) {
     queryFn: () =>
       getCategories({
         component: "CoMP000000060",
-        reference: "1",
+        reference: "2",
         rootOnly: true,
         ...(user ? { user } : {}),
         ...(voucherDefn ? { voucherDefn } : {}),
@@ -615,6 +616,7 @@ export default function SetProductSelector(props: SetProductSelectorProps) {
         volume: item.volume,
         volumeUnit: item.volumeUnit,
         price: item.price,
+        totalCost: item.totalCost,
         quantity: 1,
       };
       if (idx !== -1) {
@@ -1067,9 +1069,8 @@ export default function SetProductSelector(props: SetProductSelectorProps) {
         >
           {selectedProducts.length === 0
             ? "No selection yet"
-            : `${selectedProducts.length} group${
-                selectedProducts.length !== 1 ? "s" : ""
-              } selected`}
+            : `${selectedProducts.length} group${selectedProducts.length !== 1 ? "s" : ""
+            } selected`}
         </Typography>
         <Stack direction="row" spacing={1} alignItems="center">
           <Button
