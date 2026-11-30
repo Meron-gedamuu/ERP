@@ -3,6 +3,7 @@ import {
     Box,
     Button,
     Chip,
+    CircularProgress,
     Collapse,
     Drawer,
     Grid,
@@ -58,6 +59,12 @@ import useSmallScreen from "../../../Utils/hooks/useSmallScreen"
 import getDocumentReports from "../../../api/report/document report/getDocumentReports"
 import CategorizedByDocumentSummerizedByItem from "../documentReport/reportTypes/categorizedByDocumentSummerizedByItem"
 import { useSearchParams } from "react-router-dom"
+import toast from "react-hot-toast"
+import triggerTenantRentUtilityNotification from "../../../api/notification/triggerTenantRentUtilityNotification"
+
+function isOverdueStatus(status?: string | null) {
+    return String(status || "").toLowerCase() === "overdue"
+}
 function formatDate(value?: string | null) {
     if (!value) return "—"
     const parsed = dayjs(value)
@@ -232,12 +239,16 @@ function PaymentTrackingCard({
     row,
     onOpenVoucher,
     onOpenReferencedReport,
+    onNotify,
+    isNotifying,
 }: {
     row: PaymentTrackingRow
     onOpenVoucher: (row: PaymentTrackingRow) => void
     onOpenReferencedReport: (row: PaymentTrackingRow) => void
+    onNotify: (row: PaymentTrackingRow) => void
+    isNotifying?: boolean
 }) {
-    const isOverdue = row.dueStatus === "OVERDUE"
+    const isOverdue = isOverdueStatus(row.dueStatus)
     const itemCount = row.lineItem?.length || 0
     const [showLineItems, setShowLineItems] = useState(false)
     return (
@@ -276,12 +287,29 @@ function PaymentTrackingCard({
                         </Typography>
                     </Box>
                     <Stack alignItems="flex-end" spacing={0.5}>
-                        <Chip
-                            size="small"
-                            label={isOverdue ? "Overdue" : "Upcoming"}
-                            color={dueStatusColor(row.dueStatus)}
-                            variant="outlined"
-                        />
+                        <Stack direction="row" alignItems="center" spacing={0.5}>
+                            <Chip
+                                size="small"
+                                label={isOverdue ? "Overdue" : "Upcoming"}
+                                color={dueStatusColor(row.dueStatus)}
+                                variant="outlined"
+                            />
+                            {isOverdue && (
+                                <Button
+                                    size="small"
+                                    variant="outlined"
+                                    color="error"
+                                    disabled={isNotifying}
+                                    onClick={(event) => {
+                                        event.stopPropagation()
+                                        onNotify(row)
+                                    }}
+                                    sx={{ minWidth: "auto", px: 1, py: 0.25, fontSize: "0.75rem", textTransform: "none" }}
+                                >
+                                    {isNotifying ? <CircularProgress size={14} color="inherit" /> : "Notify"}
+                                </Button>
+                            )}
+                        </Stack>
                         <Typography variant="subtitle2" fontWeight={700}>
                             {formatAmount(row.grandTotal)}
                         </Typography>
@@ -351,6 +379,26 @@ export default function PaymentTrackingReport() {
         items: PaymentTrackingLineItem[]
     } | null>(null)
     const [referencedVoucherCode, setReferencedVoucherCode] = useState<string | null>(null)
+    const [notifyingRows, setNotifyingRows] = useState<Record<string, boolean>>({})
+
+    const handleNotifyOverdue = async (row: PaymentTrackingRow) => {
+        const consigneeCode = row?.consigneeCode?.trim()
+        if (!consigneeCode) {
+            toast.error("Consignee code is missing for this record.")
+            return
+        }
+        if (notifyingRows[consigneeCode]) return
+
+        setNotifyingRows((prev) => ({ ...prev, [consigneeCode]: true }))
+        try {
+            const response = await triggerTenantRentUtilityNotification(consigneeCode)
+            toast.success(response?.message || "Notification sent successfully.")
+        } catch (err: any) {
+            toast.error(err?.message || "Failed to send notification.")
+        } finally {
+            setNotifyingRows((prev) => ({ ...prev, [consigneeCode]: false }))
+        }
+    }
     const [searchParams, setSearchParams] = useSearchParams();
     const params = new URLSearchParams(searchParams.toString());
     const addSearchParam = (name: string, value: string) => {
@@ -531,11 +579,37 @@ export default function PaymentTrackingReport() {
             renderCell: ({ row }) => (
                 <Chip
                     size="small"
-                    label={row.dueStatus === "OVERDUE" ? "Overdue" : "Upcoming"}
+                    label={isOverdueStatus(row.dueStatus) ? "Overdue" : "Upcoming"}
                     color={dueStatusColor(row.dueStatus)}
                     variant="outlined"
                 />
             ),
+        },
+        {
+            field: "notify",
+            headerName: "Notify",
+            width: 100,
+            sortable: false,
+            filterable: false,
+            renderCell: ({ row }) => {
+                if (!isOverdueStatus(row.dueStatus)) return null
+                const isNotifying = Boolean(row.consigneeCode && notifyingRows[row.consigneeCode.trim()])
+                return (
+                    <Button
+                        size="small"
+                        variant="outlined"
+                        color="error"
+                        disabled={isNotifying}
+                        onClick={(event) => {
+                            event.stopPropagation()
+                            handleNotifyOverdue(row)
+                        }}
+                        sx={{ minWidth: "auto", px: 1, py: 0.25, fontSize: "0.75rem", textTransform: "none" }}
+                    >
+                        {isNotifying ? <CircularProgress size={14} color="inherit" /> : "Notify"}
+                    </Button>
+                )
+            },
         },
         {
             field: "lineItem",
@@ -918,6 +992,8 @@ export default function PaymentTrackingReport() {
                                         onOpenReferencedReport={(selected) =>{
                                             setReferencedVoucherCode(selected.voucherCode)
                                         }}
+                                        onNotify={handleNotifyOverdue}
+                                        isNotifying={Boolean(row.consigneeCode && notifyingRows[row.consigneeCode.trim()])}
                                     />
                                 ))}
                             </Stack>

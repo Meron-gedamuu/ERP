@@ -103,8 +103,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Document Report',
         createdBy: 'System Generated',
         reportPath: '/summerizedByItem',
-        // hidden: !hasSummerizedByItemAccess,
-        hidden: false,
+        hidden: !hasSummerizedByItemAccess,
         reportUi: () => <NewDocumentReport />
     },
     {
@@ -167,8 +166,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Document Report',
         createdBy: 'System Generated',
         reportPath: '/summerizedByPaymentMethod',
-        // hidden: !hasSummerizedByPaymentMethodAccess,
-        hidden: false,
+        hidden: !hasSummerizedByPaymentMethodAccess,
         reportUi: () => <NewDocumentReport />
     },
     {
@@ -285,7 +283,8 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Payment Report',
         createdBy: 'System Generated',
         reportPath: '/paymentReport',
-        hidden: !hasPaymentTrackingAccess,
+        // hidden: !hasPaymentTrackingAccess,
+        hidden: false,
         reportUi: () => <PaymentTrackingReport />
     },
     {
