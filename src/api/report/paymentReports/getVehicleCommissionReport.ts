@@ -94,6 +94,7 @@ export interface VehicleCommissionSummary {
     totalVehicles?: number;
     activeVehiclesWithTransactions?: number;
     totalStudents?: number;
+    totalExpectedAmount?: number;
     totalExpectedCommissionAmount?: number;
     totalVehicleAmount?: number;
     totalApprovedVehicleAmount?: number;

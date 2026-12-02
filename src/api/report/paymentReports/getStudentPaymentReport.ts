@@ -129,6 +129,8 @@ export interface StudentPaymentSummary {
     totalApproved?: number;
     totalLeft?: number;
     netBalance?: number;
+    vehicleNetAmount?: number;
+    totalExpectedByVehicle?: number;
 }
 
 export interface StudentPaymentApiResponse {

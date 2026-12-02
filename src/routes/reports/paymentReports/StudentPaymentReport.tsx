@@ -54,6 +54,7 @@ import PeopleAltOutlined from "@mui/icons-material/PeopleAltOutlined";
 import CheckCircleOutline from "@mui/icons-material/CheckCircleOutline";
 import PendingOutlined from "@mui/icons-material/PendingOutlined";
 import ReceiptLongOutlined from "@mui/icons-material/ReceiptLongOutlined";
+import DirectionsBusOutlined from "@mui/icons-material/DirectionsBusOutlined";
 import Close from "@mui/icons-material/Close";
 
 import getStudentPaymentReport, {
@@ -391,11 +392,24 @@ export default function StudentPaymentReport() {
             }
         }
 
+        const vehicleNetAmount =
+            backendSum?.vehicleNetAmount != null && !Number.isNaN(Number(backendSum.vehicleNetAmount))
+                ? Number(backendSum.vehicleNetAmount)
+                : 0;
+        const totalExpectedByVehicle =
+            backendSum?.totalExpectedByVehicle != null && !Number.isNaN(Number(backendSum.totalExpectedByVehicle))
+                ? Number(backendSum.totalExpectedByVehicle)
+                : 0;
+        const unpaidVehicleAmount = totalExpectedByVehicle - vehicleNetAmount;
+
         return {
             totalStudents: backendSum?.totalStudents ?? studentRecords.length,
             totalExpected,
             totalPaid,
             totalRemaining,
+            vehicleNetAmount,
+            totalExpectedByVehicle,
+            unpaidVehicleAmount,
             paidCount,
             partialCount,
             unpaidCount,
@@ -866,6 +880,111 @@ export default function StudentPaymentReport() {
                                 </Typography>
                                 <Typography variant="h6" sx={{ fontWeight: 600, color: "error.main", fontSize: "1.15rem" }}>
                                     {formatCurrency(summary.totalRemaining)}
+                                </Typography>
+                            </Box>
+                        </Stack>
+                    </Paper>
+                </Grid>
+
+                <Grid item xs={12} sm={6} md={3}>
+                    <Paper
+                        variant="outlined"
+                        sx={{
+                            py: 1,
+                            px: 1.5,
+                            borderLeft: `4px solid ${theme.palette.success.main}`,
+                            bgcolor: "white",
+                            borderRadius: 1.5,
+                        }}
+                    >
+                        <Stack direction="row" alignItems="center" spacing={1.5}>
+                            <Box
+                                sx={{
+                                    p: 0.75,
+                                    borderRadius: 1.5,
+                                    bgcolor: theme.palette.success.light + "22",
+                                    color: theme.palette.success.main,
+                                    display: "flex",
+                                }}
+                            >
+                                <DirectionsBusOutlined sx={{ fontSize: 22 }} />
+                            </Box>
+                            <Box>
+                                <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.78rem" }}>
+                                    Paid for Vehicle
+                                </Typography>
+                                <Typography variant="h6" sx={{ fontWeight: 600, color: "success.main", fontSize: "1.15rem" }}>
+                                    {formatCurrency(summary.vehicleNetAmount)}
+                                </Typography>
+                            </Box>
+                        </Stack>
+                    </Paper>
+                </Grid>
+
+                <Grid item xs={12} sm={6} md={3}>
+                    <Paper
+                        variant="outlined"
+                        sx={{
+                            py: 1,
+                            px: 1.5,
+                            borderLeft: `4px solid ${theme.palette.info.main}`,
+                            bgcolor: "white",
+                            borderRadius: 1.5,
+                        }}
+                    >
+                        <Stack direction="row" alignItems="center" spacing={1.5}>
+                            <Box
+                                sx={{
+                                    p: 0.75,
+                                    borderRadius: 1.5,
+                                    bgcolor: theme.palette.info.light + "22",
+                                    color: theme.palette.info.main,
+                                    display: "flex",
+                                }}
+                            >
+                                <DirectionsBusOutlined sx={{ fontSize: 22 }} />
+                            </Box>
+                            <Box>
+                                <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.78rem" }}>
+                                    Total Expected By Vehicle
+                                </Typography>
+                                <Typography variant="h6" sx={{ fontWeight: 600, color: "info.main", fontSize: "1.15rem" }}>
+                                    {formatCurrency(summary.totalExpectedByVehicle)}
+                                </Typography>
+                            </Box>
+                        </Stack>
+                    </Paper>
+                </Grid>
+
+                <Grid item xs={12} sm={6} md={3}>
+                    <Paper
+                        variant="outlined"
+                        sx={{
+                            py: 1,
+                            px: 1.5,
+                            borderLeft: `4px solid ${theme.palette.error.main}`,
+                            bgcolor: "white",
+                            borderRadius: 1.5,
+                        }}
+                    >
+                        <Stack direction="row" alignItems="center" spacing={1.5}>
+                            <Box
+                                sx={{
+                                    p: 0.75,
+                                    borderRadius: 1.5,
+                                    bgcolor: theme.palette.error.light + "22",
+                                    color: theme.palette.error.main,
+                                    display: "flex",
+                                }}
+                            >
+                                <PendingOutlined sx={{ fontSize: 22 }} />
+                            </Box>
+                            <Box>
+                                <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.78rem" }}>
+                                    Unpaid Vehicle Amount
+                                </Typography>
+                                <Typography variant="h6" sx={{ fontWeight: 600, color: "error.main", fontSize: "1.15rem" }}>
+                                    {formatCurrency(summary.unpaidVehicleAmount)}
                                 </Typography>
                             </Box>
                         </Stack>

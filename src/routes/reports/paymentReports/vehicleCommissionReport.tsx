@@ -461,36 +461,45 @@ export default function VehicleCommissionReport() {
             }
         });
 
+        const apiTotalExpectedAmount =
+            backendSum?.totalExpectedAmount != null && !Number.isNaN(Number(backendSum.totalExpectedAmount))
+                ? Number(backendSum.totalExpectedAmount)
+                : 0;
+        const apiTotalAmount =
+            backendSum?.totalAmount != null && !Number.isNaN(Number(backendSum.totalAmount))
+                ? Number(backendSum.totalAmount)
+                : 0;
+        const apiTotalRemainingAmount = apiTotalExpectedAmount - apiTotalAmount;
+
         if (backendSum && isDefaultView) {
             const expComm = Number(backendSum.totalExpectedCommissionAmount ?? calcExpectedCommission);
             const commPaid = Number(backendSum.totalCommissionAmount ?? calcCommissionAmount);
-            const remAmount = expComm - commPaid;
 
             return {
                 totalVehicles: Number(backendSum.totalVehicles ?? filteredRecords.length),
                 activeVehiclesWithTransactions: Number(backendSum.activeVehiclesWithTransactions ?? calcActiveVehicles),
                 totalStudents: Number(backendSum.totalStudents ?? calcTotalStudents),
+                totalExpectedAmount: apiTotalExpectedAmount,
                 totalExpectedCommissionAmount: expComm,
                 totalVehicleAmount: Number(backendSum.totalVehicleAmount ?? calcVehicleAmount),
                 totalApprovedVehicleAmount: Number(backendSum.totalApprovedVehicleAmount ?? 0),
                 totalCommissionAmount: commPaid,
-                totalAmount: remAmount,
-                totalRemainingAmount: remAmount,
+                totalAmount: apiTotalAmount,
+                totalRemainingAmount: apiTotalRemainingAmount,
             };
         }
-
-        const remAmount = calcExpectedCommission - calcCommissionAmount;
 
         return {
             totalVehicles: filteredRecords.length,
             activeVehiclesWithTransactions: calcActiveVehicles,
             totalStudents: calcTotalStudents,
+            totalExpectedAmount: apiTotalExpectedAmount,
             totalExpectedCommissionAmount: calcExpectedCommission,
             totalVehicleAmount: calcVehicleAmount,
             totalApprovedVehicleAmount: 0,
             totalCommissionAmount: calcCommissionAmount,
-            totalAmount: remAmount,
-            totalRemainingAmount: remAmount,
+            totalAmount: apiTotalAmount,
+            totalRemainingAmount: apiTotalRemainingAmount,
         };
     }, [apiResponse, filteredRecords, month, vehicleInputValue, selectedVehicle, startDate, endDate]);
 
@@ -1107,6 +1116,57 @@ export default function VehicleCommissionReport() {
                     </Paper>
                 </Grid>
 
+                {/* 3b. Total Expected Amount */}
+                <Grid item xs={6} sm={4} md={3}>
+                    <Paper variant="outlined" sx={{ py: 1, px: 1.5, borderRadius: 1.5, background: "white", height: "100%" }}>
+                        <Stack direction="row" justifyContent="space-between" alignItems="center">
+                            <Box>
+                                <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400, fontSize: "0.78rem" }}>
+                                    Total Expected Amount
+                                </Typography>
+                                <Typography variant="h6" sx={{ color: "info.main", fontWeight: 600, fontSize: "1.15rem" }}>
+                                    ETB {formatCurrency(summaryMetrics.totalExpectedAmount)}
+                                </Typography>
+                            </Box>
+                            <PaidOutlined color="info" sx={{ fontSize: 22 }} />
+                        </Stack>
+                    </Paper>
+                </Grid>
+
+                {/* 3c. Total Amount */}
+                <Grid item xs={6} sm={4} md={3}>
+                    <Paper variant="outlined" sx={{ py: 1, px: 1.5, borderRadius: 1.5, background: "white", height: "100%" }}>
+                        <Stack direction="row" justifyContent="space-between" alignItems="center">
+                            <Box>
+                                <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400, fontSize: "0.78rem" }}>
+                                    Total Amount
+                                </Typography>
+                                <Typography variant="h6" sx={{ color: "success.main", fontWeight: 600, fontSize: "1.15rem" }}>
+                                    ETB {formatCurrency(summaryMetrics.totalAmount)}
+                                </Typography>
+                            </Box>
+                            <PaidOutlined color="success" sx={{ fontSize: 22 }} />
+                        </Stack>
+                    </Paper>
+                </Grid>
+
+                {/* 3d. Total Remaining Amount */}
+                <Grid item xs={6} sm={4} md={3}>
+                    <Paper variant="outlined" sx={{ py: 1, px: 1.5, borderRadius: 1.5, background: "white", height: "100%" }}>
+                        <Stack direction="row" justifyContent="space-between" alignItems="center">
+                            <Box>
+                                <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400, fontSize: "0.78rem" }}>
+                                    Total Remaining Amount
+                                </Typography>
+                                <Typography variant="h6" sx={{ color: "error.main", fontWeight: 600, fontSize: "1.15rem" }}>
+                                    ETB {formatCurrency(summaryMetrics.totalRemainingAmount)}
+                                </Typography>
+                            </Box>
+                            <AccountBalanceWalletOutlined color="error" sx={{ fontSize: 22 }} />
+                        </Stack>
+                    </Paper>
+                </Grid>
+
                 {/* 4. Total Vehicle Payments */}
                 <Grid item xs={6} sm={4} md={3}>
                     <Paper variant="outlined" sx={{ py: 1, px: 1.5, borderRadius: 1.5, background: "white", height: "100%" }}>
@@ -1175,16 +1235,16 @@ export default function VehicleCommissionReport() {
                     </Paper>
                 </Grid>
 
-                {/* 7. Total Remaining Amount */}
-                <Grid item xs={12} sm={4} md={4}>
+                {/* 8. Total ወተመህ Unpaid */}
+                <Grid item xs={6} sm={4} md={3}>
                     <Paper variant="outlined" sx={{ py: 1, px: 1.5, borderRadius: 1.5, background: "white", height: "100%" }}>
                         <Stack direction="row" justifyContent="space-between" alignItems="center">
                             <Box>
                                 <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 400, fontSize: "0.78rem" }}>
-                                    Total Remaining Amount
+                                    Total ወተመህ Unpaid
                                 </Typography>
                                 <Typography variant="h6" sx={{ color: "error.main", fontWeight: 600, fontSize: "1.15rem" }}>
-                                    ETB {formatCurrency(summaryMetrics.totalRemainingAmount)}
+                                    ETB {formatCurrency((summaryMetrics.totalExpectedCommissionAmount ?? 0) - (summaryMetrics.totalCommissionAmount ?? 0))}
                                 </Typography>
                             </Box>
                             <AccountBalanceWalletOutlined color="error" sx={{ fontSize: 22 }} />
