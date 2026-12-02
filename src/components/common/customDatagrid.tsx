@@ -177,6 +177,7 @@ export interface CustomDataGridProps<TData> {
     defaultExpanded?: boolean | 'auto';
     virtualize?: boolean;
     initialColumnVisibility?: Record<string, boolean>;
+    toolbarActions?: React.ReactNode;
 }
 
 export default function CustomDataGrid<TData>({
@@ -203,6 +204,7 @@ export default function CustomDataGrid<TData>({
     defaultExpanded = false,
     virtualize,
     initialColumnVisibility,
+    toolbarActions,
 }: CustomDataGridProps<TData>) {
     const theme = useTheme();
     const [sorting, setSorting] = useState<SortingState>([]);
@@ -571,6 +573,8 @@ export default function CustomDataGrid<TData>({
                         </Popover>
                     </>
                 )}
+
+                {toolbarActions}
 
                 <Button
                     variant="contained"
