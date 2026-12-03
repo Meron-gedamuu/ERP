@@ -31,7 +31,6 @@ import {
   AccessTime as AccessTimeIcon,
   Add as AddIcon,
   Bolt as BoltIcon,
-  CalendarMonth as CalendarMonthIcon,
   CheckCircle as CheckCircleIcon,
   Close as CloseIcon,
   DeleteOutline as DeleteOutlineIcon,
@@ -52,7 +51,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import updateDateExtns from '../../api/document/updateDateExtns';
 import updateVoucherFormulation from '../../api/menu/updateVoucherFormulation';
 import FormulationToPrint from '../item/formulationToPrint';
-import BatchCalendarDialog from './batchCalendarDialog';
 
 export interface IScheduleBatchesDetailProps {
   schedule: any;
@@ -216,9 +214,6 @@ export default function ScheduleBatchesDetail({
   const [editMixTime, setEditMixTime] = useState<number | string>(0);
   const [editConsumptions, setEditConsumptions] = useState<IEditableConsumption[]>([]);
   const [isSubmittingFormula, setIsSubmittingFormula] = useState<boolean>(false);
-
-  // Batch Calendar Modal State
-  const [calendarModalOpen, setCalendarModalOpen] = useState(false);
 
   if (batches.length === 0) {
     return null;
@@ -533,25 +528,6 @@ export default function ScheduleBatchesDetail({
             }}
           />
         </Box>
-        <Tooltip title="View Batches in Calendar">
-          <IconButton
-            size="small"
-            color="primary"
-            onClick={() => setCalendarModalOpen(true)}
-            aria-label="View batches in calendar"
-            sx={{
-              border: `1px solid ${alpha(theme.palette.primary.main, 0.3)}`,
-              backgroundColor: alpha(theme.palette.primary.main, 0.06),
-              borderRadius: 1.5,
-              p: 0.6,
-              '&:hover': {
-                backgroundColor: alpha(theme.palette.primary.main, 0.14),
-              },
-            }}
-          >
-            <CalendarMonthIcon sx={{ fontSize: 18 }} />
-          </IconButton>
-        </Tooltip>
       </Box>
 
       <Table
@@ -2065,22 +2041,6 @@ export default function ScheduleBatchesDetail({
           </Stack>
         </DialogActions>
       </Dialog>
-
-      {/* Batch Calendar Modal */}
-      <BatchCalendarDialog
-        open={calendarModalOpen}
-        onClose={() => setCalendarModalOpen(false)}
-        schedule={schedule}
-        batches={batches}
-        batchTimes={batchTimes}
-        onPreviewBatch={onPreviewBatch}
-        onOpenSetTime={handleOpenSetTimeModal}
-        onOpenMixDesign={(batch) => {
-          setSelectedBatchMixDesign(batch);
-          setMixDesignViewMode('TABLE');
-          setMixDesignModalOpen(true);
-        }}
-      />
     </Box>
   );
 }
