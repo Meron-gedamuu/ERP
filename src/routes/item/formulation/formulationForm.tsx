@@ -94,8 +94,8 @@ export default function FormulationForm(props: IFormulationFormProps) {
   })
   const { data: parentItems, isLoading: parentsItemLoading } = useQuery({
     queryKey: ['get_parent_items', activeBranch],
-    queryFn: () => getItems({ branch: activeBranch, type: 3 }),
-    enabled: openParentItem
+    queryFn: () => getItems({ branch: activeBranch, type: gslType === '3' ? 2 : 3 }),
+    enabled: openParentItem || Boolean(formulationToUpdate?.parentItem?.ArticleCode)
   })
   const { data: productFormulations, isLoading: productFormulationLoading } = useQuery({
     queryKey: ['get_formulation_by_product', product],
@@ -106,7 +106,7 @@ export default function FormulationForm(props: IFormulationFormProps) {
   const { data: categories, isLoading: categoriesLoading } = useQuery({
     queryKey: ['category_list', gslType],
     queryFn: () => getCategories(queryData),
-    enabled: enableCategoryAndParentItem && Boolean(gslType) && openCategory
+    enabled: Boolean(formulationToUpdate?.category?.code) || (enableCategoryAndParentItem && Boolean(gslType) && openCategory)
   })
   const [formulationToClone, setFormulationToClone] = useState<any>(null)
   const [formulationToCloneInputValue, setFormulationToCloneInputValue] = useState('')
@@ -261,6 +261,28 @@ export default function FormulationForm(props: IFormulationFormProps) {
       }
     }
   }, [formulationToClone])
+
+  useEffect(() => {
+    if (Array.isArray(parentItems) && parentItems.length > 0) {
+      if (formulationToUpdate && formulationToUpdate.parentItem.ArticleCode) {
+        const p = parentItems.find((pi: any) => pi?.ArticleCode == formulationToUpdate.parentItem.ArticleCode);
+        if (p) {
+          setParentItem(p)
+        }
+      }
+    }
+  }, [formulationToUpdate, parentItems])
+
+  useEffect(() => {
+    if (Array.isArray(categories) && categories.length > 0) {
+      if (formulationToUpdate && formulationToUpdate?.category?.code) {
+        const c = categories.find((cat: any) => cat?.code == formulationToUpdate.category?.code);
+        if (c) {
+          setCategory(c)
+        }
+      }
+    }
+  }, [formulationToUpdate, categories])
   return (
     <Stack
       spacing={1}
@@ -278,10 +300,10 @@ export default function FormulationForm(props: IFormulationFormProps) {
             items: rawMaterials?.map((material) => ({ ...material, code: material?.formulationCode, uom: material?.uomCode })),
             prodctCost: totalCost,
             portion: Number(portion),
-            product: ArticleCode,
-            reference: ArticleCode,
-            parentItemCode: parentItem ? parentItem?.ArticleCode : undefined,
-            categoryCode: category ? category?.code : undefined,
+            product: gslType === '3' && parentItem ? parentItem?.ArticleCode : ArticleCode,
+            reference: gslType === '3' && parentItem ? parentItem?.ArticleCode : ArticleCode,
+            parentItemCode: parentItem && gslType !== '3' ? parentItem?.ArticleCode : ArticleCode,
+            categoryCode: gslType === '3' && !parentItem && category ? category?.code : undefined,
           }
           if (formulationToUpdate) {
             payload.formulationCode = formulationToUpdate?.id
@@ -297,7 +319,7 @@ export default function FormulationForm(props: IFormulationFormProps) {
             rawMaterials,
             totalCost,
             portion: Number(portion),
-            productCode: ArticleCode,
+            productCode: gslType === '3' && parentItem ? parentItem?.ArticleCode : ArticleCode,
             category: category,
             parentItem: parentItem
           })
@@ -501,13 +523,13 @@ export default function FormulationForm(props: IFormulationFormProps) {
         )
       }
       {
-        enableCategoryAndParentItem && (gslType !== '3') && (
+        enableCategoryAndParentItem && (
           <Autocomplete
             options={
               parentItems || []
             }
             renderInput={(params) => <TextField {...params}
-              label={`Parent Item`}
+              label={gslType === '3' ? 'Product' : `Parent Item`}
             />}
             open={openParentItem}
             loading={parentsItemLoading}

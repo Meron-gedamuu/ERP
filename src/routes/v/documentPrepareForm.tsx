@@ -151,6 +151,8 @@ export interface IFormulationItems {
   totalCost?: number
   uom: string,
   uomDescription: string
+  isBaseProduct?: boolean,
+  consumptions: IFormulationItems[]
 }
 export interface IProductFormulation {
   code: string,
@@ -581,8 +583,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const variantsAreMutualyExclusive = true
   // documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Set Variant Groups Are Mutually Exclusive')?.currentValue === 'True'
   const showVariantsGroupsInTabs = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Show Variant Groups In Tabs')?.currentValue === 'True'
-  const associatedProductsMandatory = true;
-  // documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Associated Product Is Mandatory')?.currentValue === 'True'
+  const associatedProductsMandatory = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Associated Product Is Mandatory')?.currentValue === 'True'
 
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     '72.62.21.78', '153.92.209.128', 'app.endurancealuminum.cloud',
