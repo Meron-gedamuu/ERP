@@ -93,6 +93,9 @@ export default function DocumentReportFilter(props: any) {
     handleFsFilterChange,
     voidState,
     handleVoidStateChange,
+    showIncludeReceiptInfo = false,
+    includeReceiptInfo = false,
+    handleIncludeReceiptInfoChange,
     errors = {},
     setErrors,
     clearError,
@@ -487,6 +490,32 @@ export default function DocumentReportFilter(props: any) {
             </Stack>
           )}
         </Grid>
+        {showIncludeReceiptInfo && (
+          <Grid
+            item
+            xs={12}
+            sm="auto"
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              mt: errors && Object.keys(errors).length > 0 ? 2 : 0.5,
+              mr: 2,
+            }}
+          >
+            <FormControlLabel
+              sx={{ ml: 0.5, mr: 0 }}
+              control={
+                <Switch
+                  checked={Boolean(includeReceiptInfo)}
+                  onChange={handleIncludeReceiptInfoChange}
+                  size="small"
+                  color="primary"
+                />
+              }
+              label={<Typography variant="body2" noWrap>Include Receipt Info</Typography>}
+            />
+          </Grid>
+        )}
         <Grid
           item
           xs={12}

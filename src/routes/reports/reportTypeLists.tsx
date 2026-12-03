@@ -291,7 +291,8 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Payment Report',
         createdBy: 'System Generated',
         reportPath: '/paymentReport',
-        hidden: !hasPaymentTrackingAccess,
+        // hidden: !hasPaymentTrackingAccess,
+        hidden: false,
         reportUi: () => <PaymentTrackingReport />
     },
     {

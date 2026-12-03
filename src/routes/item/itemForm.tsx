@@ -1,8 +1,9 @@
 import * as React from 'react'
-import { Box, TextField, Autocomplete, useMediaQuery, Divider, Button, IconButton, Chip, FormControl, OutlinedInput, MenuItem, ListItemText, Typography, Grid, Stack, CircularProgress, Fade, Paper, FormControlLabel } from '@mui/material'
+import { Box, TextField, Autocomplete, useMediaQuery, Divider, Button, IconButton, Chip, FormControl, OutlinedInput, MenuItem, ListItemText, Typography, Grid, Stack, CircularProgress, Fade, Paper, FormControlLabel, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Dialog, DialogContent } from '@mui/material'
 import Checkbox from '@mui/material/Checkbox';
 import { QueryClient } from '@tanstack/react-query';
 import CloseIcon from '@mui/icons-material/Close';
+import EditIcon from '@mui/icons-material/Edit';
 import Select, { SelectChangeEvent } from '@mui/material/Select'
 import getArticleInfo from '../../api/Warehouse/item/getItemInfo';
 import { useQuery, useMutation } from '@tanstack/react-query';
@@ -64,6 +65,26 @@ export interface SerialRow {
   serialDescription: string;
   isMandatory: 'true' | 'false';
 }
+export type FlexiblePriceType = 'ACTUAL_PRICE' | 'DISCOUNT_PERCENT' | 'DISCOUNT_AMOUNT';
+export interface FlexiblePriceEntry {
+  value: number;
+  flexiblePrice: {
+    priceType: FlexiblePriceType;
+    minQuantity: number;
+    maxQuantity: number;
+  };
+  branch: string;
+  description: 'flexiblePrice';
+  remark: '';
+  isDefault: false;
+  currency: string;
+  priority: number;
+}
+const FLEXIBLE_PRICE_TYPE_OPTIONS: { value: FlexiblePriceType; label: string }[] = [
+  { value: 'ACTUAL_PRICE', label: 'Actual Price' },
+  { value: 'DISCOUNT_PERCENT', label: 'Discount Percent' },
+  { value: 'DISCOUNT_AMOUNT', label: 'Discount Amount' },
+];
 export function filterItemData(data: any, itemToFilter: 'uom' | 'category') {
   if (itemToFilter === 'uom') {
     return data?.lookup_by_type?.filter((obj: any, index: any, self: any) =>
@@ -204,6 +225,111 @@ export default function ItemForm(props: ItemFormProps) {
   const [assignSelectedBranchesToValue, setAssignSelectedBranchesToValue] = React.useState(isEmbaskuDomain ? false : true)
   const [lifeTime, setLifeTime] = React.useState<string>('')
   const [price, setPrice] = React.useState<string>('')
+  const [flexiblePrices, setFlexiblePrices] = React.useState<FlexiblePriceEntry[]>([])
+  const [openFlexiblePriceModal, setOpenFlexiblePriceModal] = React.useState(false)
+  const [flexiblePriceType, setFlexiblePriceType] = React.useState<FlexiblePriceType>('ACTUAL_PRICE')
+  const [flexibleMinQty, setFlexibleMinQty] = React.useState('')
+  const [flexibleMaxQty, setFlexibleMaxQty] = React.useState('')
+  const [flexibleValue, setFlexibleValue] = React.useState('')
+  const [editingFlexiblePriceIndex, setEditingFlexiblePriceIndex] = React.useState<number | null>(null)
+  const [editingFlexiblePriceDraft, setEditingFlexiblePriceDraft] = React.useState<{
+    priceType: FlexiblePriceType;
+    minQuantity: string;
+    maxQuantity: string;
+    value: string;
+  } | null>(null)
+  const resetFlexiblePriceModal = () => {
+    setFlexiblePriceType('ACTUAL_PRICE')
+    setFlexibleMinQty('')
+    setFlexibleMaxQty('')
+    setFlexibleValue('')
+  }
+  const handleCloseFlexiblePriceModal = () => {
+    setOpenFlexiblePriceModal(false)
+    resetFlexiblePriceModal()
+  }
+  const isModalQtyRangeInvalid =
+    flexibleMinQty !== '' &&
+    flexibleMaxQty !== '' &&
+    Number(flexibleMaxQty) <= Number(flexibleMinQty)
+  const isInlineQtyRangeInvalid =
+    editingFlexiblePriceDraft !== null &&
+    editingFlexiblePriceDraft.minQuantity !== '' &&
+    editingFlexiblePriceDraft.maxQuantity !== '' &&
+    Number(editingFlexiblePriceDraft.maxQuantity) <= Number(editingFlexiblePriceDraft.minQuantity)
+  const handleSaveFlexiblePrice = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (flexibleMinQty === '' || flexibleMaxQty === '' || flexibleValue === '') {
+      return
+    }
+    if (Number(flexibleMaxQty) <= Number(flexibleMinQty)) {
+      return
+    }
+    const existingItemCurrency =
+      ItemDetail?.value?.find((pv: any) => pv?.isDefault)?.currency ||
+      ItemDetail?.value?.[0]?.currency ||
+      'Curr000000001'
+    const newEntry: FlexiblePriceEntry = {
+      value: Number(flexibleValue),
+      flexiblePrice: {
+        priceType: flexiblePriceType,
+        minQuantity: Number(flexibleMinQty),
+        maxQuantity: Number(flexibleMaxQty),
+      },
+      branch: activeBranch || '',
+      description: 'flexiblePrice',
+      remark: '',
+      isDefault: false,
+      currency: existingItemCurrency,
+      priority: flexiblePrices.length + 1,
+    }
+    setFlexiblePrices((prev) => [...prev, newEntry])
+    handleCloseFlexiblePriceModal()
+  }
+  const handleStartEditFlexiblePrice = (index: number, entry: FlexiblePriceEntry) => {
+    setEditingFlexiblePriceIndex(index)
+    setEditingFlexiblePriceDraft({
+      priceType: entry.flexiblePrice.priceType,
+      minQuantity: String(entry.flexiblePrice.minQuantity),
+      maxQuantity: String(entry.flexiblePrice.maxQuantity),
+      value: String(entry.value),
+    })
+  }
+  const handleCancelInlineFlexiblePrice = () => {
+    setEditingFlexiblePriceIndex(null)
+    setEditingFlexiblePriceDraft(null)
+  }
+  const handleSaveInlineFlexiblePrice = () => {
+    if (editingFlexiblePriceIndex === null || !editingFlexiblePriceDraft) {
+      return
+    }
+    if (
+      editingFlexiblePriceDraft.minQuantity === '' ||
+      editingFlexiblePriceDraft.maxQuantity === '' ||
+      editingFlexiblePriceDraft.value === ''
+    ) {
+      return
+    }
+    if (Number(editingFlexiblePriceDraft.maxQuantity) <= Number(editingFlexiblePriceDraft.minQuantity)) {
+      return
+    }
+    setFlexiblePrices((prev) =>
+      prev.map((entry, idx) =>
+        idx === editingFlexiblePriceIndex
+          ? {
+              ...entry,
+              value: Number(editingFlexiblePriceDraft.value),
+              flexiblePrice: {
+                priceType: editingFlexiblePriceDraft.priceType,
+                minQuantity: Number(editingFlexiblePriceDraft.minQuantity),
+                maxQuantity: Number(editingFlexiblePriceDraft.maxQuantity),
+              },
+            }
+          : entry
+      )
+    )
+    handleCancelInlineFlexiblePrice()
+  }
   const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     const {
       target: { value },
@@ -248,6 +374,10 @@ export default function ItemForm(props: ItemFormProps) {
       }]
     )
     setFormulationData([])
+    setFlexiblePrices([])
+    resetFlexiblePriceModal()
+    setOpenFlexiblePriceModal(false)
+    handleCancelInlineFlexiblePrice()
   }
   const itemMutation = useMutation({
     //networkMode:'always',
@@ -351,29 +481,52 @@ export default function ItemForm(props: ItemFormProps) {
         }
       ))))
     }
-    if (defaultPrice) {
-      const valueData = assignSelectedBranchesToValue ?
-        branch.map((b: any) => (
-          {
-            value: defaultPrice,
-            isDefault: true,
-            currency: 'Curr000000001',
-            priority: 1,
-            remark: '4loop price',
-            branch: b?.code,
-          }
-        ))
-        :
-        [
-          {
-            value: defaultPrice,
-            isDefault: true,
-            currency: 'Curr000000001',
-            priority: 1,
-            remark: '4loop price',
-            branch: null,
-          }
-        ]
+    if (defaultPrice || flexiblePrices.length > 0) {
+      const valueData: any[] = defaultPrice
+        ? (assignSelectedBranchesToValue ?
+          branch.map((b: any) => (
+            {
+              value: defaultPrice,
+              isDefault: true,
+              currency: 'Curr000000001',
+              priority: 1,
+              remark: '4loop price',
+              branch: b?.code,
+            }
+          ))
+          :
+          [
+            {
+              value: defaultPrice,
+              isDefault: true,
+              currency: 'Curr000000001',
+              priority: 1,
+              remark: '4loop price',
+              branch: null,
+            }
+          ])
+        : []
+      if (flexiblePrices.length > 0) {
+        const existingItemCurrency =
+          ItemDetail?.value?.find((pv: any) => pv?.isDefault)?.currency ||
+          ItemDetail?.value?.[0]?.currency ||
+          'Curr000000001'
+        const flexiblePriceValues = flexiblePrices.map((entry, index) => ({
+          value: entry.value,
+          isDefault: false,
+          currency: entry.currency || existingItemCurrency,
+          priority: index + 1,
+          branch: activeBranch || entry.branch || '',
+          remark: '',
+          description: 'flexiblePrice',
+          flexiblePrice: {
+            priceType: entry.flexiblePrice.priceType,
+            minQuantity: entry.flexiblePrice.minQuantity,
+            maxQuantity: entry.flexiblePrice.maxQuantity,
+          },
+        }))
+        valueData.push(...flexiblePriceValues)
+      }
       formData.append('value', JSON.stringify(valueData))
     }
     if (lifeTime && factor) {
@@ -1257,6 +1410,162 @@ export default function ItemForm(props: ItemFormProps) {
                           {
                             true && (
                               <CustomCollapse
+                                title='Setup Flexible Price'
+                                defaultOpen={flexiblePrices.length > 0}
+                              >
+                                <Stack spacing={1}>
+                                  <TableContainer>
+                                    <Table size="small">
+                                      <TableHead>
+                                        <TableRow>
+                                          <TableCell>Price Type</TableCell>
+                                          <TableCell>Min Quantity</TableCell>
+                                          <TableCell>Max Quantity</TableCell>
+                                          <TableCell>Value</TableCell>
+                                          <TableCell>Actions</TableCell>
+                                        </TableRow>
+                                      </TableHead>
+                                      <TableBody>
+                                        {flexiblePrices.map((entry, index) => {
+                                          const isEditing = editingFlexiblePriceIndex === index && editingFlexiblePriceDraft !== null
+                                          const priceTypeLabel =
+                                            FLEXIBLE_PRICE_TYPE_OPTIONS.find(
+                                              (opt) => opt.value === entry.flexiblePrice.priceType
+                                            )?.label || entry.flexiblePrice.priceType
+                                          return (
+                                            <TableRow key={entry.priority}>
+                                              <TableCell>
+                                                {isEditing ? (
+                                                  <FormControl fullWidth size="small">
+                                                    <Select
+                                                      value={editingFlexiblePriceDraft.priceType}
+                                                      onChange={(e) =>
+                                                        setEditingFlexiblePriceDraft((prev) =>
+                                                          prev
+                                                            ? { ...prev, priceType: e.target.value as FlexiblePriceType }
+                                                            : prev
+                                                        )
+                                                      }
+                                                    >
+                                                      {FLEXIBLE_PRICE_TYPE_OPTIONS.map((option) => (
+                                                        <MenuItem key={option.value} value={option.value}>
+                                                          {option.label}
+                                                        </MenuItem>
+                                                      ))}
+                                                    </Select>
+                                                  </FormControl>
+                                                ) : (
+                                                  priceTypeLabel
+                                                )}
+                                              </TableCell>
+                                              <TableCell>
+                                                {isEditing ? (
+                                                  <TextField
+                                                    size="small"
+                                                    type="number"
+                                                    value={editingFlexiblePriceDraft.minQuantity}
+                                                    onChange={(e) => {
+                                                      const sanitizedValue = e.target.value.replace(/[^0-9.]/g, '')
+                                                      setEditingFlexiblePriceDraft((prev) =>
+                                                        prev ? { ...prev, minQuantity: sanitizedValue } : prev
+                                                      )
+                                                    }}
+                                                  />
+                                                ) : (
+                                                  entry.flexiblePrice.minQuantity
+                                                )}
+                                              </TableCell>
+                                              <TableCell>
+                                                {isEditing ? (
+                                                  <TextField
+                                                    size="small"
+                                                    type="number"
+                                                    value={editingFlexiblePriceDraft.maxQuantity}
+                                                    error={isInlineQtyRangeInvalid}
+                                                    helperText={
+                                                      isInlineQtyRangeInvalid
+                                                        ? 'Max Qty must be greater than Min Qty'
+                                                        : undefined
+                                                    }
+                                                    onChange={(e) => {
+                                                      const sanitizedValue = e.target.value.replace(/[^0-9.]/g, '')
+                                                      setEditingFlexiblePriceDraft((prev) =>
+                                                        prev ? { ...prev, maxQuantity: sanitizedValue } : prev
+                                                      )
+                                                    }}
+                                                  />
+                                                ) : (
+                                                  entry.flexiblePrice.maxQuantity
+                                                )}
+                                              </TableCell>
+                                              <TableCell>
+                                                {isEditing ? (
+                                                  <TextField
+                                                    size="small"
+                                                    type="number"
+                                                    value={editingFlexiblePriceDraft.value}
+                                                    onChange={(e) => {
+                                                      const sanitizedValue = e.target.value.replace(/[^0-9.]/g, '')
+                                                      setEditingFlexiblePriceDraft((prev) =>
+                                                        prev ? { ...prev, value: sanitizedValue } : prev
+                                                      )
+                                                    }}
+                                                  />
+                                                ) : (
+                                                  entry.value
+                                                )}
+                                              </TableCell>
+                                              <TableCell>
+                                                {isEditing ? (
+                                                  <Stack direction="row" spacing={0.5}>
+                                                    <Button
+                                                      size="small"
+                                                      variant="contained"
+                                                      onClick={handleSaveInlineFlexiblePrice}
+                                                    >
+                                                      Save
+                                                    </Button>
+                                                    <Button
+                                                      size="small"
+                                                      variant="text"
+                                                      onClick={handleCancelInlineFlexiblePrice}
+                                                    >
+                                                      Cancel
+                                                    </Button>
+                                                  </Stack>
+                                                ) : (
+                                                  <IconButton
+                                                    size="small"
+                                                    aria-label="Edit flexible price"
+                                                    onClick={() => handleStartEditFlexiblePrice(index, entry)}
+                                                  >
+                                                    <EditIcon fontSize="small" color="primary" />
+                                                  </IconButton>
+                                                )}
+                                              </TableCell>
+                                            </TableRow>
+                                          )
+                                        })}
+                                      </TableBody>
+                                    </Table>
+                                  </TableContainer>
+                                  <Button
+                                    sx={{ alignSelf: 'flex-end' }}
+                                    size="small"
+                                    onClick={() => {
+                                      resetFlexiblePriceModal()
+                                      setOpenFlexiblePriceModal(true)
+                                    }}
+                                  >
+                                    New Flexible Price
+                                  </Button>
+                                </Stack>
+                              </CustomCollapse>
+                            )
+                          }
+                          {
+                            true && (
+                              <CustomCollapse
                                 title='Setup Physical Dimensions for this item'
                                 defaultOpen={reference === 4}
                               >
@@ -1582,6 +1891,109 @@ export default function ItemForm(props: ItemFormProps) {
             )
         }
       </Box>
+
+      <Dialog
+        open={openFlexiblePriceModal}
+        onClose={handleCloseFlexiblePriceModal}
+      >
+        <DialogContent>
+          <Stack
+            spacing={1.5}
+            component="form"
+            onSubmit={handleSaveFlexiblePrice}
+            sx={{
+              width: smallScreen ? '100%' : 400,
+            }}
+          >
+            <Stack
+              direction="row"
+              alignItems="center"
+              justifyContent="space-between"
+            >
+              <Typography variant="h6">
+                Flexible Price
+              </Typography>
+              <IconButton onClick={handleCloseFlexiblePriceModal} size="small">
+                <CloseIcon color="error" />
+              </IconButton>
+            </Stack>
+            <Divider />
+            <Stack spacing={0.5}>
+              <Typography variant="body2">
+                Price Type
+              </Typography>
+              <FormControl fullWidth size="small">
+                <Select
+                  value={flexiblePriceType}
+                  onChange={(e) => setFlexiblePriceType(e.target.value as FlexiblePriceType)}
+                >
+                  {FLEXIBLE_PRICE_TYPE_OPTIONS.map((option) => (
+                    <MenuItem key={option.value} value={option.value}>
+                      {option.label}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Stack>
+            <Stack spacing={0.5}>
+              <Typography variant="body2">
+                Min Qty
+              </Typography>
+              <TextField
+                size="small"
+                type="number"
+                value={flexibleMinQty}
+                onChange={(e) => {
+                  const sanitizedValue = e.target.value.replace(/[^0-9.]/g, '')
+                  setFlexibleMinQty(sanitizedValue)
+                }}
+                required
+              />
+            </Stack>
+            <Stack spacing={0.5}>
+              <Typography variant="body2">
+                Max Qty
+              </Typography>
+              <TextField
+                size="small"
+                type="number"
+                value={flexibleMaxQty}
+                error={isModalQtyRangeInvalid}
+                helperText={
+                  isModalQtyRangeInvalid
+                    ? 'Max Qty must be greater than Min Qty'
+                    : undefined
+                }
+                onChange={(e) => {
+                  const sanitizedValue = e.target.value.replace(/[^0-9.]/g, '')
+                  setFlexibleMaxQty(sanitizedValue)
+                }}
+                required
+              />
+            </Stack>
+            <Stack spacing={0.5}>
+              <Typography variant="body2">
+                Value
+              </Typography>
+              <TextField
+                size="small"
+                type="number"
+                value={flexibleValue}
+                onChange={(e) => {
+                  const sanitizedValue = e.target.value.replace(/[^0-9.]/g, '')
+                  setFlexibleValue(sanitizedValue)
+                }}
+                required
+              />
+            </Stack>
+            <Stack direction="row" justifyContent="flex-end" sx={{ pt: 1 }}>
+              <Button type="submit" variant="contained" size="small">
+                Save
+              </Button>
+            </Stack>
+          </Stack>
+        </DialogContent>
+      </Dialog>
 
       {
         notificationSnackbarOpen && (
