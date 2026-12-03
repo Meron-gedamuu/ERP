@@ -64,8 +64,6 @@ import { ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import PlanASalesImport from '../../components/V/planASalesImport';
 import ConsumptionAnomalies from '../../components/V/consumptionAnomalies';
 import DocumentCardView from '../../components/V/documentCardView';
-import ProductionCalendarView from '../../components/V/productionCalendarView';
-import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 // Module augmentation for Custom Toolbar props
 declare module '@mui/x-data-grid' {
   interface ToolbarPropsOverrides {
@@ -220,10 +218,6 @@ export default function DocumentBrowser() {
   const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
   const dId = sampleDocuments?.find((sample: any) => sample.name === title!.replace(/-/g, ' '))?.voucherDef
   const currentDocument = userDocuments?.find((ud: any) => ud?.voucherDefinition === dId)
-  const isProductionDocument =
-    currentDocument?.moduleDescription?.trim().toLowerCase() === 'production' ||
-    title?.replace(/-/g, ' ').trim().toLowerCase().includes('production')
-  const [showProductionCalendar, setShowProductionCalendar] = React.useState(false)
   const userAllowedActivites = currentDocument?.ActivityDefn?.map((ad: any) => ad?.objectstateCode)
   const userHasPreparePrevilage = userAllowedActivites?.includes("OSD000000043")
   const [code, setCode] = React.useState('')
@@ -1146,16 +1140,6 @@ export default function DocumentBrowser() {
                 /> 
 
               </Box> */}
-              {isProductionDocument && (
-                <Collapse in={showProductionCalendar} unmountOnExit>
-                  <Box sx={{ mb: 1.5 }}>
-                    <ProductionCalendarView
-                      branch={activeBranch}
-                      onClose={() => setShowProductionCalendar(false)}
-                    />
-                  </Box>
-                </Collapse>
-              )}
               {viewMode === 'grid' ? (
                 <CustomDataGrid
                   columns={columns2}
@@ -1181,31 +1165,6 @@ export default function DocumentBrowser() {
                   viewMode={viewMode}
                   onViewModeChange={handleViewModeChange}
                   showToolbar={!smallScreen || showMobileControls}
-                  toolbarActions={
-                    isProductionDocument ? (
-                      <Tooltip title={showProductionCalendar ? "Collapse Calendar View" : "Expand Calendar View"}>
-                        <IconButton
-                          size="small"
-                          onClick={() => setShowProductionCalendar((prev) => !prev)}
-                          color={showProductionCalendar ? 'primary' : 'default'}
-                          sx={{
-                            height: 36,
-                            width: 36,
-                            border: (theme) => `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-                            borderRadius: 3,
-                            ...(showProductionCalendar
-                              ? {
-                                  bgcolor: (theme) => alpha(theme.palette.primary.main, 0.08),
-                                  borderColor: 'primary.main',
-                                }
-                              : {}),
-                          }}
-                        >
-                          <CalendarMonthOutlined fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    ) : undefined
-                  }
                 />
               ) : (
                 <DocumentCardView

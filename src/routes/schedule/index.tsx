@@ -6,10 +6,10 @@ import Typography from "@mui/material/Typography";
 import * as React from "react";
 import Slide from '@mui/material/Slide';
 import { TransitionProps } from '@mui/material/transitions';
-import { Box, Dialog, Divider, Modal, SelectChangeEvent } from "@mui/material";
+import { Box, Dialog, Divider, IconButton, Modal, SelectChangeEvent, Tooltip } from "@mui/material";
 import ScheduleForm from "./scheduleForm";
 import ScheduleList from "./scheduleList";
-import { FilterList, LocalShippingOutlined } from "@mui/icons-material";
+import { DateRangeOutlined, FilterList, LocalShippingOutlined } from "@mui/icons-material";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import getSchedules from "../../api/schedule/getSchedules";
 import dayjs, { Dayjs } from "dayjs";
@@ -19,6 +19,8 @@ import { useNavigate } from "react-router-dom";
 import getConfiguration from "../../api/common/getConfigurationSetting";
 import MainDocumentForm from "../v/documentPrepareForm";
 import { sampleDocuments } from "../../Utils/sampleDocuments";
+import { BranchContext } from "../../components/context/branchContext";
+import ProductionCalendarView from "../../components/V/productionCalendarView";
 export const Transition = React.forwardRef(function Transition(
   props: TransitionProps & {
     children: React.ReactElement<unknown>;
@@ -32,10 +34,12 @@ interface IScheduleProps {
 }
 export default function Schedule(props: IScheduleProps) {
   const { showHeader } = props
+  const { activeBranch } = React.useContext(BranchContext)
   const { smallScreen } = useSmallScreen()
   const [createScheduleFromDocumentForm, setCreateScheduleFromDocumentForm] = React.useState(false);
   const [openDocumentForm, setOpenDocumentForm] = React.useState(false)
   const [openScheduleForm, setOpenScheduleForm] = React.useState(false)
+  const [openProductionCalendar, setOpenProductionCalendar] = React.useState(false)
   const queryClient = useQueryClient();
   const handleClickOpen = () => {
     if (createScheduleFromDocumentForm) {
@@ -192,6 +196,15 @@ export default function Schedule(props: IScheduleProps) {
                     </Button>
                   )
                 }
+                <Tooltip title="Production Calendar">
+                  <IconButton
+                    size="small"
+                    onClick={() => setOpenProductionCalendar(true)}
+                    color={openProductionCalendar ? 'primary' : 'default'}
+                  >
+                    <DateRangeOutlined fontSize="small" />
+                  </IconButton>
+                </Tooltip>
                 {
                   !smallScreen && (
                     <Divider flexItem orientation='vertical' />
@@ -294,6 +307,19 @@ export default function Schedule(props: IScheduleProps) {
           />
         </Box>
       </Modal>
+      <Dialog
+        open={openProductionCalendar}
+        TransitionComponent={Transition}
+        fullScreen
+        onClose={() => setOpenProductionCalendar(false)}
+      >
+        <Box sx={{ p: 1.5, height: '100%', overflow: 'auto' }}>
+          <ProductionCalendarView
+            branch={activeBranch}
+            onClose={() => setOpenProductionCalendar(false)}
+          />
+        </Box>
+      </Dialog>
       {/* <Dialog
         open={openOrderMgmt}
         TransitionComponent={Transition}

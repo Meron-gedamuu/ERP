@@ -35,6 +35,14 @@ function groupReport(inputData: any) {
             })
         }
     })
+    const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+    if (hostname.startsWith('abgk-transport') || hostname.startsWith('abkg-transport')) {
+        const paymentIdx = outputArr.findIndex((output: any) => output?.type === 'Payment Report');
+        if (paymentIdx > 0) {
+            const [paymentGroup] = outputArr.splice(paymentIdx, 1);
+            outputArr.unshift(paymentGroup);
+        }
+    }
     return outputArr
 }
 interface ReportTypeList {
@@ -95,7 +103,7 @@ export const hasReceivableDetailAccess = access?.find((acc: any) => acc.descript
 export const hasPayableAgingSummaryAccess = access?.find((acc: any) => acc.description === 'Payable Aging Summary')
 export const hasPayableDetailAccess = access?.find((acc: any) => acc.description === 'Payable Detail')
 export const hasSummerizedByUserAccess = access?.find((acc: any) => acc.description === 'Categorized by User and summerized by Item')
-export const hasCategorizedByUserSummerizedByItem = access?.find((acc: any) => acc.description === 'Payable Detail')
+export const hasCategorizedByUserSummerizedByItem = access?.find((acc: any) => acc.description === 'Categorized By User Summerized By Item')
 export const reportTypes: ReportTypeList[] = [
     {
         id: 1,
@@ -375,7 +383,7 @@ export const reportTypes: ReportTypeList[] = [
         createdBy: 'System Generated',
         reportPath: '/summerizedByUser',
         reportUi: () => <NewDocumentReport />,
-        hidden: hasSummerizedByUserAccess,
+        hidden: true,
     },
     {
         id: 23,
@@ -384,7 +392,7 @@ export const reportTypes: ReportTypeList[] = [
         createdBy: 'System Generated',
         reportPath: '/categorizedByUserAndSummerizedByItem',
         reportUi: () => <NewDocumentReport />,
-        hidden: hasCategorizedByUserSummerizedByItem,
+        hidden: true,
     },
     {
         id: 27,
@@ -392,7 +400,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Document Report',
         createdBy: 'System Generated',
         reportPath: '/summarizedDailySalesReport',
-        hidden: false,
+        hidden: true,
         reportUi: () => <NewDocumentReport />
     },
 

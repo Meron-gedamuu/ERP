@@ -616,6 +616,8 @@ export default function ItemForm(props: ItemFormProps) {
               description: formula?.productDescription,
               totalCost: formula?.prodctCost,
               portion: formula?.portion || 1,
+              category: { code: formula?.categoryCode, description: formula?.categoryDescription },
+              parentItem: { ArticleCode: formula?.parentItemCode, ArticleName: formula?.parentItemDescription },
               rawMaterials: formula?.items?.map((rawMaterial: any) => (
                 {
                   id: rawMaterial?.article,
