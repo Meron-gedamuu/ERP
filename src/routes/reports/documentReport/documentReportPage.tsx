@@ -18,7 +18,7 @@ export default function NewDocumentReport() {
   const { companyDetail, userDetail } = React.useContext(BranchContext)
   const selectedReportType = documentReportTypes?.find((report) => report.key === reportType)
   const isPaymentMethodReport = selectedReportType?.key === 'summerizedByPaymentMethod' || selectedReportType?.apiPath === 'payment';
-  const isMockReport = selectedReportType?.key === 'summerizedByUser' || selectedReportType?.key === 'categorizedByUserAndSummerizedByItem';
+  const isMockReport = false;
   // report criteria props
   // summarizedDailySalesReport needs Custom Range by default so user picks a date window
   const [dateCriterion, setDateCriterion] = React.useState<string>(
@@ -296,8 +296,13 @@ export default function NewDocumentReport() {
         }
       } else if (isShowAll) {
         // Show All sends broad date coverage so backend validator is satisfied and all records return
-        effectiveStartDate = undefined;
-        effectiveEndDate = undefined;
+        if (selectedReportType?.key === 'summerizedByUser' || selectedReportType?.key === 'categorizedByUserAndSummerizedByItem') {
+          effectiveStartDate = '1970-01-01 00:00:00';
+          effectiveEndDate = '2099-12-31 23:59:59';
+        } else {
+          effectiveStartDate = undefined;
+          effectiveEndDate = undefined;
+        }
       } else {
         const formattedFrom = dayjs(fromDate)?.isValid()
           ? dayjs(fromDate).format(useTime ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD 00:00:00')
@@ -588,7 +593,7 @@ export default function NewDocumentReport() {
                 {
                   (
                     isMockReport ||
-                      selectedReportType?.key === 'summerizedByPaymentMethod' || selectedReportType?.key === 'categorizedByDocumentSummerizedByItem' || selectedReportType?.key === 'parentAndSubcategorySummary' || selectedReportType?.key === 'categorizedAndSummerizedByItem' || selectedReportType?.key === 'dailySalesReport' || selectedReportType?.key === 'summarizedDailySalesReport' ?
+                      selectedReportType?.key === 'summerizedByUser' || selectedReportType?.key === 'categorizedByUserAndSummerizedByItem' || selectedReportType?.key === 'summerizedByPaymentMethod' || selectedReportType?.key === 'categorizedByDocumentSummerizedByItem' || selectedReportType?.key === 'parentAndSubcategorySummary' || selectedReportType?.key === 'categorizedAndSummerizedByItem' || selectedReportType?.key === 'dailySalesReport' || selectedReportType?.key === 'summarizedDailySalesReport' ?
                       Boolean(
                         isMockReport ||
                         (selectedReportType?.key === 'dailySalesReport') ||
@@ -708,7 +713,7 @@ export default function NewDocumentReport() {
                         </Stack>
                         {
                           selectedReportType?.reportComponent(
-                            selectedReportType.key === "dailySalesReport"
+                            selectedReportType.key === "dailySalesReport" || selectedReportType.key === "summerizedByUser" || selectedReportType.key === "categorizedByUserAndSummerizedByItem"
                               ? reportData
                               : (selectedReportType.key === "summerizedByPaymentMethod" || selectedReportType.key === "categorizedByDocumentSummerizedByItem" || selectedReportType.key === "parentAndSubcategorySummary" || selectedReportType.key === "categorizedAndSummerizedByItem" || selectedReportType.key === "summarizedDailySalesReport")
                                 ? (reportData?.data || reportData?.result || reportData?.value || reportData)

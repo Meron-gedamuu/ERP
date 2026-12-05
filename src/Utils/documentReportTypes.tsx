@@ -104,7 +104,7 @@ const documentReportTypes = [
   },
   {
     id: 13,
-    apiPath: 'categorizedByUserAndSummarizedByArticle',
+    apiPath: 'categorizedByUserAndSummerizedByItem',
     name: 'Categorized by User and summerized by Item',
     key: 'categorizedByUserAndSummerizedByItem',
     reportComponent: (data: any, tableId: string, additionalInfo: any) => <CategorizedByUserAndSummerizedByItem data={data} tableId={tableId} additionalInfo={additionalInfo} />
