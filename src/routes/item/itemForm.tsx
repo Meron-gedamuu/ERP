@@ -317,14 +317,14 @@ export default function ItemForm(props: ItemFormProps) {
       prev.map((entry, idx) =>
         idx === editingFlexiblePriceIndex
           ? {
-              ...entry,
-              value: Number(editingFlexiblePriceDraft.value),
-              flexiblePrice: {
-                priceType: editingFlexiblePriceDraft.priceType,
-                minQuantity: Number(editingFlexiblePriceDraft.minQuantity),
-                maxQuantity: Number(editingFlexiblePriceDraft.maxQuantity),
-              },
-            }
+            ...entry,
+            value: Number(editingFlexiblePriceDraft.value),
+            flexiblePrice: {
+              priceType: editingFlexiblePriceDraft.priceType,
+              minQuantity: Number(editingFlexiblePriceDraft.minQuantity),
+              maxQuantity: Number(editingFlexiblePriceDraft.maxQuantity),
+            },
+          }
           : entry
       )
     )
@@ -1687,6 +1687,7 @@ export default function ItemForm(props: ItemFormProps) {
                                   formulationData={formulationData}
                                   setFormulationData={setFormulationData}
                                   gslType={String(reference)}
+                                  ArticleName={name}
                                 />
                               </CustomCollapse>
                             )

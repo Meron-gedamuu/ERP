@@ -21,6 +21,7 @@ import getLookups from "../../../api/common/getLookups";
 import createFormulation from "../../../api/menu/createFormulation";
 import getFormulation from "../../../api/menu/getFormulation";
 import getCategories from "../../../api/Warehouse/category/getCategories";
+import toast from "react-hot-toast";
 export interface IRawMaterialsRow {
   id: string,
   itemCode: string,
@@ -42,10 +43,10 @@ interface IFormulationFormProps {
   ArticleCode?: string,
   enableCategoryAndParentItem?: boolean,
   gslType?: string,
+  ArticleName?: string,
 }
 export default function FormulationForm(props: IFormulationFormProps) {
-  const { onClose, onSave, mode, formulationToUpdate, ArticleCode, enableCategoryAndParentItem, gslType } = props
-  console.log('update data', formulationToUpdate)
+  const { onClose, onSave, mode, formulationToUpdate, ArticleCode, enableCategoryAndParentItem, gslType, ArticleName } = props
   const initialRowState: IRawMaterialsRow = {
     id: randomId(),
     itemCode: '',
@@ -79,6 +80,7 @@ export default function FormulationForm(props: IFormulationFormProps) {
   const [parentItem, setParentItem] = useState<any>(null)
   const [parentItemInputValue, setParentItemInputValue] = useState('')
   const [providedTotalCost, setProvidedTotalCost] = useState('0')
+  console.log('provided total cost', providedTotalCost)
   const { data: uoms, isLoading: uomsLoading } = useQuery({
     queryKey: ['units2'],
     queryFn: () => getLookups('Unit of Measurement', 'CoMP000000003'),
@@ -94,7 +96,7 @@ export default function FormulationForm(props: IFormulationFormProps) {
   })
   const { data: parentItems, isLoading: parentsItemLoading } = useQuery({
     queryKey: ['get_parent_items', activeBranch],
-    queryFn: () => getItems({ branch: activeBranch, type: gslType === '3' ? 2 : 3 }),
+    queryFn: () => getItems({ branch: activeBranch, type: gslType === '3' ? 2 : 3, formulation: true }),
     enabled: openParentItem || Boolean(formulationToUpdate?.parentItem?.ArticleCode)
   })
   const { data: productFormulations, isLoading: productFormulationLoading } = useQuery({
@@ -172,9 +174,11 @@ export default function FormulationForm(props: IFormulationFormProps) {
       setRawMaterials(rowsCopy)
     }
   }
-  const totalCost = providedTotalCost ? Number(providedTotalCost) : useMemo(() => {
-    return rawMaterials?.filter((row) => row?.itemCode).reduce((acc, cv) => acc + (Number(cv.qty) * Number(cv?.unitCost)), 0)
+
+  const lineitemTotalCost = useMemo(() => {
+    return rawMaterials?.filter((row) => row?.itemCode).reduce((acc, cv) => acc + (Number(cv?.qty || 0) * Number(cv?.unitCost)), 0)
   }, [rawMaterials])
+  const totalCost = Boolean(providedTotalCost) ? Number(providedTotalCost) : lineitemTotalCost
   const clearData = () => {
     setDescription('')
     setRemark('')
@@ -218,6 +222,9 @@ export default function FormulationForm(props: IFormulationFormProps) {
         })
         onClose();
       }
+    },
+    onError: (e) => {
+      toast.error(e.message)
     }
   })
   useEffect(() => {
@@ -283,6 +290,20 @@ export default function FormulationForm(props: IFormulationFormProps) {
       }
     }
   }, [formulationToUpdate, categories])
+
+  useEffect(() => {
+    // if (!description) {
+    if (category && ArticleName) {
+      const desc = `${ArticleName} ${category?.description} Formulation`
+      setDescription(desc)
+      return;
+    }
+    if (parentItem && ArticleName) {
+      const desc = `${parentItem?.ArticleName} Formulation For ${ArticleName}`
+      setDescription(desc);
+    }
+    // }
+  }, [parentItem, category, ArticleName])
   return (
     <Stack
       spacing={1}
@@ -518,6 +539,7 @@ export default function FormulationForm(props: IFormulationFormProps) {
 
               );
             }}
+            disabled={Boolean(parentItem)}
           />
 
         )
@@ -589,6 +611,7 @@ export default function FormulationForm(props: IFormulationFormProps) {
 
               );
             }}
+            disabled={Boolean(category)}
           />
         )
       }

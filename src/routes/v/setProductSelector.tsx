@@ -17,6 +17,7 @@ import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 import toast from "react-hot-toast";
 import getCategories from "../../api/Warehouse/category/getCategories";
 import getItemsGroupedByVolume from "../../api/Warehouse/item/getItemsGreoupdByVolume";
+import getArticleVolumes from "../../api/Warehouse/item/getArticleVolumes";
 import { useQuery } from "@tanstack/react-query";
 import { FadingBalls } from "react-cssfx-loading";
 
@@ -61,6 +62,11 @@ export interface VolumeGroup {
   items: VolumeProductItem[];
 }
 
+export interface ArticleVolume {
+  volume: number;
+  volumeUnit: string;
+}
+
 export interface SelectedProduct {
   groupId: string;
   groupDescription: string;
@@ -78,6 +84,7 @@ export interface SelectedProduct {
 interface SetProductSelectorProps {
   onClose: () => void;
   lineItemId?: string;
+  parentItem?: string;
   user?: string;
   voucherDefn?: string;
   selectionMandatory?: boolean;
@@ -379,11 +386,15 @@ function EmptySearch({ query }: { query: string }) {
 // ─── Group content (fetches volume-grouped items for a category) ──────────────
 function CategoryGroupContent({
   category,
+  selectedVolume,
+  parentItem,
   selectedProducts,
   isGroupLocked,
   onSelect,
 }: {
   category: CategoryGroup;
+  selectedVolume: number;
+  parentItem?: string;
   selectedProducts: SelectedProduct[];
   isGroupLocked: boolean;
   onSelect: (category: CategoryGroup, item: VolumeProductItem) => void;
@@ -392,9 +403,14 @@ function CategoryGroupContent({
   const [search, setSearch] = useState("");
 
   const { data: volumeGroups, isLoading } = useQuery<VolumeGroup[]>({
-    queryKey: ["items_grouped_by_volume", category.code],
-    queryFn: () => getItemsGroupedByVolume({ category: category.code }),
-    enabled: Boolean(category.code),
+    queryKey: ["items_grouped_by_volume", category.code, selectedVolume, parentItem],
+    queryFn: () =>
+      getItemsGroupedByVolume({
+        category: category.code,
+        volume: selectedVolume,
+        parentItem,
+      }),
+    enabled: Boolean(category.code) && selectedVolume !== undefined && selectedVolume !== null,
   });
 
   const checkSelected = (groupId: string, code: string) =>
@@ -566,6 +582,7 @@ export default function SetProductSelector(props: SetProductSelectorProps) {
   const {
     onClose,
     lineItemId = "",
+    parentItem,
     user,
     voucherDefn,
     selectionMandatory,
@@ -578,9 +595,19 @@ export default function SetProductSelector(props: SetProductSelectorProps) {
   const theme = useTheme();
   const { smallScreen } = useSmallScreen();
   const [activeTab, setActiveTab] = useState(0);
+  const [selectedVolume, setSelectedVolume] = useState<ArticleVolume | null>(null);
   const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>(
     []
   );
+
+  const { data: volumesData, isLoading: isVolumesLoading } = useQuery<
+    ArticleVolume[]
+  >({
+    queryKey: ["article_volumes"],
+    queryFn: () => getArticleVolumes(),
+  });
+
+  const volumes = Array.isArray(volumesData) ? volumesData : [];
 
   const { data: categoriesData, isLoading: isCategoriesLoading } = useQuery<
     CategoryGroup[]
@@ -594,6 +621,7 @@ export default function SetProductSelector(props: SetProductSelectorProps) {
         ...(user ? { user } : {}),
         ...(voucherDefn ? { voucherDefn } : {}),
       }),
+    enabled: selectedVolume !== null,
   });
 
   const categories = Array.isArray(categoriesData) ? categoriesData : [];
@@ -661,6 +689,21 @@ export default function SetProductSelector(props: SetProductSelectorProps) {
       setSelectedProducts(providedSelectedProducts);
     }
   }, [providedSelectedProducts]);
+
+  useEffect(() => {
+    if (selectedVolume !== null || volumes.length === 0) return;
+    const providedVol = providedSelectedProducts?.find((p) => p.volume != null)?.volume;
+    if (providedVol != null) {
+      const matched = volumes.find((v) => v.volume === providedVol);
+      if (matched) {
+        setSelectedVolume(matched);
+        return;
+      }
+    }
+    if (volumes.length === 1) {
+      setSelectedVolume(volumes[0]);
+    }
+  }, [volumes, providedSelectedProducts, selectedVolume]);
 
   // ── Dims ──────────────────────────────────────────────────────────────────
   const modalH = smallScreen ? "100dvh" : 680;
@@ -814,6 +857,75 @@ export default function SetProductSelector(props: SetProductSelectorProps) {
         )}
       </Box>
 
+      {/* ════ VOLUME BAR (when a volume is already selected) ══════════════ */}
+      {selectedVolume !== null && volumes.length > 0 && (
+        <Box
+          sx={{
+            px: 2.5,
+            py: 1,
+            bgcolor: "#fff",
+            borderBottom: `1px solid ${alpha(theme.palette.grey[300], 0.7)}`,
+            flexShrink: 0,
+            display: "flex",
+            alignItems: "center",
+            gap: 1,
+            overflowX: "auto",
+          }}
+        >
+          <Typography
+            sx={{
+              fontSize: "0.7rem",
+              fontWeight: 600,
+              textTransform: "uppercase",
+              letterSpacing: "0.04em",
+              color: theme.palette.text.secondary,
+              flexShrink: 0,
+            }}
+          >
+            Volume:
+          </Typography>
+          <Stack direction="row" spacing={0.75} alignItems="center">
+            {volumes.map((vol) => {
+              const isSelected = selectedVolume.volume === vol.volume && selectedVolume.volumeUnit === vol.volumeUnit;
+              const label = `${vol.volume} ${vol.volumeUnit ?? ""}`.trim();
+              return (
+                <Box
+                  key={label}
+                  onClick={() => setSelectedVolume(vol)}
+                  sx={{
+                    px: 1.25,
+                    py: 0.4,
+                    borderRadius: "8px",
+                    cursor: "pointer",
+                    userSelect: "none",
+                    fontSize: "0.75rem",
+                    fontWeight: isSelected ? 700 : 500,
+                    border: `1.5px solid`,
+                    borderColor: isSelected
+                      ? theme.palette.primary.main
+                      : alpha(theme.palette.grey[400], 0.5),
+                    bgcolor: isSelected
+                      ? alpha(theme.palette.primary.main, 0.1)
+                      : "#fff",
+                    color: isSelected
+                      ? theme.palette.primary.dark
+                      : theme.palette.text.secondary,
+                    transition: "all 0.15s ease",
+                    flexShrink: 0,
+                    "&:hover": {
+                      borderColor: theme.palette.primary.main,
+                      color: theme.palette.primary.dark,
+                    },
+                  }}
+                >
+                  {label}
+                </Box>
+              );
+            })}
+          </Stack>
+        </Box>
+      )}
+
       {/* ════ BODY ══════════════════════════════════════════════════════════ */}
       <Box
         sx={{
@@ -823,7 +935,100 @@ export default function SetProductSelector(props: SetProductSelectorProps) {
           flexDirection: "column",
         }}
       >
-        {isCategoriesLoading ? (
+        {isVolumesLoading ? (
+          <Box
+            sx={{
+              display: "flex",
+              flex: 1,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <FadingBalls color={theme.palette.primary.main} />
+          </Box>
+        ) : selectedVolume === null ? (
+          /* ══ VOLUME SELECTION STEP ══════════════════════════════════════ */
+          <Box sx={{ flex: 1, overflowY: "auto", px: 2.5, py: 2.5 }}>
+            <Typography
+              sx={{
+                fontSize: "0.85rem",
+                fontWeight: 700,
+                color: theme.palette.text.primary,
+                mb: 0.5,
+              }}
+            >
+              Select Volume
+            </Typography>
+            <Typography
+              sx={{
+                fontSize: "0.75rem",
+                color: theme.palette.text.secondary,
+                mb: 2,
+              }}
+            >
+              Choose a volume size to view available products by category
+            </Typography>
+            {volumes.length === 0 ? (
+              <Box sx={{ textAlign: "center", py: 5 }}>
+                <Typography variant="body2" fontWeight={600} color="text.secondary">
+                  No volumes available
+                </Typography>
+              </Box>
+            ) : (
+              <Grid container spacing={1.5}>
+                {volumes.map((vol) => {
+                  const label = `${vol.volume} ${vol.volumeUnit ?? ""}`.trim();
+                  return (
+                    <Grid item key={label} xs={6} sm={4}>
+                      <Box
+                        onClick={() => setSelectedVolume(vol)}
+                        sx={{
+                          p: 2,
+                          borderRadius: "10px",
+                          border: `1.5px solid ${alpha(theme.palette.grey[400], 0.55)}`,
+                          bgcolor: "#fff",
+                          cursor: "pointer",
+                          textAlign: "center",
+                          transition: "all 0.16s cubic-bezier(0.4, 0, 0.2, 1)",
+                          boxShadow: `0 1px 3px ${alpha(theme.palette.grey[900], 0.06)}`,
+                          "&:hover": {
+                            borderColor: theme.palette.primary.main,
+                            bgcolor: alpha(theme.palette.primary.main, 0.04),
+                            boxShadow: `0 4px 16px ${alpha(theme.palette.grey[900], 0.1)}`,
+                            transform: "translateY(-2px)",
+                          },
+                        }}
+                      >
+                        <Typography
+                          sx={{
+                            fontSize: "1.05rem",
+                            fontWeight: 700,
+                            color: theme.palette.primary.dark,
+                          }}
+                        >
+                          {vol.volume}
+                        </Typography>
+                        {vol.volumeUnit && (
+                          <Typography
+                            sx={{
+                              fontSize: "0.72rem",
+                              fontWeight: 600,
+                              color: theme.palette.text.secondary,
+                              textTransform: "uppercase",
+                              letterSpacing: "0.04em",
+                            }}
+                          >
+                            {vol.volumeUnit}
+                          </Typography>
+                        )}
+                      </Box>
+                    </Grid>
+                  );
+                })}
+              </Grid>
+            )}
+          </Box>
+        ) : isCategoriesLoading ? (
           <Box
             sx={{
               display: "flex",
@@ -928,6 +1133,8 @@ export default function SetProductSelector(props: SetProductSelectorProps) {
                   {activeTab === idx && (
                     <CategoryGroupContent
                       category={category}
+                      selectedVolume={selectedVolume.volume}
+                      parentItem={parentItem}
                       selectedProducts={selectedProducts}
                       isGroupLocked={isGroupLocked(category.code)}
                       onSelect={handleProductItemSelection}
@@ -1032,6 +1239,8 @@ export default function SetProductSelector(props: SetProductSelectorProps) {
                   <Box sx={{ p: 2 }}>
                     <CategoryGroupContent
                       category={category}
+                      selectedVolume={selectedVolume.volume}
+                      parentItem={parentItem}
                       selectedProducts={selectedProducts}
                       isGroupLocked={locked}
                       onSelect={handleProductItemSelection}

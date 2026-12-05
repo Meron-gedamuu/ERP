@@ -489,6 +489,10 @@ export default function InventoryCount() {
   }
   useEffect(() => {
     if (Array.isArray(stores) && stores.length > 0) {
+      if (stores.length === 1) {
+        setStore(stores[0])
+        return;
+      }
       const defaultStore = stores?.find((s: any) => s?.abbriviation === 'isDefault')
       if (defaultStore) {
         setStore(defaultStore)

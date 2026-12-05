@@ -13,9 +13,10 @@ interface FormulationListProps {
   formulationData: IFormulationData[],
   setFormulationData: React.Dispatch<React.SetStateAction<IFormulationData[]>>,
   gslType?: string,
+  ArticleName?: string,
 }
 export default function FormulationList(props: FormulationListProps) {
-  const { formulationData, setFormulationData, gslType } = props
+  const { formulationData, setFormulationData, gslType, ArticleName } = props
   const [openFormulationForm, setOpenFormulationForm] = useState(false)
   const [formulationToUpdate, setFormulationToUpdate] = useState<IFormulationData | undefined>();
   const [formulationFormMode, setFormulationFormMode] = useState<'CREATE' | 'EDIT'>('CREATE')
@@ -228,6 +229,7 @@ export default function FormulationList(props: FormulationListProps) {
                   ArticleCode={ArticleCode}
                   enableCategoryAndParentItem={enableCategoryAndParentItem}
                   gslType={gslType}
+                  ArticleName={ArticleName}
                 />
               </Dialog>
             </>

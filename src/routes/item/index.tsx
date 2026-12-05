@@ -34,11 +34,13 @@ import { constructCategory, filterItemData } from './itemForm';
 import axios from '../../api/axios';
 import BASE_URL from '../../api/apiConfig';
 import itemBulkUpdate from '../../api/Warehouse/item/itemBulkUpdate';
+import groupArticles from '../../api/Warehouse/item/groupArticles';
 import { FadingBalls } from 'react-cssfx-loading';
 import Check from '@mui/icons-material/Check';
 import Close from '@mui/icons-material/Close';
 import toast from 'react-hot-toast';
 import uploadItemsFromExcel from '../../api/Warehouse/item/uploadItemsFromExcel';
+import getConfiguration from '../../api/common/getConfigurationSetting';
 const renderEditingHeader = (label: string) => () => (
   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
     <span>{label}</span>
@@ -117,19 +119,6 @@ const initialColumns = [
   { field: 'uomDesc', headerName: 'Default UOM', flex: 0.5 },
   { field: 'defaultPriceValue', headerName: 'Default Price', flex: 0.5 },
   { field: 'ObjectStateDefnDesc', headerName: 'State', flex: 0.5 },
-  { field: 'weight', headerName: 'Weight', flex: 0.5 },
-  {
-    field: 'area',
-    headerName: 'Area',
-    flex: 0.5,
-    valueGetter: (value: any, row: any) => value ?? row?.physical_dimension?.area,
-  },
-  {
-    field: 'unitPrice',
-    headerName: 'Unit Area Price',
-    flex: 0.5,
-    valueGetter: (value: any, row: any) => value ?? row?.unit_price ?? row?.physical_dimension?.unitPrice ?? row?.physical_dimension?.unit_price,
-  },
 ]
 export default function ItemList(props: { reference: number, description: string }) {
   const { reference, description } = props
@@ -147,6 +136,7 @@ export default function ItemList(props: { reference: number, description: string
   const [enableWeightUpdateOnRow, setEnableWeightUpdateOnRow] = useState(false)
   const [enableAreaUpdateOnRow, setEnableAreaUpdateOnRow] = useState(false)
   const [enableUnitAreaPriceUpdateOnRow, setEnableUnitAreaPriceUpdateOnRow] = useState(false)
+  const [enableVolumeUpdateOnRow, setEnableVolumeUpdateOnRow] = useState(false)
   const [columns, setColumns] = React.useState<GridColDef[]>(initialColumns)
   const [excelData, setExcelData] = useState<any[]>([])
   const [excelModalOpen, setExcelModalOpen] = useState(false)
@@ -219,8 +209,30 @@ export default function ItemList(props: { reference: number, description: string
   const { data: uoms, isLoading: uomsLoading } = useQuery({
     queryKey: ['uom'],
     queryFn: () => getLookups('Unit of Measurement', 'CoMP000000003'),
-    // enabled:openUom
   })
+  const [showWeight, setShowWeight] = useState(false)
+  const [showArea, setShowArea] = useState(false)
+  const [showVolume, setShowVolume] = useState(false);
+
+  const { data: weightSetting, isFetching: weightSettingFetching, } = useQuery({
+    queryKey: ['weight_setting'],
+    queryFn: () => getConfiguration({ reference: String(reference), attribute: 'Show Weight In Document Browser' }),
+    enabled: Boolean(activeBranch)
+  })
+
+  const { data: areaSetting, isFetching: areaSettingFetching, } = useQuery({
+    queryKey: ['area_settings'],
+    queryFn: () => getConfiguration({ reference: String(reference), attribute: 'Show Area In Document Browser' }),
+    enabled: Boolean(activeBranch)
+  })
+
+  const { data: volumeSetting, isFetching: volumeSettingFetching, } = useQuery({
+    queryKey: ['volume_settings'],
+    queryFn: () => getConfiguration({ reference: String(reference), attribute: 'Show Volume In Document Browser' }),
+    enabled: Boolean(activeBranch)
+  })
+
+  const settingsLoading = weightSettingFetching || areaSettingFetching || volumeSettingFetching
   const [uom, setUom] = React.useState<any>(null)
   const [uomInputValue, setUomInputValue] = React.useState('')
   const theme = useTheme()
@@ -317,6 +329,55 @@ export default function ItemList(props: { reference: number, description: string
       uploadFromExcelMutation.mutate(formData)
     }
   }
+  const [groupModalOpen, setGroupModalOpen] = useState(false)
+  const [groupDescription, setGroupDescription] = useState('')
+  const [groupType, setGroupType] = useState('FORMULATION')
+  const [groupRemark, setGroupRemark] = useState('')
+  const handleCloseGroupModal = () => {
+    setGroupModalOpen(false)
+    setGroupDescription('')
+    setGroupType('FORMULATION')
+    setGroupRemark('')
+  }
+  const groupArticlesMutation = useMutation({
+    mutationFn: groupArticles,
+    onSuccess: () => {
+      toast.success('Items grouped successfully', {
+        duration: 2000,
+        position: 'top-right'
+      })
+      handleCloseGroupModal()
+      setRowSelectionModel([])
+      queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === 'items_for_DB' && query.queryKey[1] === activeBranch && query.queryKey[2] === reference
+      })
+    },
+    onError: (error: any) => {
+      toast.error(error?.message || 'Failed to group items', {
+        duration: 2000,
+        position: 'top-right'
+      })
+    }
+  })
+  const handleSaveGroup = () => {
+    const articleCodes = (selectedItems || [])
+      .map((item: any) => item?.ArticleCode)
+      .filter(Boolean)
+    if (!groupDescription.trim()) {
+      toast.error('Please enter a description', {
+        duration: 2000,
+        position: 'top-right'
+      })
+      return
+    }
+    groupArticlesMutation.mutate({
+      articleCodes,
+      description: groupDescription.trim(),
+      groupType,
+      remark: groupRemark.trim(),
+    })
+  }
   const handleActiveStatusUpdate = (isActive: boolean) => {
     const bulkData = {
       codes: selectedItems?.map((item: any) => item?.ArticleCode),
@@ -343,9 +404,10 @@ export default function ItemList(props: { reference: number, description: string
   const canEnablePriceUpdateOnRow = reference === 1 ? hasItemValueAccess : reference === 2 ? hasProductValueAccess : hasPropertyValueAccess
   const enabledRowUpdateCount = [
     canEnablePriceUpdateOnRow && enablePriceUpdateOnRow,
-    enableWeightUpdateOnRow,
-    enableAreaUpdateOnRow,
-    enableUnitAreaPriceUpdateOnRow,
+    showWeight && enableWeightUpdateOnRow,
+    showArea && enableAreaUpdateOnRow,
+    showArea && enableUnitAreaPriceUpdateOnRow,
+    showVolume && enableVolumeUpdateOnRow,
   ].filter(Boolean).length
   const [openSearch, setOpenSearch] = useState(false);
   const smallScreen = useMediaQuery(theme.breakpoints.down('md'));
@@ -370,15 +432,17 @@ export default function ItemList(props: { reference: number, description: string
       const weightChanged = oldRow && newRow?.weight !== oldRow?.weight
       const areaChanged = oldRow && newRow?.area !== oldRow?.area
       const unitPriceChanged = oldRow && newRow?.unitPrice !== oldRow?.unitPrice
+      const volumeChanged = oldRow && newRow?.volume !== oldRow?.volume
       // If physical dimension fields changed, hit physical_dimension endpoint
-      if (weightChanged || areaChanged || unitPriceChanged) {
-        const changedField = weightChanged ? 'weight' : areaChanged ? 'area' : 'unit area price'
+      if (weightChanged || areaChanged || unitPriceChanged || volumeChanged) {
+        const changedField = weightChanged ? 'weight' : areaChanged ? 'area' : unitPriceChanged ? 'unit area price' : 'volume'
         const payload = {
           description: `${newRow?.ArticleName || ''} ${changedField}`,
           article: newRow.ArticleCode,
           ...(weightChanged ? { weight: newRow?.weight } : {}),
           ...(areaChanged ? { area: newRow?.area } : {}),
           ...(unitPriceChanged ? { unitPrice: newRow?.unitPrice, branch: activeBranch } : {}),
+          ...(volumeChanged ? { volume: newRow?.volume } : {}),
         }
         await axios.put(`${BASE_URL}article/physical_dimension`, payload);
         queryClient.setQueryData(['items_for_DB', activeBranch, reference], (old: any) => {
@@ -453,52 +517,80 @@ export default function ItemList(props: { reference: number, description: string
         })
       }
     }
-    if (enableWeightUpdateOnRow) {
-      const weightColumnIndex = nextCols.findIndex((col) => col.field === 'weight')
-      if (weightColumnIndex !== -1) {
-        nextCols.splice(weightColumnIndex, 1, {
-          field: 'weight',
-          headerName: 'Weight',
-          flex: 0.5,
-          editable: true,
-          type: 'number',
-          headerClassName: 'column-header--editing',
-          renderHeader: renderEditingHeader('Weight'),
-        })
-      }
+    if (showWeight) {
+      nextCols.push({
+        field: 'weight',
+        headerName: 'Weight',
+        flex: 0.5,
+        ...(enableWeightUpdateOnRow
+          ? {
+            editable: true,
+            type: 'number',
+            headerClassName: 'column-header--editing',
+            renderHeader: renderEditingHeader('Weight'),
+          }
+          : {}),
+      })
     }
-    if (enableAreaUpdateOnRow) {
-      const areaColumnIndex = nextCols.findIndex((col) => col.field === 'area')
-      if (areaColumnIndex !== -1) {
-        nextCols.splice(areaColumnIndex, 1, {
+    if (showArea) {
+      nextCols.push(
+        {
           field: 'area',
           headerName: 'Area',
           flex: 0.5,
-          editable: true,
-          type: 'number',
-          headerClassName: 'column-header--editing',
-          renderHeader: renderEditingHeader('Area'),
           valueGetter: (value: any, row: any) => value ?? row?.physical_dimension?.area,
-        })
-      }
-    }
-    if (enableUnitAreaPriceUpdateOnRow) {
-      const unitPriceColumnIndex = nextCols.findIndex((col) => col.field === 'unitPrice')
-      if (unitPriceColumnIndex !== -1) {
-        nextCols.splice(unitPriceColumnIndex, 1, {
+          ...(enableAreaUpdateOnRow
+            ? {
+              editable: true,
+              type: 'number',
+              headerClassName: 'column-header--editing',
+              renderHeader: renderEditingHeader('Area'),
+            }
+            : {}),
+        },
+        {
           field: 'unitPrice',
           headerName: 'Unit Area Price',
           flex: 0.5,
-          editable: true,
-          type: 'number',
-          headerClassName: 'column-header--editing',
-          renderHeader: renderEditingHeader('Unit Area Price'),
           valueGetter: (value: any, row: any) => value ?? row?.unit_price ?? row?.physical_dimension?.unitPrice ?? row?.physical_dimension?.unit_price,
-        })
-      }
+          ...(enableUnitAreaPriceUpdateOnRow
+            ? {
+              editable: true,
+              type: 'number',
+              headerClassName: 'column-header--editing',
+              renderHeader: renderEditingHeader('Unit Area Price'),
+            }
+            : {}),
+        }
+      )
+    }
+    if (showVolume) {
+      nextCols.push({
+        field: 'volume',
+        headerName: 'Volume',
+        flex: 0.5,
+        valueGetter: (value: any, row: any) => value ?? row?.physical_dimension?.volume,
+        ...(enableVolumeUpdateOnRow
+          ? {
+            editable: true,
+            type: 'number',
+            headerClassName: 'column-header--editing',
+            renderHeader: renderEditingHeader('Volume'),
+          }
+          : {}),
+      })
     }
     setColumns(nextCols)
-  }, [enablePriceUpdateOnRow, enableWeightUpdateOnRow, enableAreaUpdateOnRow, enableUnitAreaPriceUpdateOnRow])
+  }, [
+    showWeight,
+    showArea,
+    showVolume,
+    enablePriceUpdateOnRow,
+    enableWeightUpdateOnRow,
+    enableAreaUpdateOnRow,
+    enableUnitAreaPriceUpdateOnRow,
+    enableVolumeUpdateOnRow,
+  ])
 
   useEffect(() => {
     document.title = `Items`
@@ -617,6 +709,28 @@ export default function ItemList(props: { reference: number, description: string
       }
     }
   }, [userDetail, activeBranch])
+
+  useEffect(() => {
+    if (Array.isArray(weightSetting) && weightSetting.length > 0) {
+      const setting = weightSetting[0]
+      setShowWeight(setting?.currentValue === 'True');
+    }
+  }, [weightSetting])
+
+  useEffect(() => {
+    if (Array.isArray(areaSetting) && areaSetting.length > 0) {
+      const setting = areaSetting[0]
+      setShowArea(setting?.currentValue === 'True');
+    }
+  }, [areaSetting])
+
+  useEffect(() => {
+    if (Array.isArray(volumeSetting) && volumeSetting.length > 0) {
+      const setting = volumeSetting[0]
+      setShowVolume(setting?.currentValue === 'True');
+    }
+  }, [volumeSetting])
+
   return (
     <Box
       sx={{
@@ -676,8 +790,8 @@ export default function ItemList(props: { reference: number, description: string
                   slotProps={{
                     paper: {
                       sx: {
-                        height: 120,
-                        width: 150,
+                        minHeight: 120,
+                        minWidth: 160,
                         display: 'flex',
                         flexDirection: 'column',
                         alignItems: 'center',
@@ -695,6 +809,16 @@ export default function ItemList(props: { reference: number, description: string
                         <>
                           <MenuItem onClick={() => handleActiveStatusUpdate(true)}>Mark as Active</MenuItem>
                           <MenuItem onClick={() => handleActiveStatusUpdate(false)}>Mark as Inactive</MenuItem>
+                          <MenuItem
+                            onClick={() => {
+                              handleBulkActionClose();
+                              const defaultName = selectedItems?.[0]?.ArticleName || '';
+                              setGroupDescription(defaultName.slice(0, -3));
+                              setGroupModalOpen(true);
+                            }}
+                          >
+                            Group Items
+                          </MenuItem>
                         </>
                       )
                   }
@@ -826,66 +950,102 @@ export default function ItemList(props: { reference: number, description: string
                 </MenuItem>
               )
             }
-            <MenuItem disableRipple sx={{ py: 0.25 }}>
-              <FormControlLabel
-                sx={{ width: '100%', mr: 0, justifyContent: 'space-between' }}
-                labelPlacement="start"
-                control={
-                  <Switch
-                    checked={enableWeightUpdateOnRow}
-                    onChange={(e) => setEnableWeightUpdateOnRow(e.target.checked)}
-                    size='small'
+            {
+              showWeight && (
+                <MenuItem disableRipple sx={{ py: 0.25 }}>
+                  <FormControlLabel
+                    sx={{ width: '100%', mr: 0, justifyContent: 'space-between' }}
+                    labelPlacement="start"
+                    control={
+                      <Switch
+                        checked={enableWeightUpdateOnRow}
+                        onChange={(e) => setEnableWeightUpdateOnRow(e.target.checked)}
+                        size='small'
+                      />
+                    }
+                    label="Weight"
+                    slotProps={{
+                      typography: {
+                        variant: 'body2'
+                      }
+                    }}
+                    onClick={(e) => e.stopPropagation()}
                   />
-                }
-                label="Weight"
-                slotProps={{
-                  typography: {
-                    variant: 'body2'
-                  }
-                }}
-                onClick={(e) => e.stopPropagation()}
-              />
-            </MenuItem>
-            <MenuItem disableRipple sx={{ py: 0.25 }}>
-              <FormControlLabel
-                sx={{ width: '100%', mr: 0, justifyContent: 'space-between' }}
-                labelPlacement="start"
-                control={
-                  <Switch
-                    checked={enableAreaUpdateOnRow}
-                    onChange={(e) => setEnableAreaUpdateOnRow(e.target.checked)}
-                    size='small'
+                </MenuItem>
+              )
+            }
+            {
+              showArea && (
+                <MenuItem disableRipple sx={{ py: 0.25 }}>
+                  <FormControlLabel
+                    sx={{ width: '100%', mr: 0, justifyContent: 'space-between' }}
+                    labelPlacement="start"
+                    control={
+                      <Switch
+                        checked={enableAreaUpdateOnRow}
+                        onChange={(e) => setEnableAreaUpdateOnRow(e.target.checked)}
+                        size='small'
+                      />
+                    }
+                    label="Area"
+                    slotProps={{
+                      typography: {
+                        variant: 'body2'
+                      }
+                    }}
+                    onClick={(e) => e.stopPropagation()}
                   />
-                }
-                label="Area"
-                slotProps={{
-                  typography: {
-                    variant: 'body2'
-                  }
-                }}
-                onClick={(e) => e.stopPropagation()}
-              />
-            </MenuItem>
-            <MenuItem disableRipple sx={{ py: 0.25 }}>
-              <FormControlLabel
-                sx={{ width: '100%', mr: 0, justifyContent: 'space-between' }}
-                labelPlacement="start"
-                control={
-                  <Switch
-                    checked={enableUnitAreaPriceUpdateOnRow}
-                    onChange={(e) => setEnableUnitAreaPriceUpdateOnRow(e.target.checked)}
-                    size='small'
+                </MenuItem>
+              )
+            }
+            {
+              showArea && (
+                <MenuItem disableRipple sx={{ py: 0.25 }}>
+                  <FormControlLabel
+                    sx={{ width: '100%', mr: 0, justifyContent: 'space-between' }}
+                    labelPlacement="start"
+                    control={
+                      <Switch
+                        checked={enableUnitAreaPriceUpdateOnRow}
+                        onChange={(e) => setEnableUnitAreaPriceUpdateOnRow(e.target.checked)}
+                        size='small'
+                      />
+                    }
+                    label="Unit Area Price"
+                    slotProps={{
+                      typography: {
+                        variant: 'body2'
+                      }
+                    }}
+                    onClick={(e) => e.stopPropagation()}
                   />
-                }
-                label="Unit Area Price"
-                slotProps={{
-                  typography: {
-                    variant: 'body2'
-                  }
-                }}
-                onClick={(e) => e.stopPropagation()}
-              />
-            </MenuItem>
+                </MenuItem>
+              )
+            }
+            {
+              showVolume && (
+                <MenuItem disableRipple sx={{ py: 0.25 }}>
+                  <FormControlLabel
+                    sx={{ width: '100%', mr: 0, justifyContent: 'space-between' }}
+                    labelPlacement="start"
+                    control={
+                      <Switch
+                        checked={enableVolumeUpdateOnRow}
+                        onChange={(e) => setEnableVolumeUpdateOnRow(e.target.checked)}
+                        size='small'
+                      />
+                    }
+                    label="Volume"
+                    slotProps={{
+                      typography: {
+                        variant: 'body2'
+                      }
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </MenuItem>
+              )
+            }
           </Menu>
           <Button
             sx={{
@@ -961,7 +1121,7 @@ export default function ItemList(props: { reference: number, description: string
             disableColumnFilter
             disableColumnSelector
             disableDensitySelector
-            loading={isLoading || isRefetching}
+            loading={isLoading || isRefetching || settingsLoading}
             columns={columns}
             rows={itemsForDB ? itemsForDB : []}
             getRowId={(row) => row.ArticleCode}
@@ -972,7 +1132,7 @@ export default function ItemList(props: { reference: number, description: string
               setRowSelectionModel(newRowSelectionModel);
             }}
             onRowDoubleClick={(params) => {
-              if (!enablePriceUpdateOnRow && !enableWeightUpdateOnRow && !enableAreaUpdateOnRow && !enableUnitAreaPriceUpdateOnRow) {
+              if (!enablePriceUpdateOnRow && !enableWeightUpdateOnRow && !enableAreaUpdateOnRow && !enableUnitAreaPriceUpdateOnRow && !enableVolumeUpdateOnRow) {
                 setShowItemDetail(true)
                 addSearchParam('detailOpen', `${true}`)
                 addSearchParam('selectedItem', `${params.row.ArticleCode}`)
@@ -996,7 +1156,7 @@ export default function ItemList(props: { reference: number, description: string
         ) : (
           <ItemCardView
             data={itemsForDB ? itemsForDB : []}
-            loading={isLoading || isRefetching}
+            loading={isLoading || isRefetching || settingsLoading}
             selectedRowIds={rowSelectionModel as string[]}
             onSelectionChange={(selectedIds) => {
               setRowSelectionModel(selectedIds);
@@ -1311,6 +1471,87 @@ export default function ItemList(props: { reference: number, description: string
         )
       }
       {
+        groupModalOpen && (
+          <Modal
+            open={groupModalOpen}
+            onClose={handleCloseGroupModal}
+          >
+            <Box
+              sx={{
+                position: 'absolute',
+                top: '50%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+                width: { xs: '90%', sm: 450 },
+                bgcolor: 'background.paper',
+                boxShadow: 24,
+                p: 3,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+                borderRadius: 2,
+              }}
+            >
+              <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <Typography variant="h6">Group Items</Typography>
+                <IconButton onClick={handleCloseGroupModal} disabled={groupArticlesMutation.isPending}>
+                  <CloseIcon color="error" />
+                </IconButton>
+              </Stack>
+              <Divider />
+              <Stack spacing={2}>
+                <TextField
+                  label="Description"
+                  size="small"
+                  fullWidth
+                  required
+                  value={groupDescription}
+                  onChange={(e) => setGroupDescription(e.target.value)}
+                />
+                <FormControl size="small" fullWidth disabled>
+                  <InputLabel id="group-type-select-label">Group Type</InputLabel>
+                  <Select
+                    labelId="group-type-select-label"
+                    value={groupType}
+                    label="Group Type"
+                    onChange={(e) => setGroupType(e.target.value)}
+                  >
+                    <MenuItem value="FORMULATION">FORMULATION</MenuItem>
+                  </Select>
+                </FormControl>
+                <TextField
+                  label="Remark"
+                  size="small"
+                  fullWidth
+                  multiline
+                  rows={3}
+                  value={groupRemark}
+                  onChange={(e) => setGroupRemark(e.target.value)}
+                />
+              </Stack>
+              <Divider />
+              <Stack direction="row" spacing={2} justifyContent="flex-end">
+                <Button
+                  variant="outlined"
+                  color="inherit"
+                  disabled={groupArticlesMutation.isPending}
+                  onClick={handleCloseGroupModal}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="contained"
+                  disabled={groupArticlesMutation.isPending || !groupDescription.trim()}
+                  onClick={handleSaveGroup}
+                >
+                  {groupArticlesMutation.isPending ? 'Saving...' : 'Save'}
+                </Button>
+              </Stack>
+            </Box>
+          </Modal>
+        )
+      }
+      {
         excelModalOpen && (
           <Modal
             open={excelModalOpen}
@@ -1428,6 +1669,87 @@ export default function ItemList(props: { reference: number, description: string
                     setExcelFile(null)
                   }}>
                   Cancel
+                </Button>
+              </Stack>
+            </Box>
+          </Modal>
+        )
+      }
+      {
+        groupModalOpen && (
+          <Modal
+            open={groupModalOpen}
+            onClose={handleCloseGroupModal}
+          >
+            <Box
+              sx={{
+                position: 'absolute',
+                top: '50%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+                width: { xs: '90%', sm: 450 },
+                bgcolor: 'background.paper',
+                boxShadow: 24,
+                p: 3,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+                borderRadius: 2,
+              }}
+            >
+              <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <Typography variant="h6">Group Items</Typography>
+                <IconButton onClick={handleCloseGroupModal} disabled={groupArticlesMutation.isPending}>
+                  <CloseIcon color="error" />
+                </IconButton>
+              </Stack>
+              <Divider />
+              <Stack spacing={2}>
+                <TextField
+                  label="Description"
+                  size="small"
+                  fullWidth
+                  required
+                  value={groupDescription}
+                  onChange={(e) => setGroupDescription(e.target.value)}
+                />
+                <FormControl size="small" fullWidth disabled>
+                  <InputLabel id="group-type-select-label">Group Type</InputLabel>
+                  <Select
+                    labelId="group-type-select-label"
+                    value={groupType}
+                    label="Group Type"
+                    onChange={(e) => setGroupType(e.target.value)}
+                  >
+                    <MenuItem value="FORMULATION">FORMULATION</MenuItem>
+                  </Select>
+                </FormControl>
+                <TextField
+                  label="Remark"
+                  size="small"
+                  fullWidth
+                  multiline
+                  rows={3}
+                  value={groupRemark}
+                  onChange={(e) => setGroupRemark(e.target.value)}
+                />
+              </Stack>
+              <Divider />
+              <Stack direction="row" spacing={2} justifyContent="flex-end">
+                <Button
+                  variant="outlined"
+                  color="inherit"
+                  disabled={groupArticlesMutation.isPending}
+                  onClick={handleCloseGroupModal}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="contained"
+                  disabled={groupArticlesMutation.isPending || !groupDescription.trim()}
+                  onClick={handleSaveGroup}
+                >
+                  {groupArticlesMutation.isPending ? 'Saving...' : 'Save'}
                 </Button>
               </Stack>
             </Box>

@@ -88,7 +88,7 @@ async function getDocumentReports(queryData: queryDataType) {
     if (cleanPath === 'payment' && typeof includeReceiptInfo === 'boolean') {
         url = `${url}&includeReceiptInfo=${includeReceiptInfo}`
     }
-    console.log('[getDocumentReports] Request URL:', url);
+    // console.log('[getDocumentReports] Request URL:', url);
     try {
         const { data } = await axios.get(
             url
