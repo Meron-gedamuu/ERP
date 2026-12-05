@@ -475,6 +475,7 @@ export default function SetVariantSelector(props: SetVariantSelectorProps) {
       <SetProductSelector
         onClose={onClose}
         lineItemId={lineItemId}
+        parentItem={itemCode}
         selectionMandatory={variantSelectionMandatory}
         mutuallyExclusive={variantsAreMutualyExclusive}
         showGroupsInTabs={true}

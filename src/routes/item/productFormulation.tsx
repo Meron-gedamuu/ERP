@@ -15,7 +15,7 @@ interface IProductFormulation {
 }
 export default function ProductFormulation(props: IProductFormulation) {
   const { formulationData, productName, articleCode, gslType } = props
-
+  console.log('formulation data', formulationData)
   const [formulationToPrint, setFormulationToPrint] = useState<IFormulationData | null>(null);
   const [openPrintModal, setOpenPrintModal] = useState(false);
   const [openFormulationFormModal, setOpenFormulationFormModal] = useState(false);
@@ -78,7 +78,9 @@ export default function ProductFormulation(props: IProductFormulation) {
                         {
                           enableCategoryAndParentItem && (
                             <TableCell>
-                              Parent Item
+                              {
+                                gslType === '3' ? 'Child Product' : 'Parent Item'
+                              }
                             </TableCell>
                           )
                         }
@@ -124,7 +126,7 @@ export default function ProductFormulation(props: IProductFormulation) {
                               enableCategoryAndParentItem && (
                                 <TableCell>
                                   {
-                                    data?.parentItem?.ArticleName
+                                    data?.parentItem?.ArticleName || data?.parentItem?.ArticleCode
                                   }
                                 </TableCell>
                               )
@@ -231,6 +233,7 @@ export default function ProductFormulation(props: IProductFormulation) {
               ArticleCode={articleCode}
               enableCategoryAndParentItem={enableCategoryAndParentItem}
               gslType={gslType}
+              ArticleName={productName}
             />
           </Dialog>
         )

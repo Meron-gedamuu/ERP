@@ -506,7 +506,7 @@ export default function SetDetails(props: ItemDetailProps) {
                                                 totalCost: formula?.prodctCost,
                                                 portion: formula?.portion || 1,
                                                 category: { code: formula?.categoryCode, description: formula?.categoryDescription },
-                                                parentItem: { ArticleCode: formula?.parentItemCode, ArticleName: formula?.parentItemDescription },
+                                                parentItem: { ArticleCode: formula?.product || '', ArticleName: formula?.productName || '' },
                                                 rawMaterials: formula?.items?.map((rawMaterial: any) => (
                                                     {
                                                         id: rawMaterial?.article,

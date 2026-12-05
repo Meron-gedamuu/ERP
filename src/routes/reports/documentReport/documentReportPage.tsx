@@ -374,7 +374,7 @@ export default function NewDocumentReport() {
         paymentMethod: paymentMethod?.code,
         parentCategory: parentCategory?.code,
         fsFilter: fsFilter,
-        store: effectiveStore,
+        // store: effectiveStore,
         includeReceiptInfo: isPaymentMethodReport ? includeReceiptInfo : undefined,
       });
     },

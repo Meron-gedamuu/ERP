@@ -584,6 +584,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   // documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Set Variant Groups Are Mutually Exclusive')?.currentValue === 'True'
   const showVariantsGroupsInTabs = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Show Variant Groups In Tabs')?.currentValue === 'True'
   const associatedProductsMandatory = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Associated Product Is Mandatory')?.currentValue === 'True'
+  console.log('associatedProductsMandatory', associatedProductsMandatory)
 
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     '72.62.21.78', '153.92.209.128', 'app.endurancealuminum.cloud',
@@ -3625,7 +3626,9 @@ export default function MainDocumentForm(props: DocumentProps) {
           return
         }
         const setItemVariants = itemDetail?.article_info?.package?.variation
-        if (associatedProductsMandatory || (Array.isArray(setItemVariants) && setItemVariants?.length > 0)) {
+        const gslType = itemDetail?.article_info?.gslType
+        console.log('whats gsl type', gslType)
+        if ((associatedProductsMandatory && gslType === 3) || (Array.isArray(setItemVariants) && setItemVariants?.length > 0)) {
           const modifiedVariants = setItemVariants.map((variant: any) => ({
             ...variant,
             items: variant?.items.map((varItem: any) => ({
@@ -8867,7 +8870,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           providedSelectedVariants={selectedSetVariants?.find((sV) => sV.lineItemId === selectedSetLineitem)?.variantData || []}
           lineItemId={selectedSetLineitem}
           handleSetVariantItemSelection={handleSetVariantItemSelection}
-          itemCode={(mode === 'EDIT' || mode === 'REFERENCE') ? lineItemRows.find((row) => row.id === selectedSetLineitem)?.itemCode : undefined}
+          itemCode={(associatedProductsMandatory || mode === 'EDIT' || mode === 'REFERENCE') ? lineItemRows.find((row) => row.id === selectedSetLineitem)?.itemCode : undefined}
           dId={dId}
           variantSelectionMandatory={setVariantSelectionMandatory}
           showVariantsGroupsInTabs={showVariantsGroupsInTabs}
