@@ -35,6 +35,7 @@ import uploadAttachment from '../../../api/common/uploadAttachment';
 import HideSourceIcon from '@mui/icons-material/HideSource';
 import PreviewBody from './previewBody';
 import { DocumentPrintPdf, downloadDocumentPdf, getDefaultDocumentLogoUrl, isMobileEnvironment, isValidDocumentNumber, openOrShareDocumentPdf, printDocumentPdf, resolveDocumentPrintImages } from './documentPrintPdf';
+import { getDocumentTemplate } from './templates/registry';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import DownloadIcon from '@mui/icons-material/Download';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
@@ -183,6 +184,10 @@ const DocumentPreview3 = (props: previewProps) => {
     enabled: Boolean(localStorage.getItem('code'))
   })
   const documentPalette = getDocumentPalette(brandingDetails)
+  const activeTemplate = getDocumentTemplate(brandingDetails?.documentTemplate)
+  const ActivePreviewBody = activeTemplate.Body
+  const ActivePreviewFooter = activeTemplate.Footer
+  const ActiveDocumentPdf = activeTemplate.Pdf
   const { data: printImages } = useQuery({
     queryKey: ['document_print_images_v8', brandingDetails?.documentLogoUrl, brandingDetails?.headerImageUrl, brandingDetails?.stampUrl, brandingDetails?.footerImageUrl, isEmbasku, isEmbaskuDomain],
     queryFn: () => resolveDocumentPrintImages({
@@ -626,7 +631,7 @@ const DocumentPreview3 = (props: previewProps) => {
   const handleMobileOpenPdf = async () => {
     setIsGeneratingPdf(true)
     try {
-      await openOrShareDocumentPdf(documentPrintProps)
+      await openOrShareDocumentPdf(documentPrintProps, undefined, ActiveDocumentPdf)
     } catch (error) {
       console.error('Failed to open PDF:', error)
       toast.error('Failed to open PDF')
@@ -638,7 +643,7 @@ const DocumentPreview3 = (props: previewProps) => {
   const handleMobileDownloadPdf = async () => {
     setIsGeneratingPdf(true)
     try {
-      await downloadDocumentPdf(documentPrintProps)
+      await downloadDocumentPdf(documentPrintProps, undefined, ActiveDocumentPdf)
       toast.success('Download started')
     } catch (error) {
       console.error('Failed to download PDF:', error)
@@ -650,7 +655,7 @@ const DocumentPreview3 = (props: previewProps) => {
 
   const handlePrinting = async () => {
     try {
-      await printDocumentPdf(documentPrintProps)
+      await printDocumentPdf(documentPrintProps, ActiveDocumentPdf)
     } catch (error) {
       console.error('Print error:', error)
       toast.error('Failed to prepare document for printing')
@@ -2256,13 +2261,13 @@ const DocumentPreview3 = (props: previewProps) => {
                           </Box>
                         ) : documentAttachmentInfo ? (
                           <PDFViewer
-                            key={`${documentPrintProps.logoSrc ? 'logo' : 'no-logo'}-${documentPrintProps.stampSrc ? 'stamp' : 'no-stamp'}-${documentPrintProps.headerImageSrc ? 'header' : 'no-header'}-${documentPrintProps.footerImageSrc ? 'footer' : 'no-footer'}-${Boolean(printImages)}-${Boolean(resolvedPrintAttachment)}`}
+                            key={`${activeTemplate.id}-${documentPrintProps.logoSrc ? 'logo' : 'no-logo'}-${documentPrintProps.stampSrc ? 'stamp' : 'no-stamp'}-${documentPrintProps.headerImageSrc ? 'header' : 'no-header'}-${documentPrintProps.footerImageSrc ? 'footer' : 'no-footer'}-${Boolean(printImages)}-${Boolean(resolvedPrintAttachment)}`}
                             width='100%'
                             height='100%'
                             showToolbar
                             style={{ border: 'none' }}
                           >
-                            <DocumentPrintPdf {...documentPrintProps} />
+                            <ActiveDocumentPdf {...documentPrintProps} />
                           </PDFViewer>
                         ) : (
                           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
@@ -2303,7 +2308,7 @@ const DocumentPreview3 = (props: previewProps) => {
                               </Box>
                             )
                           }
-                          <PreviewBody
+                          <ActivePreviewBody
                             companyInfo={companyDetail}
                             documentAttachment={documentAttachmentInfo}
                             isFromPreparation={false}
@@ -2332,7 +2337,7 @@ const DocumentPreview3 = (props: previewProps) => {
                           />
                         </Content>
                         <PrintFooter>
-                          <PreviewFooterComponent
+                          <ActivePreviewFooter
                             activity_data={documentAttachmentInfo?.activity_data}
                             documentDef={documentAttachmentInfo?.voucher_data?.voucherDefinition}
                             ref={footerRef}

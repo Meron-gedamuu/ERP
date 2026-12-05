@@ -27,6 +27,7 @@ import { Block } from '@mui/icons-material';
 import VoidCredentialDialog from '../voidCredentialDialog';
 import { documentPaletteCssVars, getDocumentPalette } from './documentBrandColors';
 import { isValidDocumentNumber } from './documentPrintPdf';
+import { hasCustomerData, hasMovementData, shouldShowAddressInfo } from './templates/shared/previewHelpers';
 dayjs.extend(relativeTime)
 const ink = 'var(--doc-text)'
 const copper = 'var(--doc-primary)'
@@ -729,7 +730,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
           </Box>
         </Box>
         {
-          Array.isArray(documentAttachment?.address_info) && documentAttachment?.address_info?.length > 0 && (
+          shouldShowAddressInfo(brandingDetails, documentAttachment?.address_info) && (
             <Box
               sx={{
                 mt: 0.5,
@@ -808,34 +809,36 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
           <Stack
             spacing={1.5}
           >
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: '1.15fr 0.85fr',
-                gap: 1.5,
-                '@media (max-width: 600px)': {
-                  gridTemplateColumns: '1fr',
-                },
-                '@media print': {
-                  gridTemplateColumns: '1.15fr 0.85fr',
-                },
-              }}
-            >
-              <Box sx={documentPanelSx}>
-                <Typography
-                  sx={{
-                    display: 'block',
-                    fontSize: 10,
-                    fontWeight: 700,
-                    letterSpacing: 1.8,
-                    color: copper,
-                    mb: 0.9,
-                  }}
-                >
-                  {(documentAttachment?.voucher_data?.main_consignee?.gslName || 'PREPARED FOR').toUpperCase()}
-                </Typography>
-                {
-                  (documentAttachment?.voucher_data?.main_consignee || documentAttachment?.voucher_data?.first_consignee) ? (
+            {(hasCustomerData(documentAttachment) || hasMovementData(documentAttachment, true)) && (
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns:
+                    hasCustomerData(documentAttachment) && hasMovementData(documentAttachment, true) ? '1.15fr 0.85fr' : '1fr',
+                  gap: 1.5,
+                  '@media (max-width: 600px)': {
+                    gridTemplateColumns: '1fr',
+                  },
+                  '@media print': {
+                    gridTemplateColumns:
+                      hasCustomerData(documentAttachment) && hasMovementData(documentAttachment, true) ? '1.15fr 0.85fr' : '1fr',
+                  },
+                }}
+              >
+                {hasCustomerData(documentAttachment) && (
+                  <Box sx={documentPanelSx}>
+                    <Typography
+                      sx={{
+                        display: 'block',
+                        fontSize: 10,
+                        fontWeight: 700,
+                        letterSpacing: 1.8,
+                        color: copper,
+                        mb: 0.9,
+                      }}
+                    >
+                      {(documentAttachment?.voucher_data?.main_consignee?.gslName || 'PREPARED FOR').toUpperCase()}
+                    </Typography>
                     <Stack spacing={0.85}>
                       {
                         documentAttachment?.voucher_data?.main_consignee && (
@@ -862,62 +865,62 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                         )
                       }
                     </Stack>
-                  ) : (
-                    <Typography variant='body2' sx={{ color: '#9a8878' }}>—</Typography>
-                  )
-                }
-              </Box>
-              <Box sx={documentPanelSx}>
-                <Typography
-                  sx={{
-                    display: 'block',
-                    fontSize: 10,
-                    fontWeight: 700,
-                    letterSpacing: 1.8,
-                    color: copper,
-                    mb: 0.9,
-                  }}
-                >
-                  MOVEMENT
-                </Typography>
-                <Stack spacing={0.9}>
-                  <DocumentMetaRow label='Source'>
-                    {documentAttachment?.store_taransaction_data?.source
-                      ? documentAttachment?.store_taransaction_data?.sourceName
-                      : ''}
-                  </DocumentMetaRow>
-                  <DocumentMetaRow label='Destination'>
-                    {documentAttachment?.store_taransaction_data?.destination
-                      ? documentAttachment?.store_taransaction_data?.destinationName
-                      : ''}
-                  </DocumentMetaRow>
-                  <DocumentMetaRow label='Branch'>
-                    {documentAttachment?.voucher_data?.branch}
-                  </DocumentMetaRow>
-                  {
-                    Array.isArray(documentAttachment?.voucher_extension_transaction_data) && documentAttachment.voucher_extension_transaction_data?.length > 0 && (
-                      <Box
-                        sx={{
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          justifyContent: 'space-between',
-                          rowGap: 0.75,
-                          alignItems: 'flex-start',
-                        }}
-                      >
-                        {Object.keys(groupByName(documentAttachment?.voucher_extension_transaction_data))?.map((ext) => (
-                          <Box key={ext} sx={{ flex: '0 1 auto', maxWidth: '100%' }}>
-                            <DocumentMetaRow label={ext}>
-                              {groupByName(documentAttachment?.voucher_extension_transaction_data)[ext].map((item: any) => item.number).join()}
-                            </DocumentMetaRow>
-                          </Box>
-                        ))}
-                      </Box>
-                    )
-                  }
-                </Stack>
-              </Box>
+                  </Box>
+                )}
+              {hasMovementData(documentAttachment, true) && (
+                <Box sx={documentPanelSx}>
+                  <Typography
+                    sx={{
+                      display: 'block',
+                      fontSize: 10,
+                      fontWeight: 700,
+                      letterSpacing: 1.8,
+                      color: copper,
+                      mb: 0.9,
+                    }}
+                  >
+                    MOVEMENT
+                  </Typography>
+                  <Stack spacing={0.9}>
+                    <DocumentMetaRow label='Source'>
+                      {documentAttachment?.store_taransaction_data?.source
+                        ? documentAttachment?.store_taransaction_data?.sourceName
+                        : ''}
+                    </DocumentMetaRow>
+                    <DocumentMetaRow label='Destination'>
+                      {documentAttachment?.store_taransaction_data?.destination
+                        ? documentAttachment?.store_taransaction_data?.destinationName
+                        : ''}
+                    </DocumentMetaRow>
+                    <DocumentMetaRow label='Branch'>
+                      {documentAttachment?.voucher_data?.branch}
+                    </DocumentMetaRow>
+                    {
+                      Array.isArray(documentAttachment?.voucher_extension_transaction_data) && documentAttachment.voucher_extension_transaction_data?.length > 0 && (
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            justifyContent: 'space-between',
+                            rowGap: 0.75,
+                            alignItems: 'flex-start',
+                          }}
+                        >
+                          {Object.keys(groupByName(documentAttachment?.voucher_extension_transaction_data))?.map((ext) => (
+                            <Box key={ext} sx={{ flex: '0 1 auto', maxWidth: '100%' }}>
+                              <DocumentMetaRow label={ext}>
+                                {groupByName(documentAttachment?.voucher_extension_transaction_data)[ext].map((item: any) => item.number).join()}
+                              </DocumentMetaRow>
+                            </Box>
+                          ))}
+                        </Box>
+                      )
+                    }
+                  </Stack>
+                </Box>
+              )}
             </Box>
+            )}
             <Stack
               spacing={.5}
             >
@@ -2247,51 +2250,71 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
             }
             {
               Array.isArray(documentAttachment?.payment_info) && documentAttachment?.payment_info?.length > 0 && (
-                <Stack
-                  alignSelf={'flex-end'}
+                <Box
                   sx={{
+                    alignSelf: { xs: 'stretch', sm: 'flex-end' },
+                    minWidth: { xs: '100%', sm: 260 },
                     mt: 2,
+                    p: 1.25,
+                    backgroundColor: ivory,
+                    border: `1px solid ${hairline}`,
+                    borderLeft: `3px solid ${copper}`,
+                    borderRadius: 1,
                   }}
                 >
                   <Typography
-                    fontWeight={'bold'}
+                    sx={{
+                      fontSize: 10,
+                      fontWeight: 800,
+                      letterSpacing: 1.3,
+                      textTransform: 'uppercase',
+                      color: copperDark,
+                      mb: 0.6,
+                      pb: 0.4,
+                      borderBottom: `1px dashed ${hairline}`,
+                    }}
                   >
                     Payment Methods
                   </Typography>
-                  {
-                    documentAttachment?.payment_info?.map((paymentInfo: any) => (
-                      <Typography
-                        variant='body2'
-                        textAlign={'center'}
+                  <Stack spacing={0.4}>
+                    {documentAttachment?.payment_info?.map((paymentInfo: any) => (
+                      <Stack
                         key={paymentInfo?.description}
-                        fontWeight={'bold'}
-                        fontStyle={'italic'}
+                        direction='row'
+                        justifyContent='space-between'
+                        alignItems='baseline'
+                        spacing={2}
                       >
-                        {
-                          `${paymentInfo?.description} : ${formatToBirr(paymentInfo?.amount)}`
-                        }
-                        {
-                          paymentInfo?.depositRef && (
-                            <Typography variant='caption' color={'primary'}>
-                              {
-                                ` (${paymentInfo?.depositRef})`
-                              }
+                        <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: ink }}>
+                          {paymentInfo?.description}
+                          {paymentInfo?.depositRef && (
+                            <Typography component='span' sx={{ fontSize: 11, color: copperDark, ml: 0.5 }}>
+                              {`(${paymentInfo?.depositRef})`}
                             </Typography>
-                          )
-                        }
-                      </Typography>
-                    ))
-                  }
-                  {
-                    paymentDate && (
-                      <Typography variant='caption' color={'secondary'} fontWeight={'bold'}>
-                        {
-                          `Payment Date : ${dayjs(paymentDate?.date).format('YYYY-MM-DD')}`
-                        }
-                      </Typography>
-                    )
-                  }
-                </Stack>
+                          )}
+                        </Typography>
+                        <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: ink, fontVariantNumeric: 'tabular-nums' }}>
+                          {formatToBirr(paymentInfo?.amount)}
+                        </Typography>
+                      </Stack>
+                    ))}
+                  </Stack>
+                  {paymentDate && (
+                    <Typography
+                      sx={{
+                        display: 'block',
+                        mt: 0.6,
+                        pt: 0.4,
+                        borderTop: `1px dashed ${hairline}`,
+                        fontSize: 11,
+                        color: copperDark,
+                        fontWeight: 600,
+                      }}
+                    >
+                      {`Payment Date : ${dayjs(paymentDate?.date).format('YYYY-MM-DD')}`}
+                    </Typography>
+                  )}
+                </Box>
               )
             }
           </Stack>

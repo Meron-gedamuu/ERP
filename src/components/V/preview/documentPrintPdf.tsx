@@ -6,6 +6,7 @@ import TaxEnums from '../../../Utils/taxEnums'
 import convertToWords from '../../../Utils/towords'
 import groupByName from '../../../Utils/groupDocumentExtns'
 import { getDocumentPalette } from './documentBrandColors'
+import { hasCustomerData, hasMovementData, shouldShowAddressInfo } from './templates/shared/pdfHelpers'
 
 Font.registerHyphenationCallback((word) => [word])
 dayjs.extend(utc)
@@ -1069,7 +1070,7 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
           </View>
         </View>
 
-        {addressRows.length > 0 && (
+        {shouldShowAddressInfo(brandingDetails, documentAttachment?.address_info) && addressRows.length > 0 && (
           <View style={styles.addressBox} wrap={false}>
             <View style={styles.addressGrid}>
               {addressRows.map((row, rowIndex) => (
@@ -1094,51 +1095,53 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
 
         {/* <View style={styles.headerRule} /> */}
 
-        <View style={styles.panels} wrap={false}>
-          <View style={styles.panel}>
-            <Text style={styles.panelTitle}>
-              {(voucher?.main_consignee?.gslName || 'Prepared for').toUpperCase()}
-            </Text>
-            {voucher?.main_consignee?.name ? (
-              <Text style={styles.partyName}>{voucher.main_consignee.name}</Text>
-            ) : (
-              <Text style={styles.metaValue}>—</Text>
-            )}
-            <View style={{ flexDirection: 'row', gap: 14 }}>
-              <Meta styles={styles} label="TIN" value={voucher?.main_consignee?.idNumber} />
-              <Meta styles={styles} label="Phone" value={voucher?.main_consignee?.Address?.phone} />
-            </View>
-            <Meta styles={styles} label={voucher?.first_consignee?.gslName} value={voucher?.first_consignee?.name} />
-          </View>
-          <View style={styles.panel}>
-            <Text style={styles.panelTitle}>Movement</Text>
-            <Meta styles={styles}
-              label="Source"
-              value={documentAttachment?.store_taransaction_data?.source
-                ? documentAttachment?.store_taransaction_data?.sourceName
-                : ''}
-            />
-            <Meta styles={styles}
-              label="Destination"
-              value={documentAttachment?.store_taransaction_data?.destination
-                ? documentAttachment?.store_taransaction_data?.destinationName
-                : ''}
-            />
-            <Meta styles={styles} label="Branch" value={voucher?.branch} />
-            {extensions.length > 0 && (
-              <View style={styles.extensionRow}>
-                {extensions.map((ext) => (
-                  <View key={ext} style={styles.extensionItem}>
-                    <Meta styles={styles}
-                      label={ext}
-                      value={groupByName(documentAttachment.voucher_extension_transaction_data)[ext].map((item: any) => item.number).join()}
-                    />
-                  </View>
-                ))}
+        {(hasCustomerData(documentAttachment) || hasMovementData(documentAttachment, true)) && (
+          <View style={styles.panels} wrap={false}>
+            {hasCustomerData(documentAttachment) && (
+              <View style={styles.panel}>
+                <Text style={styles.panelTitle}>
+                  {(voucher?.main_consignee?.gslName || 'Prepared for').toUpperCase()}
+                </Text>
+                <Text style={styles.partyName}>{voucher?.main_consignee?.name || ''}</Text>
+                <View style={{ flexDirection: 'row', gap: 14 }}>
+                  <Meta styles={styles} label="TIN" value={voucher?.main_consignee?.idNumber} />
+                  <Meta styles={styles} label="Phone" value={voucher?.main_consignee?.Address?.phone} />
+                </View>
+                <Meta styles={styles} label={voucher?.first_consignee?.gslName} value={voucher?.first_consignee?.name} />
               </View>
             )}
-          </View>
+          {hasMovementData(documentAttachment, true) && (
+            <View style={styles.panel}>
+              <Text style={styles.panelTitle}>Movement</Text>
+              <Meta styles={styles}
+                label="Source"
+                value={documentAttachment?.store_taransaction_data?.source
+                  ? documentAttachment?.store_taransaction_data?.sourceName
+                  : ''}
+              />
+              <Meta styles={styles}
+                label="Destination"
+                value={documentAttachment?.store_taransaction_data?.destination
+                  ? documentAttachment?.store_taransaction_data?.destinationName
+                  : ''}
+              />
+              <Meta styles={styles} label="Branch" value={voucher?.branch} />
+              {extensions.length > 0 && (
+                <View style={styles.extensionRow}>
+                  {extensions.map((ext) => (
+                    <View key={ext} style={styles.extensionItem}>
+                      <Meta styles={styles}
+                        label={ext}
+                        value={groupByName(documentAttachment.voucher_extension_transaction_data)[ext].map((item: any) => item.number).join()}
+                      />
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          )}
         </View>
+        )}
 
         {type === 'L' && (
           <View style={styles.table}>
@@ -1261,12 +1264,49 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
         )}
 
         {Array.isArray(documentAttachment?.payment_info) && documentAttachment.payment_info.length > 0 && (
-          <View style={{ marginTop: 10, alignItems: 'flex-end' }} wrap={false}>
-            <Text style={styles.sectionTitle}>Payment</Text>
+          <View
+            style={{
+              marginTop: 10,
+              alignSelf: 'flex-end',
+              width: 215,
+              padding: 7,
+              backgroundColor: palette.ivory,
+              borderWidth: 1,
+              borderColor: palette.hairline,
+              borderStyle: 'solid',
+              borderLeftWidth: 3,
+              borderLeftColor: palette.primary,
+            }}
+            wrap={false}
+          >
+            <Text
+              style={{
+                fontSize: 7.5,
+                letterSpacing: 1.2,
+                textTransform: 'uppercase',
+                color: palette.primaryDark,
+                fontWeight: 700,
+                marginBottom: 4,
+                paddingBottom: 3,
+                borderBottomWidth: 1,
+                borderBottomColor: palette.hairline,
+                borderBottomStyle: 'dashed',
+              }}
+            >
+              Payment Methods
+            </Text>
             {documentAttachment.payment_info.map((paymentInfo: any) => (
-              <Text key={paymentInfo?.description}>
-                {`${paymentInfo?.description} : ${money(paymentInfo?.amount)}${paymentInfo?.depositRef ? ` (${paymentInfo.depositRef})` : ''}`}
-              </Text>
+              <View
+                key={paymentInfo?.description}
+                style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}
+              >
+                <Text style={{ fontSize: 8.5, fontWeight: 600, color: palette.text }}>
+                  {`${paymentInfo?.description}${paymentInfo?.depositRef ? ` (${paymentInfo.depositRef})` : ''}`}
+                </Text>
+                <Text style={{ fontSize: 8.5, fontWeight: 700, color: palette.text }}>
+                  {money(paymentInfo?.amount)}
+                </Text>
+              </View>
             ))}
           </View>
         )}
@@ -1378,9 +1418,13 @@ export function isMobileEnvironment() {
   return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 600
 }
 
-export async function downloadDocumentPdf(props: DocumentPrintPdfProps, filename?: string) {
+export async function downloadDocumentPdf(
+  props: DocumentPrintPdfProps,
+  filename?: string,
+  PdfComponent: React.ComponentType<DocumentPrintPdfProps> = DocumentPrintPdf,
+) {
   const resolved = await resolveDocumentPrintImages(props)
-  const blob = await pdf(<DocumentPrintPdf {...resolved} />).toBlob()
+  const blob = await pdf(<PdfComponent {...resolved} />).toBlob()
   const name = filename || `${props.documentAttachment?.voucher_data?.code || 'document'}.pdf`
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -1392,9 +1436,13 @@ export async function downloadDocumentPdf(props: DocumentPrintPdfProps, filename
   setTimeout(() => URL.revokeObjectURL(url), 10000)
 }
 
-export async function openOrShareDocumentPdf(props: DocumentPrintPdfProps, filename?: string) {
+export async function openOrShareDocumentPdf(
+  props: DocumentPrintPdfProps,
+  filename?: string,
+  PdfComponent: React.ComponentType<DocumentPrintPdfProps> = DocumentPrintPdf,
+) {
   const resolved = await resolveDocumentPrintImages(props)
-  const blob = await pdf(<DocumentPrintPdf {...resolved} />).toBlob()
+  const blob = await pdf(<PdfComponent {...resolved} />).toBlob()
   const name = filename || `${props.documentAttachment?.voucher_data?.code || 'document'}.pdf`
   const file = new File([blob], name, { type: 'application/pdf' })
 
@@ -1411,16 +1459,19 @@ export async function openOrShareDocumentPdf(props: DocumentPrintPdfProps, filen
   }
 
   // Fallback: download on device
-  await downloadDocumentPdf(props, name)
+  await downloadDocumentPdf(props, name, PdfComponent)
 }
 
-export async function printDocumentPdf(props: DocumentPrintPdfProps) {
+export async function printDocumentPdf(
+  props: DocumentPrintPdfProps,
+  PdfComponent: React.ComponentType<DocumentPrintPdfProps> = DocumentPrintPdf,
+) {
   if (isMobileEnvironment()) {
-    await openOrShareDocumentPdf(props)
+    await openOrShareDocumentPdf(props, undefined, PdfComponent)
     return
   }
   const resolved = await resolveDocumentPrintImages(props)
-  const blob = await pdf(<DocumentPrintPdf {...resolved} />).toBlob()
+  const blob = await pdf(<PdfComponent {...resolved} />).toBlob()
   const url = URL.createObjectURL(blob)
   const iframe = document.createElement('iframe')
   iframe.style.display = 'none'

@@ -15,7 +15,9 @@ import {
     CircularProgress,
     useTheme,
     Card,
-    CardContent
+    CardContent,
+    Switch,
+    FormControlLabel
 } from '@mui/material';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useDropzone } from 'react-dropzone';
@@ -35,6 +37,8 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 // APIs
 import getBrandingDetails from '../../../api/settings/branding/getBrandingDetails';
 import updateBrandingDetails from '../../../api/settings/branding/updateBrandingDetails';
+import { DOCUMENT_TEMPLATES } from '../../../components/V/preview/templates/registry';
+import type { DocumentTemplateId } from '../../../components/V/preview/templates/shared/types';
 
 // Types
 interface BrandingData {
@@ -42,6 +46,8 @@ interface BrandingData {
     primaryColor: string;
     secondaryColor: string;
     textColor: string;
+    documentTemplate?: DocumentTemplateId;
+    showAddressInfo?: boolean | string;
     mainLogoUrl: string | null;
     documentLogoUrl: string | null;
     headerImageUrl: string | null;
@@ -341,6 +347,8 @@ export default function Branding() {
     const [primaryColor, setPrimaryColor] = useState('#239B56');
     const [secondaryColor, setSecondaryColor] = useState('#1e293b');
     const [textColor, setTextColor] = useState('#1f2937');
+    const [documentTemplate, setDocumentTemplate] = useState<DocumentTemplateId>('default');
+    const [showAddressInfo, setShowAddressInfo] = useState<boolean>(true);
 
     const [mainLogoUrl, setMainLogoUrl] = useState<string | null>(null);
     const [documentLogoUrl, setDocumentLogoUrl] = useState<string | null>(null);
@@ -361,6 +369,8 @@ export default function Branding() {
             setPrimaryColor(brandingDetails.primaryColor || '#239B56');
             setSecondaryColor(brandingDetails.secondaryColor || '#1e293b');
             setTextColor(brandingDetails.textColor || '#1f2937');
+            setDocumentTemplate(brandingDetails.documentTemplate || 'default');
+            setShowAddressInfo(brandingDetails.showAddressInfo !== false && brandingDetails.showAddressInfo !== 'false');
 
             setMainLogoUrl(brandingDetails.mainLogoUrl);
             setDocumentLogoUrl(brandingDetails.documentLogoUrl);
@@ -382,6 +392,8 @@ export default function Branding() {
             setPrimaryColor(brandingDetails.primaryColor || '#239B56');
             setSecondaryColor(brandingDetails.secondaryColor || '#1e293b');
             setTextColor(brandingDetails.textColor || '#1f2937');
+            setDocumentTemplate(brandingDetails.documentTemplate || 'default');
+            setShowAddressInfo(brandingDetails.showAddressInfo !== false && brandingDetails.showAddressInfo !== 'false');
             setMainLogoUrl(brandingDetails.mainLogoUrl);
             setDocumentLogoUrl(brandingDetails.documentLogoUrl);
             setHeaderImageUrl(brandingDetails.headerImageUrl);
@@ -391,6 +403,8 @@ export default function Branding() {
             setPrimaryColor('#239B56');
             setSecondaryColor('#1e293b');
             setTextColor('#1f2937');
+            setDocumentTemplate('default');
+            setShowAddressInfo(true);
             setMainLogoUrl(null);
             setDocumentLogoUrl(null);
             setHeaderImageUrl(null);
@@ -435,6 +449,8 @@ export default function Branding() {
         formData.append('primaryColor', primaryColor);
         formData.append('secondaryColor', secondaryColor);
         formData.append('textColor', textColor);
+        formData.append('documentTemplate', documentTemplate);
+        formData.append('showAddressInfo', String(showAddressInfo));
 
         // Files
         if (mainLogoFile) formData.append('mainLogo', mainLogoFile);
@@ -663,6 +679,104 @@ export default function Branding() {
                                             previewHeight={90}
                                         />
                                     </Grid>
+                                </Grid>
+                            </CardContent>
+                        </Card>
+
+                        {/* DOCUMENT TEMPLATE SECTION */}
+                        <Card variant="outlined" sx={{ borderRadius: '12px', borderColor: '#E5E7EB' }}>
+                            <CardContent sx={{ p: 3 }}>
+                                <Typography variant="h6" sx={{ fontWeight: 650, color: '#1F2937', display: 'flex', alignItems: 'center', gap: 1, mb: 0.75 }}>
+                                    <ReceiptLongIcon color="primary" />
+                                    Document Template
+                                </Typography>
+                                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                                    Choose the default layout applied to document previews and exported PDFs across your organization.
+                                </Typography>
+
+                                <Box
+                                    sx={{
+                                        mb: 2.5,
+                                        px: 1.75,
+                                        py: 1.25,
+                                        borderRadius: '10px',
+                                        border: '1px solid #E5E7EB',
+                                        backgroundColor: '#F9FAFB',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        gap: 2,
+                                    }}
+                                >
+                                    <Box>
+                                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#111827' }}>
+                                            Show Company Address Details
+                                        </Typography>
+                                        <Typography variant="caption" color="text.secondary">
+                                            Display Website, Woreda, E-mail, Specific Location, Phone, and House No. below the header across all templates.
+                                        </Typography>
+                                    </Box>
+                                    <FormControlLabel
+                                        control={
+                                            <Switch
+                                                checked={showAddressInfo}
+                                                onChange={(e) => setShowAddressInfo(e.target.checked)}
+                                                color="primary"
+                                            />
+                                        }
+                                        label={showAddressInfo ? 'On' : 'Off'}
+                                        labelPlacement="start"
+                                        sx={{ m: 0, flexShrink: 0 }}
+                                    />
+                                </Box>
+
+                                <Grid container spacing={1.5}>
+                                    {DOCUMENT_TEMPLATES.map((tpl) => {
+                                        const isSelected = documentTemplate === tpl.id;
+                                        return (
+                                            <Grid item xs={12} sm={6} key={tpl.id}>
+                                                <Box
+                                                    onClick={() => setDocumentTemplate(tpl.id)}
+                                                    sx={{
+                                                        p: 1.75,
+                                                        height: '100%',
+                                                        borderRadius: '10px',
+                                                        cursor: 'pointer',
+                                                        border: isSelected ? `2px solid ${primaryColor}` : '1px solid #E5E7EB',
+                                                        backgroundColor: isSelected ? `${primaryColor}0D` : '#FFFFFF',
+                                                        transition: 'all 0.15s ease',
+                                                        '&:hover': {
+                                                            borderColor: primaryColor,
+                                                        },
+                                                    }}
+                                                >
+                                                    <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.5 }}>
+                                                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#111827' }}>
+                                                            {tpl.name}
+                                                        </Typography>
+                                                        {isSelected && (
+                                                            <Box
+                                                                sx={{
+                                                                    px: 0.85,
+                                                                    py: 0.2,
+                                                                    borderRadius: '999px',
+                                                                    backgroundColor: primaryColor,
+                                                                    color: '#FFFFFF',
+                                                                    fontSize: 10,
+                                                                    fontWeight: 700,
+                                                                }}
+                                                            >
+                                                                Active
+                                                            </Box>
+                                                        )}
+                                                    </Stack>
+                                                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.4 }}>
+                                                        {tpl.description}
+                                                    </Typography>
+                                                </Box>
+                                            </Grid>
+                                        );
+                                    })}
                                 </Grid>
                             </CardContent>
                         </Card>
