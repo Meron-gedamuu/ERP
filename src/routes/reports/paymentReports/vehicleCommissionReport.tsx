@@ -151,8 +151,8 @@ function getVehicleRowMetrics(
                 (record.paidStudentCount != null && paymentInfoList.length === 0
                     ? record.paidStudentCount
                     : schoolCommissionRate > 0
-                    ? Math.round(totalCommissionAmount / schoolCommissionRate)
-                    : 0)
+                        ? Math.round(totalCommissionAmount / schoolCommissionRate)
+                        : 0)
             );
 
             const txs = Array.isArray(monthItem.transactions) ? monthItem.transactions : [];
@@ -203,14 +203,14 @@ function getVehicleRowMetrics(
         record.totalExpectedCommissionAmount ??
         (paymentInfoList.length > 0
             ? paymentInfoList.reduce(
-                  (sum, pi) =>
-                      sum +
-                      Number(
-                          pi.totalExpectedCommissionAmount ??
-                          (schoolCommissionRate * (pi.studentCount ?? studentCount))
-                      ),
-                  0
-              )
+                (sum, pi) =>
+                    sum +
+                    Number(
+                        pi.totalExpectedCommissionAmount ??
+                        (schoolCommissionRate * (pi.studentCount ?? studentCount))
+                    ),
+                0
+            )
             : schoolCommissionRate * studentCount * 10)
     );
 

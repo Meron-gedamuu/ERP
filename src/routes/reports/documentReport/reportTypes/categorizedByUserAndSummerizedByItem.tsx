@@ -10,7 +10,6 @@ import Box from '@mui/material/Box';
 import formatToBirr from '../../../../Utils/formatInBirr';
 import { styled } from '@mui/material/styles';
 import { Typography } from '@mui/material';
-import { constructData } from '../../../../Utils/groupData';
 
 const StyledTableCell = styled(TableCell)(({ theme }) => ({
     [`&.${tableCellClasses.head}`]: {
@@ -22,120 +21,49 @@ const StyledTableCell = styled(TableCell)(({ theme }) => ({
     },
 }));
 
-const mockCategorizedUserData = [
-    {
-        userCode: 'USR-001',
-        userName: 'Abebe Bikila',
-        fullName: 'Abebe Bikila',
-        articleCode: 'ART-00101',
-        articleName: 'Reinforcement Steel Bar 12mm',
-        quantity: 120,
-        avgAmount: 1150.0,
-        totalAmount: 138000.0,
-        taxAmount: 20700.0,
-        totalServCharge: 1000.0,
-    },
-    {
-        userCode: 'USR-001',
-        userName: 'Abebe Bikila',
-        fullName: 'Abebe Bikila',
-        articleCode: 'ART-00102',
-        articleName: 'Ordinary Portland Cement 50kg',
-        quantity: 45,
-        avgAmount: 760.0,
-        totalAmount: 34200.0,
-        taxAmount: 5130.0,
-        totalServCharge: 500.0,
-    },
-    {
-        userCode: 'USR-002',
-        userName: 'Chala Kebede',
-        fullName: 'Chala Kebede',
-        articleCode: 'ART-00201',
-        articleName: 'Corrugated Iron Sheet 32G',
-        quantity: 80,
-        avgAmount: 620.0,
-        totalAmount: 49600.0,
-        taxAmount: 7440.0,
-        totalServCharge: 400.0,
-    },
-    {
-        userCode: 'USR-002',
-        userName: 'Chala Kebede',
-        fullName: 'Chala Kebede',
-        articleCode: 'ART-00205',
-        articleName: 'Binding Wire 1.5mm (Coil)',
-        quantity: 25,
-        avgAmount: 1450.0,
-        totalAmount: 36250.0,
-        taxAmount: 5437.5,
-        totalServCharge: 350.0,
-    },
-    {
-        userCode: 'USR-003',
-        userName: 'Tigist Haile',
-        fullName: 'Tigist Haile',
-        articleCode: 'ART-00301',
-        articleName: 'Hollow Concrete Block (HCB) 15cm',
-        quantity: 1500,
-        avgAmount: 42.0,
-        totalAmount: 63000.0,
-        taxAmount: 9450.0,
-        totalServCharge: 1200.0,
-    },
-    {
-        userCode: 'USR-003',
-        userName: 'Tigist Haile',
-        fullName: 'Tigist Haile',
-        articleCode: 'ART-00308',
-        articleName: 'Ceramic Floor Tiles 40x40',
-        quantity: 90,
-        avgAmount: 950.0,
-        totalAmount: 85500.0,
-        taxAmount: 12825.0,
-        totalServCharge: 800.0,
-    },
-    {
-        userCode: 'USR-004',
-        userName: 'Mulugeta Assefa',
-        fullName: 'Mulugeta Assefa',
-        articleCode: 'ART-00402',
-        articleName: 'Emulsion Wall Paint 20L (White)',
-        quantity: 35,
-        avgAmount: 2200.0,
-        totalAmount: 77000.0,
-        taxAmount: 11550.0,
-        totalServCharge: 600.0,
-    },
-];
+interface CategorizedUserItemDetail {
+    articleCode: string;
+    articleName: string;
+    quantity: number;
+    avgAmount: number;
+    totalAmount: number;
+    totalServCharge: number;
+    totalDiscount: number;
+    taxAmount: number;
+    uomQuantity?: any[];
+}
+
+interface CategorizedByUserItem {
+    employeeCode: string | null;
+    userCode: string | null;
+    userName: string | null;
+    fullName: string | null;
+    totalQuantity: number;
+    totalAmount: number;
+    totalServCharge: number;
+    totalDiscount: number;
+    taxAmount: number;
+    items: CategorizedUserItemDetail[];
+}
 
 export default function CategorizedByUserAndSummerizedByItem({
     data,
     tableId,
     additionalInfo,
 }: {
-    data: any;
+    data: CategorizedByUserItem[];
     tableId: string;
     additionalInfo?: any;
 }) {
-    const displayData = Array.isArray(data) && data.length > 0 ? data : mockCategorizedUserData;
-    const groupingKey = displayData.some((item: any) => item?.userCode)
-        ? 'userCode'
-        : displayData.some((item: any) => item?.usercode)
-            ? 'usercode'
-            : 'consigneeCode';
-    const modifiedData = constructData(displayData, groupingKey);
+    const displayData: CategorizedByUserItem[] = Array.isArray(data) ? data : [];
 
-    const totalAmount = displayData?.reduce((acc: number, cv: any) => acc + (Number(cv?.totalAmount) || 0), 0);
-    const totalTax = displayData?.reduce(
-        (acc: number, cv: any) => acc + (Number(cv?.taxAmount ?? cv?.totalTaxAmt) || 0),
-        0
-    );
-    const totalServiceCharge = displayData?.reduce(
-        (acc: number, cv: any) => acc + (Number(cv?.totalServCharge ?? cv?.additionalCharge) || 0),
-        0
-    );
-    const totalDiscount = Number(additionalInfo?.totalDiscount) || 0;
+    const totalAmount = displayData.reduce((acc, cv) => acc + (Number(cv?.totalAmount) || 0), 0);
+    const totalTax = displayData.reduce((acc, cv) => acc + (Number(cv?.taxAmount) || 0), 0);
+    const totalServiceCharge = displayData.reduce((acc, cv) => acc + (Number(cv?.totalServCharge) || 0), 0);
+    const totalDiscount =
+        displayData.reduce((acc, cv) => acc + (Number(cv?.totalDiscount) || 0), 0) ||
+        Number(additionalInfo?.totalDiscount) ||
+        0;
     const totalWitholding = Number(additionalInfo?.totalWitholding) || 0;
     const grandTotal = totalAmount + totalTax;
     const netTotal = grandTotal - totalDiscount - totalWitholding;
@@ -160,25 +88,25 @@ export default function CategorizedByUserAndSummerizedByItem({
                             </TableRow>
                         </TableHead>
                         <TableBody>
-                            {Object.keys(modifiedData)?.map((key: string) => {
-                                const groupItems = modifiedData[key] || [];
-                                const firstItem = groupItems?.at(0);
+                            {displayData.map((userGroup, groupIndex) => {
+                                const groupItems = Array.isArray(userGroup?.items) ? userGroup.items : [];
                                 const userNameDisplay =
-                                    firstItem?.userName || firstItem?.personName || firstItem?.fullName || 'User ' + key;
-                                const userCodeDisplay = firstItem?.userCode || firstItem?.usercode || key;
+                                    userGroup?.userName || userGroup?.fullName || userGroup?.userCode || 'Unknown User';
+                                const groupKey =
+                                    userGroup?.userCode || userGroup?.employeeCode || userGroup?.userName || String(groupIndex);
 
                                 return (
-                                    <React.Fragment key={key}>
+                                    <React.Fragment key={groupKey}>
                                         <TableRow>
                                             <StyledTableCell>{userNameDisplay}</StyledTableCell>
-                                            {/* <StyledTableCell>{userCodeDisplay}</StyledTableCell> */}
+                                            {/* <StyledTableCell>{userGroup?.userCode || groupKey}</StyledTableCell> */}
                                             <StyledTableCell />
                                             <StyledTableCell />
                                             <StyledTableCell />
                                             <StyledTableCell />
                                             <StyledTableCell />
                                         </TableRow>
-                                        {groupItems?.map((rowItem: any, index: number) => (
+                                        {groupItems.map((rowItem, index) => (
                                             <TableRow key={rowItem?.articleCode || index}>
                                                 <TableCell />
                                                 {/* <TableCell /> */}
@@ -187,12 +115,12 @@ export default function CategorizedByUserAndSummerizedByItem({
                                                 <TableCell>{rowItem?.quantity}</TableCell>
                                                 <TableCell>
                                                     {typeof rowItem?.avgAmount === 'number'
-                                                        ? rowItem?.avgAmount.toFixed(2)
+                                                        ? rowItem.avgAmount.toFixed(2)
                                                         : rowItem?.avgAmount}
                                                 </TableCell>
                                                 <TableCell>
                                                     {typeof rowItem?.totalAmount === 'number'
-                                                        ? rowItem?.totalAmount.toFixed(2)
+                                                        ? rowItem.totalAmount.toFixed(2)
                                                         : rowItem?.totalAmount}
                                                 </TableCell>
                                             </TableRow>
@@ -203,16 +131,18 @@ export default function CategorizedByUserAndSummerizedByItem({
                                                 {userNameDisplay} Total
                                             </TableCell>
                                             <TableCell style={{ border: '1px solid black', backgroundColor: '#F7DC6F' }}>
-                                                {groupItems?.reduce((acc: any, cv: any) => acc + (Number(cv?.quantity) || 0), 0)}
+                                                {userGroup?.totalQuantity ??
+                                                    groupItems.reduce((acc, cv) => acc + (Number(cv?.quantity) || 0), 0)}
                                             </TableCell>
                                             <TableCell style={{ border: '1px solid black', backgroundColor: '#F7DC6F' }}>
                                                 {formatToBirr(
-                                                    groupItems?.reduce((acc: any, cv: any) => acc + (Number(cv?.avgAmount) || 0), 0)
+                                                    groupItems.reduce((acc, cv) => acc + (Number(cv?.avgAmount) || 0), 0)
                                                 )}
                                             </TableCell>
                                             <TableCell style={{ border: '1px solid black', backgroundColor: '#F7DC6F' }}>
                                                 {formatToBirr(
-                                                    groupItems?.reduce((acc: any, cv: any) => acc + (Number(cv?.totalAmount) || 0), 0)
+                                                    userGroup?.totalAmount ??
+                                                        groupItems.reduce((acc, cv) => acc + (Number(cv?.totalAmount) || 0), 0)
                                                 )}
                                             </TableCell>
                                         </TableRow>

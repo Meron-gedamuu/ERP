@@ -383,7 +383,7 @@ export const reportTypes: ReportTypeList[] = [
         createdBy: 'System Generated',
         reportPath: '/summerizedByUser',
         reportUi: () => <NewDocumentReport />,
-        hidden: true,
+        hidden: false,
     },
     {
         id: 23,
@@ -392,7 +392,7 @@ export const reportTypes: ReportTypeList[] = [
         createdBy: 'System Generated',
         reportPath: '/categorizedByUserAndSummerizedByItem',
         reportUi: () => <NewDocumentReport />,
-        hidden: true,
+        hidden: false,
     },
     {
         id: 27,
@@ -400,7 +400,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Document Report',
         createdBy: 'System Generated',
         reportPath: '/summarizedDailySalesReport',
-        hidden: true,
+        hidden: false,
         reportUi: () => <NewDocumentReport />
     },
 
