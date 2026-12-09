@@ -613,7 +613,7 @@ export default function ItemForm(props: ItemFormProps) {
           providedFormulationData?.map((formula: any) => (
             {
               id: formula?.formulationCode,
-              description: formula?.productDescription,
+              description: formula?.formulationDescription,
               totalCost: formula?.prodctCost,
               portion: formula?.portion || 1,
               category: { code: formula?.categoryCode, description: formula?.categoryDescription },

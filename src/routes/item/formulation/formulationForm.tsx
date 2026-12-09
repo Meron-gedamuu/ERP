@@ -178,7 +178,7 @@ export default function FormulationForm(props: IFormulationFormProps) {
   const lineitemTotalCost = useMemo(() => {
     return rawMaterials?.filter((row) => row?.itemCode).reduce((acc, cv) => acc + (Number(cv?.qty || 0) * Number(cv?.unitCost)), 0)
   }, [rawMaterials])
-  const totalCost = Boolean(providedTotalCost) ? Number(providedTotalCost) : lineitemTotalCost
+  const totalCost = Boolean(providedTotalCost) && Number(providedTotalCost) > 0 ? Number(providedTotalCost) : lineitemTotalCost
   const clearData = () => {
     setDescription('')
     setRemark('')
@@ -197,7 +197,7 @@ export default function FormulationForm(props: IFormulationFormProps) {
       if (ArticleCode && onSave) {
         onSave({
           id: formulationData?.formulationCode,
-          description: formulationData?.productDescription,
+          description: formulationData?.formulationDescription,
           remark: '',
           rawMaterials: formulationData?.items?.map((item: any) => (
             {
@@ -316,7 +316,7 @@ export default function FormulationForm(props: IFormulationFormProps) {
         e.preventDefault();
         if (ArticleCode) {
           const payload: any = {
-            productDescription: description,
+            formulationDescription: description,
             remark,
             items: rawMaterials?.map((material) => ({ ...material, code: material?.formulationCode, uom: material?.uomCode })),
             prodctCost: totalCost,

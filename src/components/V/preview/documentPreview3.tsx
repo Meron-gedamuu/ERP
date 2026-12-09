@@ -222,6 +222,8 @@ const DocumentPreview3 = (props: previewProps) => {
     queryFn: () => getConfiguration({ reference: String(documentAttachmentInfo?.voucher_data?.voucherDefinition) }),
     enabled: Boolean(activeBranch) && documentAttachmentInfoSuccess
   })
+
+
   const { data: attachmentFolders, isLoading: atachmentFoldersLoading } = useQuery({
     queryKey: ['get_Attachment_folders',],
     queryFn: () => getLookups('Attachment Folder', 'CoMP000000003'),
@@ -401,8 +403,14 @@ const DocumentPreview3 = (props: previewProps) => {
     }
     printActivityMutation.mutate(updateData)
   }
-  const onEdit = (documentCode: string, isEditable: boolean, isPostApproval?: boolean) => {
-    if (!isEditable) {
+  const onEdit = (documentCode: string, isEditable: boolean, isPostApproval?: boolean, referringDocDefs?: string) => {
+    let canEditEvenWhenReferred = false;
+    if (referringDocDefs && referenceEditSetting) {
+      const refDefs = referringDocDefs?.split(',')
+      const refSettingValues = referenceEditSetting?.split(',')
+      canEditEvenWhenReferred = refDefs?.every((r: string) => refSettingValues?.includes(r))
+    }
+    if (!isEditable && !canEditEvenWhenReferred) {
       toast.error(
         'This document is currently referenced by other documents and cannot be edited directly. Please consider creating a new version or revising documents that reference this one.',
         {
@@ -577,6 +585,8 @@ const DocumentPreview3 = (props: previewProps) => {
   const showItemCodeInsteadOfName = configuration?.find((conf: any) => conf?.attribute == 'Print Article Volume')?.currentValue === 'True'
   const showStamp = configuration?.find((conf: any) => conf?.attribute == 'Sync in as Not-Issued')?.currentValue === 'True'
   const effectivePrintValues: 'None' | 'UnitAmountOnly' | 'SubtotalOnly' = userHasViewWorkFlow ? 'None' : showAmountInfo ? printValues : 'None'
+  const referenceEditSetting = configuration?.find((conf: any) => conf?.attribute == 'IGNORED_EDIT_CHECK_RELATIONS')?.currentValue
+  console.log('eidt config', referenceEditSetting)
   const { data: resolvedPrintAttachment } = useQuery({
     queryKey: ['document_print_line_items', documentAttachmentInfo?.voucher_data?.code, documentAttachmentInfo?.line_item_data],
     queryFn: async () => {
@@ -1803,7 +1813,7 @@ const DocumentPreview3 = (props: previewProps) => {
                                     return;
                                   }
                                   if (customEditHandler) {
-                                    if (!documentAttachmentInfo?.referedBy?.every((ref: any) => ref?.IsVoid)) {
+                                    if (false && !documentAttachmentInfo?.referedBy?.every((ref: any) => ref?.IsVoid)) {
                                       toast.error(
                                         'This document is currently referenced by other documents and cannot be edited directly. Please consider creating a new version or revising documents that reference this one.',
                                         {
@@ -1819,7 +1829,13 @@ const DocumentPreview3 = (props: previewProps) => {
                                   if (origin === 'documentCreation') {
                                     handlePreviewClose();
                                   }
-                                  onEdit(encodeURIComponent(documentCode), documentAttachmentInfo?.referedBy?.every((ref: any) => ref?.IsVoid));
+
+                                  onEdit(
+                                    encodeURIComponent(documentCode),
+                                    documentAttachmentInfo?.referedBy?.every((ref: any) => ref?.IsVoid),
+                                    false,
+                                    documentAttachmentInfo?.referedBy?.map((ref: any) => ref?.voucherDefinition).join('')
+                                  );
                                   return;
 
                                 }}

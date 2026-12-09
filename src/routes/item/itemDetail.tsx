@@ -803,7 +803,7 @@ export default function ItemDetail(props: ItemDetailProps) {
                     formulationData={
                       ItemDetail?.formulation?.map((formula: any) => ({
                         id: formula?.formulationCode,
-                        description: formula?.productDescription,
+                        description: formula?.formulationDescription,
                         totalCost: formula?.prodctCost,
                         portion: formula?.portion || 1,
                         category: { code: formula?.categoryCode, description: formula?.categoryDescription },
