@@ -2354,6 +2354,8 @@ const DocumentPreview3 = (props: previewProps) => {
           <DrawerHeader />
           <DocumentHistory
             data={documentAttachmentInfo?.activity_data}
+            documentCode={documentAttachmentInfo?.voucher_data?.code || documentCode}
+            open={openDocumentHistory}
             close={() => setOpenDocumentHistory(false)}
           />
         </Drawer>
