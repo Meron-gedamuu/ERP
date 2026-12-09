@@ -502,11 +502,11 @@ export default function SetDetails(props: ItemDetailProps) {
                                         formulationData={
                                             SetDetail?.formulation?.map((formula: any) => ({
                                                 id: formula?.formulationCode,
-                                                description: formula?.productDescription,
+                                                description: formula?.formulationDescription,
                                                 totalCost: formula?.prodctCost,
                                                 portion: formula?.portion || 1,
                                                 category: { code: formula?.categoryCode, description: formula?.categoryDescription },
-                                                parentItem: { ArticleCode: formula?.product || '', ArticleName: formula?.productName || '' },
+                                                parentItem: { ArticleCode: formula?.product || '', ArticleName: formula?.productDescription || '' },
                                                 rawMaterials: formula?.items?.map((rawMaterial: any) => (
                                                     {
                                                         id: rawMaterial?.article,

@@ -11,9 +11,21 @@ interface FormulationToPrintProps {
   items: IRawMaterialsRow[]
   productName: string
   onClose: () => void
+  categoryDescription?: string
+  parentItemDescription?: string
+  parentItemLabel?: string
+  totalCost?: number
 }
 const FormulationToPrint = (props: FormulationToPrintProps) => {
-  const { items, productName, onClose } = props
+  const {
+    items,
+    productName,
+    onClose,
+    categoryDescription,
+    parentItemDescription,
+    parentItemLabel = 'Parent Item',
+    totalCost,
+  } = props
   const { activeBranch, companyDetail } = useContext(BranchContext)
   const { data: address_info } = useQuery({
     queryKey: ['addressInfo', activeBranch],
@@ -146,11 +158,45 @@ const FormulationToPrint = (props: FormulationToPrintProps) => {
             px: 2
           }}
         >
-          <Typography fontWeight={'bold'}>
+          <Stack
+            direction={'row'}
+            flexWrap={'wrap'}
+            justifyContent={'space-between'}
+            gap={2}
+          >
+            <Typography fontWeight={'bold'}>
+              {
+                `Product : ${productName}`
+              }
+            </Typography>
             {
-              `Product : ${productName}`
+              categoryDescription && (
+                <Typography fontWeight={'bold'}>
+                  {
+                    `Category : ${categoryDescription}`
+                  }
+                </Typography>
+              )
             }
-          </Typography>
+            {
+              parentItemDescription && (
+                <Typography fontWeight={'bold'}>
+                  {
+                    `${parentItemLabel} : ${parentItemDescription}`
+                  }
+                </Typography>
+              )
+            }
+            {
+              Boolean(totalCost) && (
+                <Typography fontWeight={'bold'}>
+                  {
+                    `Total Cost : ${totalCost}`
+                  }
+                </Typography>
+              )
+            }
+          </Stack>
           <Typography fontWeight={'bold'}>
             Raw Materials :
           </Typography>

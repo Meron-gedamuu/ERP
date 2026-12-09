@@ -15,7 +15,6 @@ interface IProductFormulation {
 }
 export default function ProductFormulation(props: IProductFormulation) {
   const { formulationData, productName, articleCode, gslType } = props
-  console.log('formulation data', formulationData)
   const [formulationToPrint, setFormulationToPrint] = useState<IFormulationData | null>(null);
   const [openPrintModal, setOpenPrintModal] = useState(false);
   const [openFormulationFormModal, setOpenFormulationFormModal] = useState(false);
@@ -202,6 +201,10 @@ export default function ProductFormulation(props: IProductFormulation) {
               <FormulationToPrint
                 items={formulationToPrint?.rawMaterials}
                 productName={productName}
+                categoryDescription={formulationToPrint?.category?.description}
+                parentItemDescription={formulationToPrint?.parentItem?.ArticleName || formulationToPrint?.parentItem?.ArticleCode}
+                parentItemLabel={gslType === '3' ? 'Child Product' : 'Parent Item'}
+                totalCost={formulationToPrint?.totalCost}
                 onClose={() => setOpenPrintModal(false)}
               />
             </Box>
