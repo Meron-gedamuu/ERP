@@ -3,6 +3,7 @@ import {
     Alert,
     Box,
     Button,
+    Checkbox,
     Chip,
     Collapse,
     Divider,
@@ -45,6 +46,8 @@ import {
     Close,
     PublishedWithChanges,
     MoreVert,
+    Edit,
+    EditLocationAlt,
 } from "@mui/icons-material";
 import getPlantSchedules from "../../api/schedule/getMachineSchedules";
 import { DrawerHeader } from "../root";
@@ -55,6 +58,9 @@ import { randomId } from "@mui/x-data-grid-generator";
 import HighlightText from "./highlightText";
 import { IFormulationData } from "../item/itemForm";
 import ScheduleConversionModal from "./scheduleConversionModal";
+import ScheduleEditForm from "./scheduleEditForm";
+import ChangeSiteModal, { ChangeSiteScheduleItem, ChangeSiteTarget } from "./changeSiteModal";
+import { IScheduleToEdit } from "./scheduleList";
 import getItems from "../../api/Warehouse/item/getItems";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -403,10 +409,56 @@ export default function PlantScheduleList({
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(25);
     const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
+    const [selectedRowPks, setSelectedRowPks] = useState<string[]>([]);
 
     // Conversion modal state
     const [openConversionModal, setOpenConversionModal] = useState(false);
     const [scheduleToConvert, setScheduleToConvert] = useState<any>(null);
+
+    // Change Site modal state
+    const [openChangeSiteModal, setOpenChangeSiteModal] = useState(false);
+    const [changeSiteTarget, setChangeSiteTarget] = useState<ChangeSiteTarget | null>(null);
+
+    // Edit modal state
+    const access = JSON.parse(localStorage.getItem('access') as string);
+    const canEditSchedule = access?.find((acc: any) => acc.description === 'Edit Production Schedule');
+    const [openEditForm, setOpenEditForm] = useState(false);
+    const [scheduleToEdit, setScheduleToEdit] = useState<IScheduleToEdit | null>(null);
+
+    const handlePlantScheduleEdit = (item: PlantScheduleItem) => {
+        if (!item) return;
+        const firstSchedule = item.schedules?.[0];
+        const productCode = String(
+            item.productCode ||
+            item.acode ||
+            firstSchedule?.productCode ||
+            ''
+        ).trim();
+        const productName = String(
+            item.productName ||
+            item.recipeDescription ||
+            firstSchedule?.productName ||
+            productCode
+        ).trim();
+        const scheduleCode = firstSchedule?.scheduleCode || item.xsBillCode || item.pk;
+        const formulationCode = Array.isArray(item.formulation)
+            ? item.formulation?.[0]?.code
+            : (item.formulation?.code || item.pk_recipe);
+        const start = firstSchedule?.scheduleDate || item.oper_date || item.createdAt;
+
+        setScheduleToEdit({
+            productCode,
+            productName,
+            qty: Number(item.qty ?? firstSchedule?.scheduleQuantity ?? 0),
+            startDate: dayjs(start),
+            endDate: dayjs(start),
+            machine: item.machineId,
+            code: scheduleCode,
+            formulation: formulationCode,
+            plantMappings: Array.isArray((item as any)?.plantMappings) ? (item as any).plantMappings : undefined,
+        });
+        setOpenEditForm(true);
+    };
 
     const handlePlantScheduleConvert = (item: PlantScheduleItem) => {
         if (!item) return;
@@ -455,6 +507,84 @@ export default function PlantScheduleList({
 
         setScheduleToConvert(resolvedSchedule);
         setOpenConversionModal(true);
+    };
+
+    const handlePlantScheduleChangeSite = (item: PlantScheduleItem) => {
+        if (!item) return;
+        const totalQty = Number(item.qty || 0);
+        const producedQty = Number(item.qty_now || 0);
+        const remainingQty = Number(item.remainingQty ?? Math.max(0, totalQty - producedQty));
+
+        setChangeSiteTarget({
+            mode: "xsBill",
+            xsBillPk: item.pk,
+            currentSite: String(item.site || item.lqprojectname1 || "").trim(),
+            customerName: item.customerName || item.customerTradeName || "",
+            productName: item.productName || item.recipeDescription || item.productCode || "",
+            machineName: item.machineName || (item.machineId ? `Machine ${item.machineId}` : ""),
+            quantity: remainingQty > 0 ? remainingQty : totalQty,
+            maxQuantity: remainingQty,
+        });
+        setOpenChangeSiteModal(true);
+    };
+
+    const handleBulkChangeSite = () => {
+        const selectedItems = rawRecords.filter((r) => selectedRowPks.includes(r.pk));
+        if (selectedItems.length === 0) return;
+
+        const scheduleMap = new Map<string, ChangeSiteScheduleItem>();
+        for (const item of selectedItems) {
+            if (Array.isArray(item.schedules) && item.schedules.length > 0) {
+                for (const entry of item.schedules) {
+                    const code = String(entry.scheduleCode || "").trim();
+                    if (!code || scheduleMap.has(code)) continue;
+                    const total = Number(entry.scheduleQuantity ?? entry.allocatedQuantity ?? 0);
+                    const produced = Number(entry.scheduleProducedQuantity ?? 0);
+                    const remaining = Math.max(0, total - produced);
+                    scheduleMap.set(code, {
+                        scheduleCode: code,
+                        quantity: remaining > 0 ? remaining : total,
+                        maxQuantity: remaining,
+                        productName: entry.productName || item.productName || item.recipeDescription || entry.productCode || item.productCode || "",
+                    });
+                }
+            } else {
+                const fallbackCode = String(item.xsBillCode || item.pk || "").trim();
+                if (fallbackCode && !scheduleMap.has(fallbackCode)) {
+                    const totalQty = Number(item.qty || 0);
+                    const producedQty = Number(item.qty_now || 0);
+                    const remainingQty = Number(item.remainingQty ?? Math.max(0, totalQty - producedQty));
+                    scheduleMap.set(fallbackCode, {
+                        scheduleCode: fallbackCode,
+                        quantity: remainingQty > 0 ? remainingQty : totalQty,
+                        maxQuantity: remainingQty,
+                        productName: item.productName || item.recipeDescription || item.productCode || "",
+                    });
+                }
+            }
+        }
+
+        const schedulesPayload = Array.from(scheduleMap.values());
+        if (schedulesPayload.length === 0) return;
+
+        const machineIds = new Set(selectedItems.map((i) => i.machineId).filter((id) => id != null));
+        const sharedMachineId = machineIds.size === 1 ? Array.from(machineIds)[0] : undefined;
+        const sharedMachineName = sharedMachineId != null
+            ? (selectedItems[0]?.machineName || `Machine ${sharedMachineId}`)
+            : undefined;
+
+        const sites = Array.from(new Set(selectedItems.map((i) => String(i.site || i.lqprojectname1 || "").trim()).filter(Boolean)));
+        const customers = Array.from(new Set(selectedItems.map((i) => String(i.customerName || i.customerTradeName || "").trim()).filter(Boolean)));
+
+        setChangeSiteTarget({
+            mode: "schedule",
+            schedules: schedulesPayload,
+            currentSite: sites.length === 1 ? sites[0] : sites.join(", "),
+            customerName: customers.length === 1 ? customers[0] : `${selectedItems.length} selected bills`,
+            machineId: sharedMachineId,
+            machineName: sharedMachineName,
+        });
+        setOpenChangeSiteModal(true);
     };
 
     // Row Action (Three-Dot) Menu state
@@ -569,6 +699,15 @@ export default function PlantScheduleList({
         return Array.from(productMap.values());
     }, [rawRecords]);
 
+    const plantSiteOptions = useMemo(() => {
+        const siteSet = new Set<string>();
+        for (const r of rawRecords) {
+            const s = String(r.site || r.lqprojectname1 || "").trim();
+            if (s) siteSet.add(s);
+        }
+        return Array.from(siteSet);
+    }, [rawRecords]);
+
     // Query standard concrete products to ensure target product list is cached and ready
     useQuery({
         queryKey: ["system_conversion_articles"],
@@ -637,6 +776,7 @@ export default function PlantScheduleList({
     const handleRunReport = () => {
         setPage(0);
         setExpandedRows({});
+        setSelectedRowPks([]);
         setAppliedFilters({
             productCode: productCode.trim(),
             customer: customer.trim(),
@@ -653,10 +793,37 @@ export default function PlantScheduleList({
         setSearchText("");
         setPage(0);
         setExpandedRows({});
+        setSelectedRowPks([]);
         setPreviewDocCode(null);
         setPreviewDocDef(undefined);
         setOpenMixDesign(false);
         setAppliedFilters({ productCode: "", customer: "", startDate: undefined, endDate: undefined });
+    };
+
+    const toggleSelectRow = (pk: string) => {
+        setSelectedRowPks((prev) =>
+            prev.includes(pk) ? prev.filter((id) => id !== pk) : [...prev, pk]
+        );
+    };
+
+    const selectablePagePks = useMemo(
+        () => paginatedRecords.filter((item) => item.status !== 2 && item.pk).map((item) => item.pk),
+        [paginatedRecords]
+    );
+
+    const allPageSelected =
+        selectablePagePks.length > 0 &&
+        selectablePagePks.every((pk) => selectedRowPks.includes(pk));
+
+    const somePageSelected =
+        selectablePagePks.some((pk) => selectedRowPks.includes(pk)) && !allPageSelected;
+
+    const toggleSelectAllPage = () => {
+        if (allPageSelected) {
+            setSelectedRowPks((prev) => prev.filter((pk) => !selectablePagePks.includes(pk)));
+        } else {
+            setSelectedRowPks((prev) => Array.from(new Set([...prev, ...selectablePagePks])));
+        }
     };
 
     const toggleRow = (key: string) => {
@@ -872,15 +1039,28 @@ export default function PlantScheduleList({
                 /* ── Main table ─────────────────────────────────────────── */
                 <Paper variant="outlined" sx={{ background: "white", borderRadius: 2, p: 1.5 }}>
                     {/* Table toolbar */}
-                    <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ pb: 1, mb: 1, borderBottom: "1px solid", borderColor: "divider" }}>
-                        <Typography variant="subtitle2" sx={{ fontWeight: "bold" }}>
-                            Plant Schedule Documents
-                            {isFetching && (
-                                <Typography component="span" variant="caption" sx={{ ml: 1, color: "text.secondary" }}>
-                                    (refreshing…)
-                                </Typography>
+                    <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1} sx={{ pb: 1, mb: 1, borderBottom: "1px solid", borderColor: "divider" }}>
+                        <Stack direction="row" alignItems="center" spacing={1.5}>
+                            <Typography variant="subtitle2" sx={{ fontWeight: "bold" }}>
+                                Plant Schedule Documents
+                                {isFetching && (
+                                    <Typography component="span" variant="caption" sx={{ ml: 1, color: "text.secondary" }}>
+                                        (refreshing…)
+                                    </Typography>
+                                )}
+                            </Typography>
+                            {selectedRowPks.length > 0 && (
+                                <Button
+                                    variant="contained"
+                                    size="small"
+                                    startIcon={<EditLocationAlt fontSize="small" />}
+                                    onClick={handleBulkChangeSite}
+                                    sx={{ textTransform: "none", fontWeight: 500 }}
+                                >
+                                    Change Site ({selectedRowPks.length})
+                                </Button>
                             )}
-                        </Typography>
+                        </Stack>
                         <TextField
                             size="small"
                             placeholder="Quick search across all fields…"
@@ -909,6 +1089,17 @@ export default function PlantScheduleList({
                                 <Table size="small" aria-label="plant schedule table">
                                     <TableHead sx={{ bgcolor: "#f8f9fa" }}>
                                         <TableRow>
+                                            {/* Row selection */}
+                                            <TableCell padding="checkbox" sx={{ width: 42 }}>
+                                                <Checkbox
+                                                    size="small"
+                                                    indeterminate={somePageSelected}
+                                                    checked={allPageSelected}
+                                                    onChange={toggleSelectAllPage}
+                                                    disabled={selectablePagePks.length === 0}
+                                                    inputProps={{ "aria-label": "select all plant schedules on page" }}
+                                                />
+                                            </TableCell>
                                             {/* Expand toggle */}
                                             <TableCell sx={{ width: 44, p: 0.5 }}>
                                                 <Tooltip title="Expand / Collapse all on this page">
@@ -946,11 +1137,24 @@ export default function PlantScheduleList({
                                                     {/* Main row */}
                                                     <TableRow
                                                         hover
+                                                        selected={Boolean(item.pk && selectedRowPks.includes(item.pk))}
                                                         sx={{
                                                             backgroundColor: isExpanded ? "action.hover" : "inherit",
                                                             "& > *": { borderBottom: "unset" },
                                                         }}
                                                     >
+                                                        {/* Selection checkbox */}
+                                                        <TableCell padding="checkbox">
+                                                            <Checkbox
+                                                                size="small"
+                                                                checked={Boolean(item.pk && selectedRowPks.includes(item.pk))}
+                                                                disabled={item.status === 2 || !item.pk}
+                                                                onClick={(e) => e.stopPropagation()}
+                                                                onChange={() => item.pk && toggleSelectRow(item.pk)}
+                                                                inputProps={{ "aria-label": `select ${item.pk || "row"}` }}
+                                                            />
+                                                        </TableCell>
+
                                                         {/* Expand button */}
                                                         <TableCell sx={{ p: 0.5 }}>
                                                             <IconButton size="small" onClick={() => toggleRow(rowKey)} aria-label="expand row">
@@ -1100,7 +1304,7 @@ export default function PlantScheduleList({
                                                     {/* ── Expanded detail row ──────────────── */}
                                                     {isExpanded && (
                                                         <TableRow sx={{ bgcolor: "#fafafa" }}>
-                                                            <TableCell colSpan={15} sx={{ py: 1.5, pl: { xs: 2, sm: 6 }, pr: 2 }}>
+                                                            <TableCell colSpan={16} sx={{ py: 1.5, pl: { xs: 2, sm: 6 }, pr: 2 }}>
                                                                 <Collapse in={isExpanded} timeout="auto" unmountOnExit>
                                                                     <Stack spacing={1.5}>
                                                                         {/* Meta info */}
@@ -1214,7 +1418,7 @@ export default function PlantScheduleList({
                                     {/* Footer totals */}
                                     <TableFooter sx={{ bgcolor: "#f1f3f5" }}>
                                         <TableRow>
-                                            <TableCell colSpan={8} sx={{ fontSize: "0.9rem", fontWeight: "bold" }}>
+                                            <TableCell colSpan={9} sx={{ fontSize: "0.9rem", fontWeight: "bold" }}>
                                                 Grand Total ({filteredRecords.length.toLocaleString()} records)
                                             </TableCell>
                                             <TableCell align="right" sx={{ fontWeight: "bold" }}>
@@ -1278,6 +1482,37 @@ export default function PlantScheduleList({
                 <MenuItem
                     onClick={() => {
                         if (actionMenuItem) {
+                            handlePlantScheduleEdit(actionMenuItem);
+                        }
+                        handleCloseActionMenu();
+                    }}
+                    disabled={!canEditSchedule}
+                    sx={{
+                        py: 1,
+                        px: 2,
+                        gap: 1.5,
+                        fontSize: "0.875rem",
+                        color: "text.primary",
+                        "&:hover": {
+                            bgcolor: "action.hover",
+                        },
+                    }}
+                >
+                    <ListItemIcon sx={{ minWidth: "auto", color: "text.secondary" }}>
+                        <Edit fontSize="small" />
+                    </ListItemIcon>
+                    <ListItemText
+                        primary="Edit"
+                        primaryTypographyProps={{
+                            fontSize: "0.875rem",
+                            fontWeight: 400,
+                            color: "text.primary",
+                        }}
+                    />
+                </MenuItem>
+                <MenuItem
+                    onClick={() => {
+                        if (actionMenuItem) {
                             handlePlantScheduleConvert(actionMenuItem);
                         }
                         handleCloseActionMenu();
@@ -1299,6 +1534,37 @@ export default function PlantScheduleList({
                     </ListItemIcon>
                     <ListItemText
                         primary="Convert"
+                        primaryTypographyProps={{
+                            fontSize: "0.875rem",
+                            fontWeight: 400,
+                            color: "text.primary",
+                        }}
+                    />
+                </MenuItem>
+                <MenuItem
+                    onClick={() => {
+                        if (actionMenuItem) {
+                            handlePlantScheduleChangeSite(actionMenuItem);
+                        }
+                        handleCloseActionMenu();
+                    }}
+                    disabled={actionMenuItem?.status === 2}
+                    sx={{
+                        py: 1,
+                        px: 2,
+                        gap: 1.5,
+                        fontSize: "0.875rem",
+                        color: "text.primary",
+                        "&:hover": {
+                            bgcolor: "action.hover",
+                        },
+                    }}
+                >
+                    <ListItemIcon sx={{ minWidth: "auto", color: "text.secondary" }}>
+                        <EditLocationAlt fontSize="small" />
+                    </ListItemIcon>
+                    <ListItemText
+                        primary="Change Site"
                         primaryTypographyProps={{
                             fontSize: "0.875rem",
                             fontWeight: 400,
@@ -1388,6 +1654,66 @@ export default function PlantScheduleList({
                         fallbackProducts={plantScheduleProducts}
                         excludeScheduleCode
                         onClose={() => setOpenConversionModal(false)}
+                    />
+                </Box>
+            </Modal>
+
+            {/* Edit Modal */}
+            <Modal
+                open={openEditForm}
+                onClose={() => setOpenEditForm(false)}
+            >
+                <Box
+                    sx={{
+                        position: 'absolute',
+                        left: 100,
+                        width: '85%',
+                        bgcolor: 'background.paper',
+                        p: 2,
+                        pl: 3,
+                        pr: 8,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 1,
+                        top: 10,
+                    }}
+                >
+                    <ScheduleEditForm
+                        editData={scheduleToEdit as IScheduleToEdit}
+                        onClose={() => setOpenEditForm(false)}
+                        mode="EDIT"
+                    />
+                </Box>
+            </Modal>
+
+            {/* Change Site Modal */}
+            <Modal
+                open={openChangeSiteModal}
+                onClose={() => setOpenChangeSiteModal(false)}
+            >
+                <Box
+                    sx={{
+                        position: 'absolute',
+                        left: '50%',
+                        top: '50%',
+                        transform: 'translate(-50%, -50%)',
+                        width: { xs: 'calc(100% - 32px)', sm: 560 },
+                        maxHeight: '90vh',
+                        overflowY: 'auto',
+                        bgcolor: 'background.paper',
+                        p: 3,
+                        boxShadow: 24,
+                        borderRadius: 1.5,
+                    }}
+                >
+                    <ChangeSiteModal
+                        target={changeSiteTarget}
+                        siteOptions={plantSiteOptions}
+                        onClose={() => setOpenChangeSiteModal(false)}
+                        onSuccess={() => {
+                            setSelectedRowPks([]);
+                            refetch();
+                        }}
                     />
                 </Box>
             </Modal>

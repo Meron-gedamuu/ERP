@@ -12,7 +12,7 @@ import {
 import { createEventsServicePlugin } from '@schedule-x/events-service'
 import '@schedule-x/theme-default/dist/index.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarMonthOutlined, Check, Close, ContentCut, Delete, Edit, EventAvailable, List, NoteAdd, PublishedWithChanges, Search, SwapVert, Visibility } from "@mui/icons-material";
+import { CalendarMonthOutlined, Check, Close, ContentCut, Delete, Edit, EditLocationAlt, EventAvailable, List, NoteAdd, PublishedWithChanges, Search, SwapVert, Visibility } from "@mui/icons-material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FadingBalls } from "react-cssfx-loading";
 import dayjs, { Dayjs } from "dayjs";
@@ -21,6 +21,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { sampleDocuments } from "../../Utils/sampleDocuments";
 import ScheduleEditForm from "./scheduleEditForm";
 import ScheduleConversionModal from "./scheduleConversionModal";
+import ChangeSiteModal, { ChangeSiteTarget } from "./changeSiteModal";
 import deleteSchedule from "../../api/schedule/deleteSchedule";
 import toast, { Toaster } from 'react-hot-toast'
 import { IFormulationData } from "../item/itemForm";
@@ -46,6 +47,7 @@ export interface IScheduleToEdit {
   remainingQty?: number
   dispatchedQuantity?: number
   dispatchRemaining?: number
+  plantMappings?: Array<{ machineId: number; formulation: string }>
 }
 interface IScheduleListProps {
   schedules: any
@@ -96,6 +98,8 @@ export default function ScheduleList(props: IScheduleListProps) {
   }
   const [openConversionModal, setOpenConversionModal] = useState(false);
   const [scheduleToConvert, setScheduleToConvert] = useState<any>(null);
+  const [openChangeSiteModal, setOpenChangeSiteModal] = useState(false);
+  const [changeSiteTarget, setChangeSiteTarget] = useState<ChangeSiteTarget | null>(null);
   const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
   const selectedRowsDetail = React.useMemo(() => {
     return schedules?.filter((item: any) => rowSelectionModel?.includes(item?.id))
@@ -304,6 +308,51 @@ export default function ScheduleList(props: IScheduleListProps) {
     setScheduleToConvert(resolvedSchedule);
     setOpenConversionModal(true);
   }, [customerSiteMap]);
+
+  const handleScheduleChangeSite = useCallback((row: any) => {
+    if (!row) return;
+
+    const useMultiSelection =
+      Array.isArray(selectedRowsDetail) &&
+      selectedRowsDetail.length > 1 &&
+      selectedRowsDetail.some((r: any) => r?.id === row?.id || r?.code === row?.code);
+
+    const targetRows = useMultiSelection ? selectedRowsDetail : [row];
+
+    const schedulesPayload = targetRows
+      .filter((r: any) => r?.code)
+      .map((r: any) => {
+        const totalQty = Number(r?.quantity || 0);
+        const producedQty = Number(r?.producedQuantity || 0);
+        const remainingQty = Math.max(0, totalQty - producedQty);
+        return {
+          scheduleCode: String(r.code),
+          quantity: remainingQty > 0 ? remainingQty : totalQty,
+          maxQuantity: remainingQty,
+          productName: String(r?.name || r?.productName || r?.productCode || ''),
+        };
+      });
+
+    const rawSite =
+      row?.site ||
+      row?.siteName ||
+      row?.site_name ||
+      row?.lqprojectname1 ||
+      row?.customerSite ||
+      (row?.consignee && customerSiteMap[String(row.consignee).trim().toLowerCase()]) ||
+      (row?.customer && customerSiteMap[String(row.customer).trim().toLowerCase()]) ||
+      '';
+
+    setChangeSiteTarget({
+      mode: 'schedule',
+      schedules: schedulesPayload,
+      currentSite: typeof rawSite === 'string' ? rawSite.trim() : '',
+      customerName: String(row?.customerName || row?.customerTradeName || ''),
+      machineId: row?.machineId != null ? Number(row.machineId) : undefined,
+      machineName: row?.machineName || row?.machine || (row?.machineId != null ? `Plant ${row.machineId}` : ''),
+    });
+    setOpenChangeSiteModal(true);
+  }, [selectedRowsDetail, customerSiteMap]);
 
   const getCustomerWithSite = useCallback((row: any): string => {
     const customerName = (
@@ -658,6 +707,7 @@ export default function ScheduleList(props: IScheduleListProps) {
                 machine: row?.machineId,
                 code: row?.code,
                 formulation: Array.isArray(row?.formulation) ? row?.formulation?.at(0)?.code : row?.formulation?.code,
+                plantMappings: Array.isArray(row?.plantMappings) ? row.plantMappings : undefined,
               })
             }}
             showInMenu
@@ -717,6 +767,15 @@ export default function ScheduleList(props: IScheduleListProps) {
             showInMenu
           />,
           <GridActionsCellItem
+            icon={<EditLocationAlt fontSize="small" />}
+            label="Change Site"
+            onClick={() => {
+              handleScheduleChangeSite(params.row)
+            }}
+            disabled={updateScheduleMutation.isPending || params.row?.status === 'completed'}
+            showInMenu
+          />,
+          <GridActionsCellItem
             icon={<ContentCut fontSize="small" />}
             label="Cut Off"
             onClick={() => {
@@ -770,7 +829,7 @@ export default function ScheduleList(props: IScheduleListProps) {
         ]
       }
     ]
-  }, [handleProductionNavigation, handleScheduleEdit, handleScheduleConvert, onSelectScheduleCode, searchText, getCustomerWithSite])
+  }, [handleProductionNavigation, handleScheduleEdit, handleScheduleConvert, handleScheduleChangeSite, onSelectScheduleCode, searchText, getCustomerWithSite])
 
   const schedulesRef = useRef(schedules);
   schedulesRef.current = schedules;
@@ -1256,6 +1315,32 @@ export default function ScheduleList(props: IScheduleListProps) {
             schedule={scheduleToConvert}
             fallbackProducts={schedules}
             onClose={() => setOpenConversionModal(false)}
+          />
+        </Box>
+      </Modal>
+      <Modal
+        open={openChangeSiteModal}
+        onClose={() => setOpenChangeSiteModal(false)}
+      >
+        <Box
+          sx={{
+            position: 'absolute',
+            left: '50%',
+            top: '50%',
+            transform: 'translate(-50%, -50%)',
+            width: { xs: 'calc(100% - 32px)', sm: 580 },
+            maxHeight: '90vh',
+            overflowY: 'auto',
+            bgcolor: 'background.paper',
+            p: 3,
+            boxShadow: 24,
+            borderRadius: 1.5,
+          }}
+        >
+          <ChangeSiteModal
+            target={changeSiteTarget}
+            siteOptions={Object.values(customerSiteMap)}
+            onClose={() => setOpenChangeSiteModal(false)}
           />
         </Box>
       </Modal>

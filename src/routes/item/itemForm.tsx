@@ -120,6 +120,7 @@ export interface IFormulationData {
   formulationCode?: string,
   productCode?: string,
   mixTime?: number,
+  isDefault?: boolean,
   plant?: {
     id: number,
     name: string,
