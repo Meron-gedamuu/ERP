@@ -103,7 +103,7 @@ export default function ScheduleList(props: IScheduleListProps) {
   const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
   const selectedRowsDetail = React.useMemo(() => {
     return schedules?.filter((item: any) => rowSelectionModel?.includes(item?.id))
-  }, [rowSelectionModel])
+  }, [rowSelectionModel, schedules])
   const deleteScheduleMutation = useMutation({
     mutationKey: ['delete Schedule'],
     mutationFn: deleteSchedule,
@@ -977,27 +977,40 @@ export default function ScheduleList(props: IScheduleListProps) {
                   flexWrap={'wrap'}
                   gap={1}
                 >
-                  <TextField
-                    size="small"
-                    placeholder="Quick search..."
-                    value={searchText}
-                    onChange={(e) => setSearchText(e.target.value)}
-                    InputProps={{
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <Search fontSize="small" sx={{ color: "text.secondary" }} />
-                        </InputAdornment>
-                      ),
-                      endAdornment: searchText && (
-                        <InputAdornment position="end">
-                          <IconButton size="small" onClick={() => setSearchText("")} sx={{ p: 0.25 }}>
-                            <Close fontSize="small" />
-                          </IconButton>
-                        </InputAdornment>
-                      ),
-                    }}
-                    sx={{ width: { xs: 200, sm: 260 } }}
-                  />
+                  <Stack direction="row" alignItems="center" spacing={1.5} flexWrap="wrap">
+                    <TextField
+                      size="small"
+                      placeholder="Quick search..."
+                      value={searchText}
+                      onChange={(e) => setSearchText(e.target.value)}
+                      InputProps={{
+                        startAdornment: (
+                          <InputAdornment position="start">
+                            <Search fontSize="small" sx={{ color: "text.secondary" }} />
+                          </InputAdornment>
+                        ),
+                        endAdornment: searchText && (
+                          <InputAdornment position="end">
+                            <IconButton size="small" onClick={() => setSearchText("")} sx={{ p: 0.25 }}>
+                              <Close fontSize="small" />
+                            </IconButton>
+                          </InputAdornment>
+                        ),
+                      }}
+                      sx={{ width: { xs: 200, sm: 260 } }}
+                    />
+                    {selectedRowsDetail && selectedRowsDetail.length > 1 && (
+                      <Button
+                        variant="contained"
+                        size="small"
+                        startIcon={<EditLocationAlt fontSize="small" />}
+                        onClick={() => handleScheduleChangeSite(selectedRowsDetail[0])}
+                        sx={{ textTransform: "none", fontWeight: 500 }}
+                      >
+                        Change Site ({selectedRowsDetail.length})
+                      </Button>
+                    )}
+                  </Stack>
                   <Stack
                     direction={'row'}
                     alignItems={'center'}
@@ -1341,6 +1354,7 @@ export default function ScheduleList(props: IScheduleListProps) {
             target={changeSiteTarget}
             siteOptions={Object.values(customerSiteMap)}
             onClose={() => setOpenChangeSiteModal(false)}
+            onSuccess={() => setRowSelectionModel([])}
           />
         </Box>
       </Modal>

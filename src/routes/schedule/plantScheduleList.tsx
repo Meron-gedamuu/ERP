@@ -1049,7 +1049,7 @@ export default function PlantScheduleList({
                                     </Typography>
                                 )}
                             </Typography>
-                            {selectedRowPks.length > 0 && (
+                            {selectedRowPks.length > 1 && (
                                 <Button
                                     variant="contained"
                                     size="small"

@@ -9,7 +9,7 @@ export interface ScheduleTransferItem {
 export interface TransferSitePayload {
     schedules: ScheduleTransferItem[];
     newSite: string;
-    newMachineId: number;
+    newMachineId?: number;
     reason: string;
     user: string;
 }

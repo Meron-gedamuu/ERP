@@ -15,7 +15,6 @@ import {
 import { Close, EditLocationAlt } from "@mui/icons-material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import getActiveProductionMachines from "../../api/schedule/getActiveProductionMachines";
 import getConsigneesForDocumentBrowser from "../../api/consignees/getConsigneesForDocumentBrowser";
 import changePlantSite from "../../api/schedule/changePlantSite";
 import transferSite from "../../api/schedule/transferSite";
@@ -67,26 +66,12 @@ export default function ChangeSiteModal({
     const [user, setUser] = useState(() => localStorage.getItem("code") || "");
     const [xsBillQuantity, setXsBillQuantity] = useState("");
     const [scheduleQuantities, setScheduleQuantities] = useState<Record<string, string>>({});
-    const [selectedMachine, setSelectedMachine] = useState<any>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     const { data: consigneeList } = useQuery({
         queryKey: ["consigneeList"],
         queryFn: () => getConsigneesForDocumentBrowser({ gslType: 6 }),
     });
-
-    const { data: productionMachines } = useQuery({
-        queryKey: ["get_production_machines"],
-        queryFn: () => getActiveProductionMachines(),
-        enabled: target?.mode === "schedule",
-    });
-
-    const machineOptions = useMemo(() => {
-        if (Array.isArray(productionMachines)) return productionMachines;
-        if (Array.isArray((productionMachines as any)?.data)) return (productionMachines as any).data;
-        if (Array.isArray((productionMachines as any)?.machines)) return (productionMachines as any).machines;
-        return [];
-    }, [productionMachines]);
 
     const mergedSiteOptions = useMemo(() => {
         const set = new Set<string>();
@@ -117,7 +102,6 @@ export default function ChangeSiteModal({
         if (target.mode === "xsBill") {
             setXsBillQuantity(target.quantity > 0 ? String(target.quantity) : "");
             setScheduleQuantities({});
-            setSelectedMachine(null);
         } else {
             const qtyMap: Record<string, string> = {};
             for (const item of target.schedules) {
@@ -127,16 +111,6 @@ export default function ChangeSiteModal({
             setXsBillQuantity("");
         }
     }, [target]);
-
-    useEffect(() => {
-        if (target?.mode !== "schedule" || machineOptions.length === 0) return;
-        if (target.machineId != null) {
-            const found = machineOptions.find((m: any) => String(m?.id) === String(target.machineId));
-            setSelectedMachine(found || null);
-        } else {
-            setSelectedMachine(null);
-        }
-    }, [target, machineOptions]);
 
     const xsBillMutation = useMutation({
         mutationKey: ["change_plant_site"],
@@ -212,12 +186,6 @@ export default function ChangeSiteModal({
             return;
         }
 
-        const machineId = selectedMachine?.id ?? target.machineId;
-        if (machineId == null || !Number.isFinite(Number(machineId))) {
-            setErrorMessage("Please select a target plant / machine.");
-            return;
-        }
-
         const schedulesPayload = target.schedules.map((s) => ({
             scheduleCode: s.scheduleCode,
             quantity: Number(scheduleQuantities[s.scheduleCode] ?? 0),
@@ -231,7 +199,7 @@ export default function ChangeSiteModal({
         scheduleTransferMutation.mutate({
             schedules: schedulesPayload,
             newSite: trimmedSite,
-            newMachineId: Number(machineId),
+            ...(target.machineId != null ? { newMachineId: Number(target.machineId) } : {}),
             reason: trimmedReason,
             user: trimmedUser,
         });
@@ -295,7 +263,7 @@ export default function ChangeSiteModal({
 
             <Grid container spacing={2}>
                 {/* New Site */}
-                <Grid item xs={12} sm={target.mode === "schedule" ? 6 : 12}>
+                <Grid item xs={12}>
                     <Autocomplete
                         freeSolo
                         options={mergedSiteOptions}
@@ -314,28 +282,6 @@ export default function ChangeSiteModal({
                         )}
                     />
                 </Grid>
-
-                {/* New Machine (Production Schedule tab only) */}
-                {target.mode === "schedule" && (
-                    <Grid item xs={12} sm={6}>
-                        <Autocomplete
-                            options={machineOptions}
-                            value={selectedMachine}
-                            onChange={(_, val) => setSelectedMachine(val)}
-                            getOptionLabel={(opt: any) => opt?.name || (opt?.id != null ? `Plant ${opt.id}` : "")}
-                            isOptionEqualToValue={(opt: any, val: any) => String(opt?.id) === String(val?.id)}
-                            renderInput={(params) => (
-                                <TextField
-                                    {...params}
-                                    label="New Plant / Machine"
-                                    size="small"
-                                    required
-                                    placeholder="Select target plant"
-                                />
-                            )}
-                        />
-                    </Grid>
-                )}
 
                 {/* Quantity */}
                 {target.mode === "xsBill" ? (
