@@ -574,8 +574,8 @@ export default function DocumentHistory(props: HistoryProps) {
         variant="fullWidth"
         sx={{ minHeight: 36, '& .MuiTab-root': { minHeight: 36, py: 0.5, textTransform: 'none', fontWeight: 600 } }}
       >
-        <Tab label="History" value="history" />
-        <Tab label="Change Details" value="changeDetails" />
+        <Tab label="Activity" value="history" />
+        <Tab label="Change Detail" value="changeDetails" />
       </Tabs>
       <Divider />
 

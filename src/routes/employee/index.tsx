@@ -9,7 +9,7 @@ import getUsersForDb from '../../api/User/getUsersForDB';
 import { BranchContext } from '../../components/context/branchContext';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import { useNavigate } from 'react-router-dom';
-import { Check, Fingerprint } from '@mui/icons-material';
+import { Check, Fingerprint, History as HistoryIcon } from '@mui/icons-material';
 import SaveToMachineForm from './saveToMachineForm';
 import EditIcon from '@mui/icons-material/Edit';
 import LockReset from '@mui/icons-material/LockReset';
@@ -23,12 +23,13 @@ import employeeBulkUpdate from '../../api/User/employeeBulkUpdate';
 import { useQueryClient } from '@tanstack/react-query';
 import EmployeeDetailView from './employeeDetailView';
 import { DrawerHeader } from '../root';
-import { Tooltip, ToggleButtonGroup, ToggleButton, useMediaQuery } from '@mui/material';
+import { Tooltip, ToggleButtonGroup, ToggleButton, useMediaQuery, IconButton } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import TableRowsIcon from '@mui/icons-material/TableRows';
 import ViewAgendaIcon from '@mui/icons-material/ViewAgenda';
 import { GridToolbarContainer, GridToolbarQuickFilter, GridToolbarExport } from '@mui/x-data-grid';
 import EmployeeCardView from './employeeCardView';
+import ChangeHistoryDrawer from '../../components/common/changeHistory/ChangeHistoryDrawer';
 
 function EmployeeGridToolbar({
   viewMode,
@@ -134,6 +135,8 @@ export default function Employees() {
   };
   const [openDetailView, setOpenDetailView] = React.useState(false);
   const [selectedEmployee, setSelectedEmployee] = React.useState<any>(null);
+  const [selectedEmployeeCode, setSelectedEmployeeCode] = React.useState<string | null>(null);
+  const [openChangeHistory, setOpenChangeHistory] = React.useState(false);
 
   const handleRowDoubleClick = (params: any) => {
     setSelectedEmployee(params.row);
@@ -386,6 +389,16 @@ export default function Employees() {
                 New
               </Typography>
             </Button>
+            <Divider orientation='vertical' flexItem />
+            <Tooltip title="Change Detail">
+              <IconButton
+                size="small"
+                onClick={() => setOpenChangeHistory(true)}
+                aria-label="Change Detail"
+              >
+                <HistoryIcon fontSize="small" color="primary" />
+              </IconButton>
+            </Tooltip>
           </Stack>
         </Paper>
         {/* <Grid container spacing={2} sx={{border:'1px solid black',mt:1,pr:1}}>
@@ -487,6 +500,9 @@ export default function Employees() {
               rowSelectionModel={rowSelectionModel}
               onRowSelectionModelChange={(newRowSelectionModel) => {
                 setRowSelectionModel(newRowSelectionModel);
+              }}
+              onRowClick={(params) => {
+                setSelectedEmployeeCode(params.row?.personcode || null);
               }}
               onRowDoubleClick={handleRowDoubleClick}
             />
@@ -648,6 +664,18 @@ export default function Employees() {
           />
         </Box>
       </Modal>
+      <ChangeHistoryDrawer
+        open={openChangeHistory}
+        onClose={() => setOpenChangeHistory(false)}
+        title="Employee Change Detail"
+        scope="user"
+        code={
+          rowSelectionModel.length === 1
+            ? String(rowSelectionModel[0])
+            : selectedEmployeeCode || undefined
+        }
+        emptyMessage="No change details found for this employee."
+      />
       <Toaster />
     </>
   )

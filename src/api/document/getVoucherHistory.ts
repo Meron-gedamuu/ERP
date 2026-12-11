@@ -266,8 +266,10 @@ async function getVoucherHistory(
               ? data.items
               : [];
 
+    const meta = payload?.meta ?? data?.meta;
     const total = Number(
-      payload?.total ??
+      meta?.total ??
+        payload?.total ??
         payload?.totalCount ??
         payload?.pagination?.total ??
         data?.total ??
@@ -276,13 +278,14 @@ async function getVoucherHistory(
         items.length
     );
     const resolvedPage = Number(
-      payload?.page ?? payload?.pagination?.page ?? data?.page ?? data?.pagination?.page ?? page
+      meta?.page ?? payload?.page ?? payload?.pagination?.page ?? data?.page ?? data?.pagination?.page ?? page
     );
     const resolvedLimit = Number(
-      payload?.limit ?? payload?.pagination?.limit ?? data?.limit ?? data?.pagination?.limit ?? limit
+      meta?.limit ?? payload?.limit ?? payload?.pagination?.limit ?? data?.limit ?? data?.pagination?.limit ?? limit
     );
     const totalPages = Number(
-      payload?.totalPages ??
+      meta?.totalPages ??
+        payload?.totalPages ??
         payload?.pagination?.totalPages ??
         data?.totalPages ??
         data?.pagination?.totalPages ??
