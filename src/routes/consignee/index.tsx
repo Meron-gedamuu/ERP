@@ -18,13 +18,14 @@ import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 import CloseIcon from '@mui/icons-material/Close'
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BranchContext } from '../../components/context/branchContext';
-import { Edit } from '@mui/icons-material';
+import { Edit, History as HistoryIcon } from '@mui/icons-material';
 import { Tooltip, ToggleButtonGroup, ToggleButton, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import TableRowsIcon from '@mui/icons-material/TableRows';
 import ViewAgendaIcon from '@mui/icons-material/ViewAgenda';
 import { GridToolbarContainer, GridToolbarQuickFilter, GridToolbarExport } from '@mui/x-data-grid';
 import ConsigneeCardView from './consigneeCardView';
+import ChangeHistoryDrawer from '../../components/common/changeHistory/ChangeHistoryDrawer';
 
 function ConsigneeGridToolbar({
   viewMode,
@@ -101,6 +102,14 @@ export default function Consignees(props: ConsigneeProps) {
                 }
               })
             }}
+          />,
+          <GridActionsCellItem
+            icon={<HistoryIcon color='info' />}
+            label="Change Detail"
+            onClick={() => {
+              setChangeHistoryTargetCode(row?.OrganizationCode || null);
+              setOpenChangeHistory(true);
+            }}
           />
         ]
       }
@@ -130,6 +139,9 @@ export default function Consignees(props: ConsigneeProps) {
   }, []);
   const [openFilter, setOpenFilter] = React.useState(false)
   const [openDrawer, setOPenDrawer] = React.useState(false)
+  const [openChangeHistory, setOpenChangeHistory] = React.useState(false)
+  const [changeHistoryTargetCode, setChangeHistoryTargetCode] = React.useState<string | null>(null)
+  const [selectedConsigneeCode, setSelectedConsigneeCode] = React.useState<string | null>(null)
   const [dateCriterion, setDateCriterion] = React.useState<string>('showall')
   const [searchParams, setSearchParams] = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
@@ -237,6 +249,19 @@ export default function Consignees(props: ConsigneeProps) {
                   New
                 </Typography>
               </Button>
+              <Divider flexItem orientation='vertical' />
+              <Tooltip title="Change Detail">
+                <IconButton
+                  size="small"
+                  onClick={() => {
+                    setChangeHistoryTargetCode(null);
+                    setOpenChangeHistory(true);
+                  }}
+                  aria-label="Change Detail"
+                >
+                  <HistoryIcon fontSize="small" color="primary" />
+                </IconButton>
+              </Tooltip>
             </Stack>
           </Paper>
           <Box
@@ -258,6 +283,9 @@ export default function Consignees(props: ConsigneeProps) {
                     onViewModeChange: handleViewModeChange,
                     exportFileName: type === 6 ? 'customers' : type === 7 ? 'suppliers' : 'tenants',
                   } as any
+                }}
+                onRowClick={(params) => {
+                  setSelectedConsigneeCode(params.row?.OrganizationCode || null);
                 }}
                 onRowDoubleClick={(params) => {
                   navigate(`/${type === 6 ? 'customers' : type === 7 ? 'suppliers' : 'tenants'}/edit/${params.row?.OrganizationCode}`, {
@@ -477,6 +505,20 @@ export default function Consignees(props: ConsigneeProps) {
           </Modal>
         )
       }
+      <ChangeHistoryDrawer
+        open={openChangeHistory}
+        onClose={() => setOpenChangeHistory(false)}
+        title={
+          (changeHistoryTargetCode || selectedConsigneeCode)
+            ? `${type === 6 ? 'Customer' : type === 7 ? 'Supplier' : 'Organization'} Change Detail (${changeHistoryTargetCode || selectedConsigneeCode})`
+            : `${type === 6 ? 'Customer' : type === 7 ? 'Supplier' : 'Organization'} Change Detail`
+        }
+        scope="organization"
+        code={changeHistoryTargetCode || selectedConsigneeCode || undefined}
+        emptyMessage={`No change details found for this ${
+          type === 6 ? 'customer' : type === 7 ? 'supplier' : 'organization'
+        }.`}
+      />
     </>
   )
 }

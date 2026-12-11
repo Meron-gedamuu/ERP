@@ -26,7 +26,8 @@ import {
     Print as PrintIcon,
     Wc,
     CameraAlt,
-    DeleteOutline
+    DeleteOutline,
+    History as HistoryIcon
 } from '@mui/icons-material';
 import { useTheme } from '@mui/material/styles';
 import { useReactToPrint } from 'react-to-print';
@@ -35,6 +36,7 @@ import toast from 'react-hot-toast';
 import { EmployeeIDCard } from './employeeIDCard';
 import uploadAttachment from '../../api/common/uploadAttachment';
 import deleteAttachment from '../../api/common/deleteAttachment';
+import ChangeHistoryDrawer from '../../components/common/changeHistory/ChangeHistoryDrawer';
 
 interface EmployeeDetailViewProps {
     employee: any;
@@ -74,6 +76,7 @@ const DetailItem = ({ icon, label, value, color }: { icon: React.ReactNode; labe
 export default function EmployeeDetailView({ employee, onClose }: EmployeeDetailViewProps) {
     const theme = useTheme();
     const [openIDPreview, setOpenIDPreview] = React.useState(false);
+    const [openHistory, setOpenHistory] = React.useState(false);
     const [profileImage, setProfileImage] = React.useState<File | null>(null);
     const [profileImageFromDb, setProfileImageFromDb] = React.useState<{ url: string, key: string } | null>(null);
     const idCardRef = React.useRef<HTMLDivElement>(null);
@@ -163,6 +166,14 @@ export default function EmployeeDetailView({ employee, onClose }: EmployeeDetail
         <Box sx={{ width: { xs: '100vw', sm: 500 }, height: '100%', display: 'flex', flexDirection: 'column', bgcolor: 'background.paper', position: 'relative' }}>
             {/* Action Buttons (Floating) - Not Included in Print */}
             <Stack direction="row" spacing={1} sx={{ position: 'absolute', top: 16, right: 16, zIndex: 10 }}>
+                <Tooltip title="History">
+                    <IconButton
+                        onClick={() => setOpenHistory(true)}
+                        sx={{ bgcolor: theme.palette.info.light + '11', '&:hover': { bgcolor: theme.palette.info.light + '22' } }}
+                    >
+                        <HistoryIcon color="info" fontSize="small" />
+                    </IconButton>
+                </Tooltip>
                 <Tooltip title="Employee ID Card">
                     <IconButton
                         onClick={() => setOpenIDPreview(true)}
@@ -428,6 +439,16 @@ export default function EmployeeDetailView({ employee, onClose }: EmployeeDetail
                     </Box>
                 </Fade>
             </Modal>
+
+            <ChangeHistoryDrawer
+                open={openHistory}
+                onClose={() => setOpenHistory(false)}
+                title="Employee History"
+                scope="user"
+                code={employee?.personcode}
+                showTabs
+                emptyMessage="No change details found for this employee."
+            />
         </Box>
     );
 }
