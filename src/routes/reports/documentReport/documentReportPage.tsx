@@ -12,6 +12,11 @@ import { FadingBalls } from 'react-cssfx-loading';
 import NoReportDataFound from './noReportData';
 import { useReactToPrint } from 'react-to-print';
 import { BranchContext } from '../../../components/context/branchContext';
+import getConfiguration from '../../../api/common/getConfigurationSetting';
+import {
+  matchDocumentsByNames,
+  parseDefaultSelectedDocumentNames,
+} from './reportTypes/dailySalesReport';
 import * as XLSX from 'xlsx'
 export default function NewDocumentReport() {
   const { reportType } = useParams()
@@ -88,7 +93,36 @@ export default function NewDocumentReport() {
   const [branchInputValue, setBranchInputValue] = React.useState('')
   const [documentDef, setDocumentDef] = React.useState<any>([])
   const [documentDefInputValue, setDocumentDefInputValue] = React.useState('')
+  const hasManualDocumentSelectionRef = React.useRef(false)
+  const hasAppliedDefaultDocsRef = React.useRef(false)
+
+  const {
+    data: dailySalesDefaultDocsConfig,
+    isFetched: isDailySalesDefaultDocsFetched,
+    isFetching: isDailySalesDefaultDocsFetching,
+  } = useQuery({
+    queryKey: ['daily_sales_default_selected_documents'],
+    queryFn: () =>
+      getConfiguration({
+        reference: 'Daily Sales Report',
+        attribute: 'Default Selected Documents',
+      }),
+    enabled: selectedReportType?.key === 'dailySalesReport',
+  })
+
+  const defaultSelectedDocumentNames = React.useMemo(() => {
+    const conf = Array.isArray(dailySalesDefaultDocsConfig)
+      ? dailySalesDefaultDocsConfig[0]
+      : dailySalesDefaultDocsConfig;
+    return parseDefaultSelectedDocumentNames(conf?.currentValue);
+  }, [dailySalesDefaultDocsConfig]);
+
+  const matchedDefaultDocuments = React.useMemo(() => {
+    return matchDocumentsByNames(defaultSelectedDocumentNames);
+  }, [defaultSelectedDocumentNames]);
+
   const handleDocumentDefChange = (e: any, newvalue: any) => {
+    hasManualDocumentSelectionRef.current = true;
     setDocumentDef(newvalue)
     if (newvalue && Array.isArray(newvalue) && newvalue.length > 0) {
       clearError('document')
@@ -445,21 +479,60 @@ export default function NewDocumentReport() {
     }
   }, [reportType, documentDef, selectedReportType?.key, isMockReport]);
 
+  React.useEffect(() => {
+    if (
+      selectedReportType?.key === 'dailySalesReport' &&
+      isDailySalesDefaultDocsFetched &&
+      !isDailySalesDefaultDocsFetching &&
+      !hasAppliedDefaultDocsRef.current &&
+      !hasManualDocumentSelectionRef.current
+    ) {
+      hasAppliedDefaultDocsRef.current = true;
+      if (matchedDefaultDocuments.length > 0) {
+        setDocumentDef(matchedDefaultDocuments);
+      }
+    }
+  }, [
+    selectedReportType?.key,
+    isDailySalesDefaultDocsFetched,
+    isDailySalesDefaultDocsFetching,
+    matchedDefaultDocuments,
+  ]);
+
   const hasInitialFetched = React.useRef(false);
   React.useEffect(() => {
     hasInitialFetched.current = false;
   }, [selectedReportType?.key]);
 
   React.useEffect(() => {
+    const isConfigReady =
+      selectedReportType?.key !== 'dailySalesReport' ||
+      (isDailySalesDefaultDocsFetched &&
+        !isDailySalesDefaultDocsFetching &&
+        hasAppliedDefaultDocsRef.current &&
+        (matchedDefaultDocuments.length === 0 ||
+          (Array.isArray(documentDef) && documentDef.length > 0) ||
+          hasManualDocumentSelectionRef.current));
+
     if (
       selectedReportType?.key === 'dailySalesReport' &&
+      isConfigReady &&
       !hasInitialFetched.current &&
       (fromDate || isShowAll)
     ) {
       hasInitialFetched.current = true;
       refetch();
     }
-  }, [selectedReportType?.key, fromDate, isShowAll, refetch]);
+  }, [
+    selectedReportType?.key,
+    isDailySalesDefaultDocsFetched,
+    isDailySalesDefaultDocsFetching,
+    matchedDefaultDocuments.length,
+    documentDef,
+    fromDate,
+    isShowAll,
+    refetch,
+  ]);
 
   React.useEffect(() => {
     if (selectedReportType?.key === 'dailySalesReport') {
@@ -480,6 +553,8 @@ export default function NewDocumentReport() {
   React.useEffect(() => {
     hasRunReportRef.current = false;
     pendingReceiptToggleRefetch.current = false;
+    hasManualDocumentSelectionRef.current = false;
+    hasAppliedDefaultDocsRef.current = false;
     setDocumentDef([]);
     setVoidState('False');
     setIncludeReceiptInfo(false);
@@ -728,6 +803,7 @@ export default function NewDocumentReport() {
                               isShowAll,
                               documentDef,
                               selectedDocuments: documentDef,
+                              defaultSelectedDocuments: selectedReportType?.key === 'dailySalesReport' ? defaultSelectedDocumentNames : undefined,
                               filter: reportData?.filter || {
                                 startDateTime: isShowAll ? '1970-01-01' : (dayjs(fromDate)?.isValid() ? dayjs(fromDate).format('YYYY-MM-DD') : undefined),
                                 endDateTime: isShowAll ? '2099-12-31' : (dayjs(toDate || fromDate)?.isValid() ? dayjs(toDate || fromDate).format('YYYY-MM-DD') : undefined),
