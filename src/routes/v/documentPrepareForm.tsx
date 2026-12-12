@@ -91,7 +91,123 @@ import getQtySumByUom from '../../Utils/getQtySumByUom';
 import DateExtn, { createDateExtnValue, createEmptyDateExtnValue, DateExtnValue, findExistingDateExtension, getEmptyDateExtnValues } from './DateExtn';
 import getConsigneeInfo from '../../api/consignees/getConsigneeInfo';
 import LineitemFormulationForm from './LineitemFormulationForm';
+import { useVirtualizer } from '@tanstack/react-virtual';
 dayjs.extend(utc)
+
+const VirtualizedListbox = React.forwardRef<HTMLUListElement, React.HTMLAttributes<HTMLElement>>(
+  function VirtualizedListbox(props, ref) {
+    const { children, ...other } = props;
+    const itemData = React.useMemo(() => React.Children.toArray(children), [children]);
+    const parentRef = React.useRef<HTMLUListElement | null>(null);
+
+    const setRefs = React.useCallback(
+      (node: HTMLUListElement | null) => {
+        parentRef.current = node;
+        if (typeof ref === 'function') {
+          ref(node);
+        } else if (ref) {
+          (ref as React.MutableRefObject<HTMLUListElement | null>).current = node;
+        }
+      },
+      [ref]
+    );
+
+    const rowVirtualizer = useVirtualizer({
+      count: itemData.length,
+      getScrollElement: () => parentRef.current,
+      estimateSize: () => 40,
+      overscan: 8,
+    });
+
+    return (
+      <ul ref={setRefs} {...other}>
+        <div
+          style={{
+            height: `${rowVirtualizer.getTotalSize()}px`,
+            width: '100%',
+            position: 'relative',
+          }}
+        >
+          {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+            const item = itemData[virtualRow.index];
+            return (
+              <div
+                key={String(virtualRow.key)}
+                data-index={virtualRow.index}
+                ref={rowVirtualizer.measureElement}
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: '100%',
+                  transform: `translateY(${virtualRow.start}px)`,
+                }}
+              >
+                {item}
+              </div>
+            );
+          })}
+        </div>
+      </ul>
+    );
+  }
+);
+
+interface ConsigneeOptionItemProps {
+  optionProps: React.HTMLAttributes<HTMLLIElement>;
+  option: any;
+  inputValue: string;
+  highlightColor: string;
+}
+
+const ConsigneeOptionItem = React.memo(function ConsigneeOptionItem({
+  optionProps,
+  option,
+  inputValue,
+  highlightColor,
+}: ConsigneeOptionItemProps) {
+  const name = option?.name ?? '';
+  const idNumber = option?.idNumber ?? '';
+  const nameMatches = match(name, inputValue, { insideWords: true });
+  const nameParts = parse(name, nameMatches);
+  const idNumberMatches = match(idNumber, inputValue, { insideWords: true });
+  const idNumberParts = parse(idNumber, idNumberMatches);
+
+  return (
+    <Box component='li' sx={{ display: 'flex' }} {...optionProps}>
+      <Box sx={{ flexGrow: 1 }}>
+        <div>
+          {nameParts.map((part: any, index: number) => (
+            <span
+              key={index}
+              style={{
+                fontWeight: part.highlight ? 700 : 400,
+                color: part.highlight ? highlightColor : 'inherit',
+              }}
+            >
+              {part.text.toLowerCase()}
+            </span>
+          ))}
+        </div>
+      </Box>
+      <Box>
+        <div>
+          {idNumberParts.map((part: any, index: number) => (
+            <span
+              key={index}
+              style={{
+                fontWeight: part.highlight ? 700 : 400,
+                color: part.highlight ? highlightColor : 'inherit',
+              }}
+            >
+              {part.text}
+            </span>
+          ))}
+        </div>
+      </Box>
+    </Box>
+  );
+});
 export interface SerialData {
   id: string,
   remark?: string,
@@ -262,18 +378,15 @@ export const StyledTableCell = styled(TableCell)(({ theme }) => ({
   },
 
 }));
-function calculateAmounts(lineItems: ROW[], discountedAmount: number, calculateWithholding?: boolean, totalRoundingDigit?: number) {
+function calculateAmounts(lineItems: ROW[], discountedAmount: number, calculateWithholding?: boolean, totalRoundingDigit?: number, setDiscountAmountToTotal?: boolean) {
   // filter rows with items selected
   let withHoldAmnt = 0
   const rowWithItems = lineItems?.filter((row) => row?.itemCode)
-  const subTotal = rowWithItems?.reduce((acc: number, cv: any) => {
+  let subTotal = rowWithItems?.reduce((acc: number, cv: any) => {
     return acc + Number(cv?.totalAmount)
   }, 0)
   let taxAmnt = lineItems?.filter((row) => row?.itemCode)?.reduce((acc: number, cv: any) => {
     return acc + Number(cv?.taxAmount)
-  }, 0)
-  const unitPriceSum = lineItems?.filter((row) => row?.itemCode)?.reduce((acc: number, cv: any) => {
-    return acc + Number(cv?.unitPrice)
   }, 0)
   let taxValue = 0
   const taxValueList = lineItems?.filter((row) => row?.itemCode)
@@ -287,13 +400,23 @@ function calculateAmounts(lineItems: ROW[], discountedAmount: number, calculateW
   let total = 0
   let discountedSubTotal = 0;
   // only for indurance
-  if (discountedAmount && discountedAmount < (subTotal + taxAmnt)) {
-    total = discountedAmount
-    discountedSubTotal = discountedAmount / (1 + (taxValue / 100))
-    taxAmnt = discountedSubTotal * (taxValue / 100)
+  if (setDiscountAmountToTotal) {
+    if (discountedAmount && discountedAmount < (subTotal + taxAmnt)) {
+      total = discountedAmount
+      discountedSubTotal = discountedAmount / (1 + (taxValue / 100))
+      taxAmnt = discountedSubTotal * (taxValue / 100)
+    }
+
   }
   else {
-    total = subTotal + taxAmnt
+    if (discountedAmount && discountedAmount < (subTotal + taxAmnt)) {
+      total = (subTotal + taxAmnt) - discountedAmount
+      taxAmnt = total * (taxValue / 100)
+      subTotal = total - taxAmnt
+    }
+    else {
+      total = subTotal + taxAmnt
+    }
   }
   const subTotalForWithHolding = discountedSubTotal > 0 ? discountedSubTotal : subTotal
   if (subTotalForWithHolding >= 20000 && calculateWithholding) {
@@ -510,6 +633,20 @@ export default function MainDocumentForm(props: DocumentProps) {
     }),
     enabled: Boolean(activeBranch)
   })
+  const firstConsigneeOptions = React.useMemo(() => {
+    const list = documentSettings?.first_consignee?.consignee;
+    if (!Array.isArray(list) || list.length === 0) return [];
+    const seen = new Set<string>();
+    const result: any[] = [];
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      if (!seen.has(item.name)) {
+        seen.add(item.name);
+        result.push(item);
+      }
+    }
+    return result;
+  }, [documentSettings?.first_consignee?.consignee]);
   const { data: documentReferences } = useQuery({
     queryKey: ['document_references', dId],
     queryFn: () => getDocumentReference(String(dId)),
@@ -580,15 +717,18 @@ export default function MainDocumentForm(props: DocumentProps) {
   const useSourceDocumentDateOnReference = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Enable Mobile Transaction')?.currentValue === 'True'
   const userHasNotConsigneeSlectionPermission = documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'YOURS ONLY')
   const maxNoOfLineitem = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Max Line Item')
+  const setDiscountedAmountToTotal = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Set Discounted Amount to Total')?.currentValue === 'True'
   const variantsAreMutualyExclusive = true
   // documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Set Variant Groups Are Mutually Exclusive')?.currentValue === 'True'
   const showVariantsGroupsInTabs = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Show Variant Groups In Tabs')?.currentValue === 'True'
   const associatedProductsMandatory = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Associated Product Is Mandatory')?.currentValue === 'True'
-  console.log('associatedProductsMandatory', associatedProductsMandatory)
-
+  const disableDiscountCalculation = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Disable Discount Calculation')?.currentValue === 'True'
+  const defaultDocumentUom = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Default Uom')?.currentValue
+  console.log('default uom', defaultDocumentUom)
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     '72.62.21.78', '153.92.209.128', 'app.endurancealuminum.cloud',
     'test.4loopes.com',
+    'localhost',
     "endurance.4loop.tech",
     'endurance.technotrendset.net',
   ].includes(window.location.hostname);
@@ -933,7 +1073,6 @@ export default function MainDocumentForm(props: DocumentProps) {
     setSelectedLineitemSubstitute([])
   }
   const [selectedSetVariants, setSelectedSetVariants] = React.useState<ISelectedVariants[]>([])
-  // console.log('selected variants', selectedSetVariants)
   const handleSetVariantItemSelection = (lineItemId: string, variantData: { groupId: string, groupDescription: string, itemCode: string, itemName: string, quantity: number, price?: number, totalCost?: number }[]) => {
     if (associatedProductsMandatory && variantData.length > 0) {
       const computedUnitAmnt = variantData.reduce(
@@ -974,7 +1113,6 @@ export default function MainDocumentForm(props: DocumentProps) {
     setSelectedSetVariants([...selectedSetVariants, { lineItemId, variantData }])
   }
   const [batchRows, setBatchRows] = React.useState<{ lineItemRowId: string, serialDefData: BatchRow[] }[]>([])
-  // console.log('batch rows', batchRows)
   const handleOpenBatchControl = (rowId: string, itemCode: string, itemName: string, sDefData?: any, lifeSpanData?: any) => {
     setLineItemRowId(rowId)
     setItemCodeForBatch(itemCode)
@@ -1572,7 +1710,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   }
   const [enableWithHolding, setEnableWithHolding] = React.useState(false)
   const unitAmountRef = React.useRef<HTMLInputElement | null>(null)
-  const { subTotal, taxAmnt, total, totalQuantity, withHoldAmnt, discountedSubTotal } = calculateAmounts(lineItemRows, Number(transactionLevelDiscount), enableWithHolding, Number(roundDigitTotalAmount || 5));
+  const { subTotal, taxAmnt, total, totalQuantity, withHoldAmnt, discountedSubTotal } = calculateAmounts(lineItemRows, Number(transactionLevelDiscount), enableWithHolding, Number(roundDigitTotalAmount || 5), setDiscountedAmountToTotal);
   const mergedUOmQty = lineItemRows.flatMap((lineitem) => lineitem.uomQty || [])
   const qtySumByUom = getQtySumByUom(mergedUOmQty as IUomQty[])
   // Unit Amount Adjustment (applies to each line item's unitAmnt)
@@ -1970,8 +2108,29 @@ export default function MainDocumentForm(props: DocumentProps) {
         if (!existingLineItemDetail || !itemDetail) {
           return;
         }
+        const defaultItemUomCode = itemDetail?.article_info?.uom || ''
+        const defaultItemUomDescription = itemDetail?.article_info?.description
+        const defaultUomDetail = {
+          description: defaultItemUomDescription,
+          value: defaultItemUomCode,
+          conversionFactor: 1,
+        }
+        const conversionUomsDetail = itemDetail?.conversion_definition?.map((conv: any) => (
+          {
+            description: conv?.description,
+            value: conv?.fromUOM,
+            conversionFactor: conv?.toQty,
+          }
+        ))
+        const itemUoms = [...conversionUomsDetail, defaultUomDetail]
+        const conversionUomCodes1 = itemDetail?.conversion_definition?.map((conversion: any) => conversion.fromUOM) || []
+        const defaultUOMFromConversion = itemDetail?.conversion_definition?.find((conversion: any) => defaultDocumentUom ? conversion?.fromUOM === defaultDocumentUom : conversion.remark === 'default')
+        const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1, defaultItemUomCode] : []
+        // const defaultUomCode = enableUomConversion ? defaultUOMFromConversion ? defaultUOMFromConversion?.fromUOM : defaultItemUomCode
+        const defaultUomCode = enableUomConversion ? defaultUOMFromConversion ? defaultUOMFromConversion?.fromUOM : defaultItemUomCode : defaultItemUomCode
+        const defaultUomDescription = enableUomConversion ? defaultUOMFromConversion ? defaultUOMFromConversion?.description : defaultItemUomDescription : defaultItemUomDescription
         const { unitAmnt: existinUnitAmnt, unitPrice: existingUnitPrice, taxAmount: existingTaxAmount, totalAmount: existingTotalAmount, taxId: existingTaxId, taxValue: existingTaxValue, taxDescription: existingTaxDescription, Qty: existingQty, uomCode: existingUomCode } = existingLineItemDetail
-        const conversionFactor = (enableUomConversion && itemDetail?.conversion_definition?.at(0)?.toQty) ? itemDetail?.conversion_definition?.at(0)?.toQty : 1
+        const conversionFactor = (enableUomConversion && defaultUOMFromConversion && defaultUOMFromConversion?.toQty) ? defaultUOMFromConversion?.toQty : 1
         const itemValue = ((itemDetail?.article_info?.priceValue || 0) * conversionFactor) || 0
         const itemTaxValue = Number(itemDetail?.article_info?.tax?.at(0)?.taxAmount)
         const itemTaxDescription = itemDetail?.article_info?.tax?.at(0)?.taxDescription
@@ -1989,27 +2148,7 @@ export default function MainDocumentForm(props: DocumentProps) {
             :
             ((itemTaxValue / 100) * (Number(itemValue))) * Number(calculatedQty || 0)
         const itemImage = itemDetail?.article_info?.attachment?.map((attachment: any) => ({ url: attachment.url, key: attachment.key }))
-        const defaultItemUomCode = itemDetail?.article_info?.uom || ''
-        const defaultItemUomDescription = itemDetail?.article_info?.description
-        const defaultUomDetail = {
-          description: defaultItemUomDescription,
-          value: defaultItemUomCode,
-          conversionFactor: 1,
-        }
-        const conversionUomsDetail = itemDetail?.conversion_definition?.map((conv: any) => (
-          {
-            description: conv?.description,
-            value: conv?.fromUOM,
-            conversionFactor: conv?.toQty,
-          }
-        ))
-        const itemUoms = [...conversionUomsDetail, defaultUomDetail]
-        const conversionUomCodes1 = itemDetail?.conversion_definition?.map((conversion: any) => conversion.fromUOM) || []
-        const defaultUOMFromConversion = itemDetail?.conversion_definition?.find((conversion: any) => conversion.remark === 'default')
-        const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1, defaultItemUomCode] : []
-        // const defaultUomCode = enableUomConversion ? defaultUOMFromConversion ? defaultUOMFromConversion?.fromUOM : defaultItemUomCode
-        const defaultUomCode = enableUomConversion ? defaultUOMFromConversion ? defaultUOMFromConversion?.fromUOM : defaultItemUomCode : defaultItemUomCode
-        const defaultUomDescription = enableUomConversion ? defaultUOMFromConversion ? defaultUOMFromConversion?.description : defaultItemUomDescription : defaultItemUomDescription
+
         setRowItemDetail(
           lineitemId,
           { name: 'Qty', value: calculatedQty },
@@ -2769,7 +2908,7 @@ export default function MainDocumentForm(props: DocumentProps) {
               ]
             : null,
           package_detail: ((row?.setInfo) && (row?.setInfo?.baseItems?.length > 0 || row?.setInfo?.variantItems?.length > 0) || associatedProductsMandatory) ? createLineitemSetDetail(row?.id) : null,
-          lineitem_value_factor: valueType !== 'NotApplicable' && row?.defaultPrice && (Number(row?.unitAmnt) !== Number(row?.defaultPrice)) ? {
+          lineitem_value_factor: !disableDiscountCalculation && valueType !== 'NotApplicable' && row?.defaultPrice && (Number(row?.unitAmnt) !== Number(row?.defaultPrice)) ? {
             amount: Math.abs(Number(row?.unitAmnt) - Number(row?.defaultPrice)).toFixed(3),
             isDiscount: (Number(row?.unitAmnt) < Number(row?.defaultPrice)),
             basePrice: row?.defaultPrice,
@@ -2797,7 +2936,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'PREPARED')?.activityDefinition
       },
       voucher_value_data: {
-        discount: lineItemRows.some((lt) => lt?.discountedAmnt) ? lineItemRows.reduce((acc, cv) => (acc + (cv?.discountedAmnt || 0)), 0) : lineItemTotal - total,
+        discount: disableDiscountCalculation ? 0 : lineItemRows.some((lt) => lt?.discountedAmnt) ? lineItemRows.reduce((acc, cv) => (acc + (cv?.discountedAmnt || 0)), 0) : Number(lineItemTotal.toFixed(roundDigitTotalAmount || 5)) - total,
         subTotal: subTotal,
         additionalCharge: unitAmountToAdd ? Number(unitAmountToAdd) : 0,
         remark: unitAmountToAdd ? selectedUnitAdjType : null,
@@ -3513,22 +3652,26 @@ export default function MainDocumentForm(props: DocumentProps) {
     setDateExtnValues(nextValues)
   }, [documentCode, documentInfo, documentSettings, mode])
   React.useEffect(() => {
-    if (mode === 'CREATE') {
-      const defaultSourceStore = documentSettings?.source_store?.find((ss: any) => ss?.isDefault)
-      const defaultDestinationStore = documentSettings?.destination_store?.find((ds: any) => ds?.isDefault)
-      if (defaultSourceStore && (enableSourceStore || (enableItemReservation && reserveItemsInStore)) && dId !== 121) {
+    // if (mode === 'CREATE') {
+    const defaultSourceStore = documentSettings?.source_store?.find((ss: any) => ss?.isDefault)
+    const defaultDestinationStore = documentSettings?.destination_store?.find((ds: any) => ds?.isDefault)
+    if (defaultSourceStore && (enableSourceStore || (enableItemReservation && reserveItemsInStore)) && dId !== 121) {
+      if (mode === 'CREATE' ? true : !sourceStore) {
         setSourceStore(defaultSourceStore)
       }
-      else {
-        setSourceStore(null);
-      }
-      if (defaultDestinationStore && (enableDestinationStore || (enableItemReservation && reserveItemsInStore)) && dId !== 121) {
+    }
+    else {
+      setSourceStore(null);
+    }
+    if (defaultDestinationStore && (enableDestinationStore || (enableItemReservation && reserveItemsInStore)) && dId !== 121) {
+      if (mode === 'CREATE' ? true : !destinationStore) {
         setDestinationStore(defaultDestinationStore)
       }
-      else {
-        setDestinationStore(null);
-      }
     }
+    else {
+      setDestinationStore(null);
+    }
+    // }
   }, [documentSettings, reserveItemsInStore, mode])
   // React.useEffect(()=>{
   //   const amountPaid = paymentRows?.reduce((acc:number,cv:any)=>acc + Number(cv.amount),0) 
@@ -3627,7 +3770,6 @@ export default function MainDocumentForm(props: DocumentProps) {
         }
         const setItemVariants = itemDetail?.article_info?.package?.variation
         const gslType = itemDetail?.article_info?.gslType
-        console.log('whats gsl type', gslType)
         if ((associatedProductsMandatory && gslType === 3) || (Array.isArray(setItemVariants) && setItemVariants?.length > 0)) {
           const modifiedVariants = setItemVariants.map((variant: any) => ({
             ...variant,
@@ -3902,10 +4044,8 @@ export default function MainDocumentForm(props: DocumentProps) {
                                       >
                                         <Autocomplete
                                           fullWidth
-                                          options={
-                                            documentSettings?.first_consignee ? documentSettings?.first_consignee?.consignee?.filter((obj: any, index: any, self: any) =>
-                                              index === self.findIndex((t: any) => t.name === obj.name)) : []
-                                          }
+                                          options={firstConsigneeOptions}
+                                          ListboxComponent={VirtualizedListbox}
                                           renderInput={(params) => <TextField {...params} />
                                           }
                                           value={consignee}
@@ -3962,44 +4102,14 @@ export default function MainDocumentForm(props: DocumentProps) {
                                           freeSolo={documentSettings?.first_consignee?.gslType === 6}
                                           renderOption={(props, option, { inputValue }) => {
                                             const { key, ...optionProps } = props;
-                                            const nameMatches = match(option.name, inputValue, { insideWords: true });
-                                            const nameParts = parse(option.name, nameMatches);
-                                            const idNumberMatches = match(option.idNumber ? option.idNumber : '', inputValue, { insideWords: true });
-                                            const idNumberParts = parse(option.idNumber, idNumberMatches);
                                             return (
-                                              <Box key={key} component='li' sx={{ display: "flex" }} {...optionProps} >
-                                                <li style={{ flexGrow: 1 }}>
-                                                  <div>
-                                                    {nameParts.map((part: any, index: number) => (
-                                                      <span
-                                                        key={index}
-                                                        style={{
-                                                          fontWeight: part.highlight ? 700 : 400,
-                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                                        }}
-                                                      >
-                                                        {part.text.toLowerCase()}
-                                                      </span>
-                                                    ))}
-                                                  </div>
-                                                </li>
-
-                                                <li>
-                                                  <div>
-                                                    {idNumberParts.map((part: any, index: number) => (
-                                                      <span
-                                                        key={index}
-                                                        style={{
-                                                          fontWeight: part.highlight ? 700 : 400,
-                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                                        }}
-                                                      >
-                                                        {part.text}
-                                                      </span>
-                                                    ))}
-                                                  </div>
-                                                </li>
-                                              </Box>
+                                              <ConsigneeOptionItem
+                                                key={key}
+                                                optionProps={optionProps}
+                                                option={option}
+                                                inputValue={inputValue}
+                                                highlightColor={theme.palette.primary.main}
+                                              />
                                             );
                                           }}
                                         // renderOption={(props, option) => {
@@ -6787,65 +6897,69 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                   }
                                                 </Typography>
                                               </Box>
-                                              <Box
-                                                sx={{
-                                                  display: 'flex',
-                                                  alignItems: 'center',
-                                                  justifyContent: 'space-between',
-                                                  gap: 1,
-                                                }}
-                                              >
-                                                <Stack
-                                                  direction={'row'}
-                                                  alignItems={'center'}
-                                                  spacing={1}
-                                                >
-                                                  <Typography variant="body2">
-                                                    {
-                                                      `Discount`
-                                                    }
-                                                  </Typography>
-                                                  <Tooltip
-                                                    title={'Discount will be applied to the total amount of the document 👇'}
-                                                  >
-                                                    <HelpIcon
-                                                      fontSize='small'
-                                                      sx={{
-                                                        fontSize: '1rem'
-                                                      }}
-                                                    />
-                                                  </Tooltip>
-                                                </Stack>
-                                                <Paper
-                                                  component="form"
-                                                  sx={{ display: 'flex', alignItems: 'center', p: .2, }}
-                                                >
-                                                  <InputBase
-                                                    sx={{ ml: 1, flex: 1 }}
-                                                    placeholder="Discount"
-                                                    inputProps={{ 'aria-label': 'discount amount', }}
-                                                    disabled={(lineItemRows?.filter((lt) => lt?.itemCode).length === 0) || (total === 0)}
-                                                    onChange={(e) => {
-                                                      const value = e.target.value
-                                                      const sanitizedValue = value.replace(/[^0-9.]/g, '');
-                                                      handleTransactionLevelDiscountChange(sanitizedValue)
+                                              {
+                                                !disableDiscountCalculation && (
+                                                  <Box
+                                                    sx={{
+                                                      display: 'flex',
+                                                      alignItems: 'center',
+                                                      justifyContent: 'space-between',
+                                                      gap: 1,
                                                     }}
-                                                    value={transactionLevelDiscount}
-                                                  />
-                                                  {
-                                                    Boolean(transactionLevelDiscount) && transactionLevelDiscount !== '0' && (
-                                                      <IconButton size='small' onClick={() => handleTransactionLevelDiscountChange('0')}>
-                                                        <Close fontSize='small' />
-                                                      </IconButton>
-                                                    )
-                                                  }
-                                                </Paper>
-                                                <Typography fontWeight={'bold'}>
-                                                  {
-                                                    new Intl.NumberFormat('en-Us', { maximumFractionDigits: roundDigitUnitPrice || 5 }).format((Number(selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount) / 100) * total)))
-                                                  }
-                                                </Typography>
-                                              </Box>
+                                                  >
+                                                    <Stack
+                                                      direction={'row'}
+                                                      alignItems={'center'}
+                                                      spacing={1}
+                                                    >
+                                                      <Typography variant="body2">
+                                                        {
+                                                          `Discount`
+                                                        }
+                                                      </Typography>
+                                                      <Tooltip
+                                                        title={'Discount will be applied to the total amount of the document 👇'}
+                                                      >
+                                                        <HelpIcon
+                                                          fontSize='small'
+                                                          sx={{
+                                                            fontSize: '1rem'
+                                                          }}
+                                                        />
+                                                      </Tooltip>
+                                                    </Stack>
+                                                    <Paper
+                                                      component="form"
+                                                      sx={{ display: 'flex', alignItems: 'center', p: .2, }}
+                                                    >
+                                                      <InputBase
+                                                        sx={{ ml: 1, flex: 1 }}
+                                                        placeholder="Discount"
+                                                        inputProps={{ 'aria-label': 'discount amount', }}
+                                                        disabled={disableDiscountCalculation || (lineItemRows?.filter((lt) => lt?.itemCode).length === 0) || (total === 0)}
+                                                        onChange={(e) => {
+                                                          const value = e.target.value
+                                                          const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                                          handleTransactionLevelDiscountChange(sanitizedValue)
+                                                        }}
+                                                        value={transactionLevelDiscount}
+                                                      />
+                                                      {
+                                                        Boolean(transactionLevelDiscount) && transactionLevelDiscount !== '0' && (
+                                                          <IconButton size='small' onClick={() => handleTransactionLevelDiscountChange('0')}>
+                                                            <Close fontSize='small' />
+                                                          </IconButton>
+                                                        )
+                                                      }
+                                                    </Paper>
+                                                    <Typography fontWeight={'bold'}>
+                                                      {
+                                                        new Intl.NumberFormat('en-Us', { maximumFractionDigits: roundDigitUnitPrice || 5 }).format((Number(selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount) / 100) * total)))
+                                                      }
+                                                    </Typography>
+                                                  </Box>
+                                                )
+                                              }
                                             </>
                                           )
                                         }

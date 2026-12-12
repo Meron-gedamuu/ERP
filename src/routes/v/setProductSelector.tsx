@@ -121,8 +121,8 @@ function MetaBadge({
           ? alpha(theme.palette.primary.main, 0.12)
           : alpha(theme.palette.grey[500], 0.08),
         border: `1px solid ${selected
-            ? alpha(theme.palette.primary.main, 0.2)
-            : alpha(theme.palette.grey[500], 0.15)
+          ? alpha(theme.palette.primary.main, 0.2)
+          : alpha(theme.palette.grey[500], 0.15)
           }`,
       }}
     >
@@ -286,6 +286,10 @@ function ProductItemCard({
         )}
         {item.price > 0 && (
           <MetaBadge label="Price" value={item.price} selected={isSelected} />
+        )}
+
+        {item.totalCost && item.totalCost > 0 && (
+          <MetaBadge label="Cost" value={item.totalCost} selected={isSelected} />
         )}
       </Stack>
     </Box>
