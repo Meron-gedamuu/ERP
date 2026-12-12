@@ -272,7 +272,7 @@ export default function SubstitutionArea(props: ISubstitutionArea) {
             })) : null
           }
         ))
-      if (enablePaymentOption) {
+      if (enablePaymentOption && paymentRows.every((pr) => Number(pr?.amount) > 0)) {
         vData.advancePayment = vData.advancePayment?.concat(
           paymentRows.map((paymentRow) => (
             {

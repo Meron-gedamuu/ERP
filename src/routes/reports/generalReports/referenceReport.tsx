@@ -546,9 +546,32 @@ export default function ReferenceReport() {
                                   </IconButton>
                                   <Box sx={{ flex: 1 }}>
                                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                                      <Typography variant="subtitle2" fontWeight="bold">
+                                      <Typography
+                                        variant="subtitle2"
+                                        fontWeight="bold"
+                                        color="primary"
+                                        sx={{
+                                          cursor: 'pointer',
+                                          '&:hover': { textDecoration: 'underline' },
+                                        }}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          addSearchParam('detailOpen', `${true}`);
+                                          addSearchParam('type', 'L');
+                                          addSearchParam('selectedDocument', `${document?.voucher}`);
+                                          setSelectedDocumentDef(document?.voucherDefinition);
+                                          setOpenPreview(true);
+                                        }}
+                                      >
                                         {document.voucher}
                                       </Typography>
+                                      {document?.issueDate && (
+                                        <Typography variant="caption" color="text.secondary">
+                                          {dayjs(document.issueDate).isValid()
+                                            ? dayjs(document.issueDate).format('YYYY-MM-DD')
+                                            : document.issueDate}
+                                        </Typography>
+                                      )}
                                       <StatusChip isReferenced={isReferenced} />
                                       {isReferenced && (
                                         <Chip

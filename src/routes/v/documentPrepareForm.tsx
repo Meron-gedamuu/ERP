@@ -709,7 +709,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const showCodeColumnOnBulkSelection = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Consignee OrganizationUnit')?.currentValue === 'True'
   const roundDigitUnitPrice = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Round Digit Unit Price')?.currentValue
   const roundDigitTotalAmount = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Round Digit Total')?.currentValue
-  const allowUomBasedQtyEntry = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable All Existing Conversion')?.currentValue === 'True'
+  const allowUomBasedQtyEntry = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Allow Multiple UOM Quantity Entry')?.currentValue === 'True'
   const hideVatColumn = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Sync Void Document')?.currentValue === 'True'
   const defValueToMatchWithQty = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'QTY_TO_DEF')
   const restrictConsigneeSelectionByPermission = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Default Additional Charge Check')?.currentValue === 'True'
@@ -723,8 +723,9 @@ export default function MainDocumentForm(props: DocumentProps) {
   const showVariantsGroupsInTabs = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Show Variant Groups In Tabs')?.currentValue === 'True'
   const associatedProductsMandatory = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Associated Product Is Mandatory')?.currentValue === 'True'
   const disableDiscountCalculation = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Disable Discount Calculation')?.currentValue === 'True'
-  const defaultDocumentUom = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Default Uom')?.currentValue
-  console.log('default uom', defaultDocumentUom)
+  const defaultDocumentUom = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'DEFAULT_UOM')?.currentValue
+  const setDefaultPriceValueSilently = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Set Default Price Value Silently')?.currentValue === 'True'
+
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     '72.62.21.78', '153.92.209.128', 'app.endurancealuminum.cloud',
     'test.4loopes.com',
@@ -1289,7 +1290,8 @@ export default function MainDocumentForm(props: DocumentProps) {
   ]
   const [lineItemRows, setLineItemRows] = React.useState<ROW[]>(initialRowState)
   console.log('lineitems', lineItemRows)
-  // Delivery details modal state
+  const [deletedLineitems, setDeletedLineitems] = React.useState<string[]>([])
+  // Delivery details modal statef
   const [openWarantyDateModal, setOpenWarantyDateModal] = React.useState(false)
   const [lineitemIdForWarantyEndDate, setLineitemIdForWarantyEndDate] = React.useState('');
   const [WarantyEndDate, setWarantEndDate] = React.useState<Dayjs | null>(null)
@@ -1478,6 +1480,11 @@ export default function MainDocumentForm(props: DocumentProps) {
   const onlyOneItemLeft = lineItemRows?.length === 1
   const onReference = lineItemRows?.some((item) => item?.referencedLineitem)
   const handleLineItemRemove = (id: string, removeAll: boolean) => {
+    const lineitemDetail = lineItemRows.find((lineitem) => lineitem.id === id)
+    const removedLineitem = mode === 'EDIT' ? lineitemDetail?.lineitemCodeToEdit : undefined
+    if (removedLineitem) {
+      setDeletedLineitems([...deletedLineitems, removedLineitem])
+    }
     if (onlyOneItemLeft && !removeAll) {
       return;
     }
@@ -1626,14 +1633,14 @@ export default function MainDocumentForm(props: DocumentProps) {
         placeHolder: 'click to select an item',
         unitAmnt: item?.unitAmnt,
         // unitPrice: valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(item?.unitAmnt) / (1 + taxValue / 100)) : Number(item?.unitAmnt),
-        unitPrice: valueType === 'NotApplicable' ? 0 : Number(item?.unitPrice),
+        unitPrice: valueType === 'NotApplicable' && !setDefaultPriceValueSilently ? 0 : Number(item?.unitPrice),
         // taxableAmount:0,
-        taxAmount: valueType === 'NotApplicable' ? 0 :
+        taxAmount: valueType === 'NotApplicable' && !setDefaultPriceValueSilently ? 0 :
           // valueIsTaxInclusive ?
           // (Number(item?.Qty) * Number(item?.unitAmnt)) / (1 + (taxValue! / 100)) * (taxValue! / 100) :
           (taxValue! / 100) * (Number(item?.Qty) * Number(item?.unitPrice)),
         // totalAmount: valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(item?.Qty) * Number(item?.unitAmnt)) / (1 + (taxValue! / 100)) : (Number(item?.Qty) * Number(item?.unitAmnt)),
-        totalAmount: valueType === 'NotApplicable' ? 0 : (Number(item?.Qty) * Number(item?.unitPrice)),
+        totalAmount: valueType === 'NotApplicable' && !setDefaultPriceValueSilently ? 0 : (Number(item?.Qty) * Number(item?.unitPrice)),
         taxValue,
         baseReferenceQty: Number(item?.Qty),
         serialDefs: item?.serialDefs || [],
@@ -2372,6 +2379,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         description: defaultPaymentMethod?.description || '',
       }
     ])
+    setDeletedLineitems([]);
     setBatchRows([])
     setValidationErros([])
     setDocumentNote('')
@@ -2909,7 +2917,7 @@ export default function MainDocumentForm(props: DocumentProps) {
             : null,
           package_detail: ((row?.setInfo) && (row?.setInfo?.baseItems?.length > 0 || row?.setInfo?.variantItems?.length > 0) || associatedProductsMandatory) ? createLineitemSetDetail(row?.id) : null,
           lineitem_value_factor: !disableDiscountCalculation && valueType !== 'NotApplicable' && row?.defaultPrice && (Number(row?.unitAmnt) !== Number(row?.defaultPrice)) ? {
-            amount: Math.abs(Number(row?.unitAmnt) - Number(row?.defaultPrice)).toFixed(3),
+            amount: Math.abs(Number(row?.unitAmnt) - Number(row?.defaultPrice)).toFixed(roundDigitUnitPrice || 5),
             isDiscount: (Number(row?.unitAmnt) < Number(row?.defaultPrice)),
             basePrice: row?.defaultPrice,
             isUnitAdjustment: Boolean(row?.addedAmnt) || Boolean(row?.discountedAmnt),
@@ -2935,6 +2943,7 @@ export default function MainDocumentForm(props: DocumentProps) {
             isQuickEdit ? documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'Quick Edit')?.activityDefinition : documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'EDITED')?.activityDefinition :
           documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'PREPARED')?.activityDefinition
       },
+      deleted_line_items: mode === 'EDIT' && deletedLineitems.length > 0 ? deletedLineitems : undefined,
       voucher_value_data: {
         discount: disableDiscountCalculation ? 0 : lineItemRows.some((lt) => lt?.discountedAmnt) ? lineItemRows.reduce((acc, cv) => (acc + (cv?.discountedAmnt || 0)), 0) : Number(lineItemTotal.toFixed(roundDigitTotalAmount || 5)) - total,
         subTotal: subTotal,
@@ -3399,9 +3408,17 @@ export default function MainDocumentForm(props: DocumentProps) {
       if (providedPeriod) {
         setPeriod(providedPeriod)
       }
-      const providedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc: any, cv: any) => ({
-        ...acc, [cv?.voucherExtension]: cv?.number
-      }), {})
+      let providedExtenssions = null;
+      if (mode === 'EDIT') {
+        providedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc: any, cv: any) => ({
+          ...acc, [cv?.voucherExtension]: cv?.number
+        }), {})
+      }
+      else {
+        providedExtenssions = documentSettings?.vouher_extension_by_defn?.reduce((acc: any, cv: any) => ({
+          ...acc, [cv?.code]: documentInfo?.voucher_extension_transaction_data?.find((extTnx: any) => extTnx?.name === cv?.description)?.number
+        }), {})
+      }
       const providedLineItems: ROW[] = documentInfo?.line_item_data?.map((ltData: any) => {
         const defaultUomCode = ltData?.conversion ? ltData?.conversion.defaultUom : ltData?.UOM
         const conversionUomCodes1 = Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.map((cd: any) => cd?.fromUOM) : []
@@ -7174,7 +7191,11 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                     <Typography variant="caption">Reference</Typography>
                                                     <TableTextField
                                                       value={paymentRow.referenceNumber}
-                                                      onChange={(e) => handlePaymentRowChange(paymentRow.id, 'referenceNumber', e.target.value)}
+                                                      onChange={(e) => {
+                                                        const value = e.target.value
+                                                        const sanitizedValue = value.replace(/[^a-zA-Z0-9]/g, '');
+                                                        handlePaymentRowChange(paymentRow.id, 'referenceNumber', sanitizedValue)
+                                                      }}
                                                       disabled={paymentRow.method === 'LKUP000000508'}
                                                       fullWidth
                                                       placeholder="Reference Number"
@@ -7404,7 +7425,11 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                   <StyledTableCell>
                                                     <TableTextField
                                                       value={paymentRow.referenceNumber}
-                                                      onChange={(e) => handlePaymentRowChange(paymentRow.id, 'referenceNumber', e.target.value)}
+                                                      onChange={(e) => {
+                                                        const value = e.target.value
+                                                        const sanitizedValue = value.replace(/[^a-zA-Z0-9]/g, '');
+                                                        handlePaymentRowChange(paymentRow.id, 'referenceNumber', sanitizedValue)
+                                                      }}
                                                       disabled={paymentRow.method === 'LKUP000000508'}
                                                       fullWidth
                                                       placeholder="Reference Number"

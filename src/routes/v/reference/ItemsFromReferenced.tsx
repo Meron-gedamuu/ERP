@@ -27,6 +27,7 @@ import ReadMoreIcon from '@mui/icons-material/ReadMore';
 import LaunchIcon from '@mui/icons-material/Launch';
 import DocumentPreview2 from "../../../components/V/preview/documentPreview2";
 import TaxEnums from "../../../Utils/taxEnums";
+import DocumentPreview3 from "../../../components/V/preview/documentPreview3";
 interface ItemsFromReferencedProps {
   handleClose: () => void,
   references: any,
@@ -45,6 +46,7 @@ export default function ItemsFromReferenced(props: ItemsFromReferencedProps) {
     const stored = localStorage?.getItem('referedItems');
     return stored ? JSON.parse(stored) : [];
   });
+  console.log('selected items', selectedItems)
   const [selectedDocumentCodes, setSelectedDocumentCodes] = useState<string[]>([])
   const [openDrawer, setOpenDrawer] = useState(false)
   const handleOpenDrawer = () => setOpenDrawer(true);
@@ -109,7 +111,6 @@ export default function ItemsFromReferenced(props: ItemsFromReferencedProps) {
     setDateCriterion(e.target.value)
   }
   const [previewOpen, setPreviewOpen] = useState(false)
-
   const [searchParams, setSearchParams] = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const [selectedDocumentDetail, setSelectedDocumentDetail] = useState<{
@@ -119,32 +120,16 @@ export default function ItemsFromReferenced(props: ItemsFromReferencedProps) {
     documentCode: '',
     documentDef: '',
   })
-  const addSearchParam = (name: string, value: string) => {
-    params.set(name, value);
-    setSearchParams(params);
-  };
-  const removePrams = (name: string,) => {
-    params.delete(name);
-    setSearchParams(params);
-  };
-  const clearParams = () => {
-    params.delete('detailOpen');
-    params.delete('selectedDocument');
-    setSearchParams(params);
-  };
+
   const handleAttachmentOpen = (documentCode: string, documentDef: string) => {
     setSelectedDocumentDetail({
       documentCode,
       documentDef,
     })
     setPreviewOpen(true)
-    addSearchParam('detailOpen', `${true}`)
-    addSearchParam('selectedDocument', `${documentCode}`)
   }
   const handlePreviewClose = () => {
     setPreviewOpen(false);
-    removePrams('detailOpen')
-    removePrams('selectedDocument')
     setSelectedDocumentDetail({
       documentCode: '',
       documentDef: '',
@@ -627,8 +612,6 @@ export default function ItemsFromReferenced(props: ItemsFromReferencedProps) {
                       localStorage.setItem('referedItems', JSON.stringify(selectedItems))
                       handleClose();
                       setResetLineItems(true)
-                      removePrams('detailOpen')
-                      removePrams('selectedDocument')
                     }}
                   >
                     Add Items
@@ -825,13 +808,15 @@ export default function ItemsFromReferenced(props: ItemsFromReferencedProps) {
         anchor="right"
         open={previewOpen}
         onClose={handlePreviewClose}
+        sx={{ zIndex: (theme) => theme.zIndex.modal + 1 }}
       >
-        <DrawerHeader />
-        <DocumentPreview2
+        {/* <DrawerHeader /> */}
+        <DocumentPreview3
           handlePreviewClose={handlePreviewClose}
-
-          providedDocumentCode={selectedDocumentDetail?.documentDef as string}
+          providedDocumentCode={selectedDocumentDetail?.documentCode as string}
+          providedDocumentDef={selectedDocumentDetail?.documentDef}
           origin='reference'
+          type='L'
         />
       </Drawer>
 

@@ -330,12 +330,20 @@ export default function DocumentBrowser() {
     queryFn: () => getConfiguration({ reference: String(dId), attribute: 'Show Vehicle And Month As A Filter Criteria' }),
     enabled: Boolean(activeBranch) && Boolean(dId)
   })
+
   const [showVehicleAndMonthFilters, setShowVehicleAndMonthFilters] = React.useState(false)
   const { data: consigneeRestrictionSetting, isLoading: restrictConsigneeSelectionByPermissionFetching } = useQuery({
     queryKey: ['restrict_consignee_selection_by_permission', dId],
     queryFn: () => getConfiguration({ reference: String(dId), attribute: 'Default Additional Charge Check' }),
     enabled: Boolean(activeBranch) && Boolean(dId)
   })
+
+  const { data: defaultDateFormatTemplae, isLoading: dateFormatSettingLoading } = useQuery({
+    queryKey: ['default_date_format_template', dId],
+    queryFn: () => getConfiguration({ reference: String(dId), attribute: 'Date Formatting Template' }),
+    enabled: Boolean(activeBranch) && Boolean(dId)
+  })
+  const [dateFormatTemplate, setDateFormatTemplate] = React.useState('YYYY-MM-DD HH:mm:ss');
   const [user, setUser] = React.useState<any>(null)
   const [userInputValue, setUserInputValue] = React.useState('')
   const navigate = useNavigate()
@@ -563,7 +571,7 @@ export default function DocumentBrowser() {
         header: format?.caption,
         cell: ({ getValue }) => {
           if (format?.fieldComponent === 'IssuedDate') {
-            return dayjs(getValue<string>()).utc().format('YYYY-MM-DD HH:mm:ss')
+            return dayjs(getValue<string>()).utc().format(dateFormatTemplate || 'YYYY-MM-DD HH:mm:ss')
           }
           if (format?.fieldComponent === 'referring' || format?.fieldComponent === 'referenced') {
             const codes = getValue()?.map((r: any) => r?.code) as string[]
@@ -616,7 +624,7 @@ export default function DocumentBrowser() {
       }
       setColumns2(cols2)
     }
-  }, [fieldFormat, dId])
+  }, [fieldFormat, dId, dateFormatTemplate])
   React.useEffect(() => {
     const detailOpen = query.get('detailOpen')
     if (detailOpen) {
@@ -689,6 +697,19 @@ export default function DocumentBrowser() {
       }
     }
   }, [consigneeRestrictionSetting])
+
+  React.useEffect(() => {
+    if (Array.isArray(defaultDateFormatTemplae)) {
+      const conf = defaultDateFormatTemplae[0]
+      if (conf && conf?.currentValue) {
+        setDateFormatTemplate(conf?.currentValue)
+      }
+      else {
+        setDateFormatTemplate('YYYY-MM-DD HH:mm:ss')
+      }
+    }
+  }, [defaultDateFormatTemplae])
+
   React.useEffect(() => {
     if (firstConsignee && firstConsignee?.gslType === 14 && firstConsignee?.consignee?.length > 0) {
       const yourConsignee = firstConsignee?.consignee?.find((c: any) => c?.code === localStorage.getItem('personCode'))
