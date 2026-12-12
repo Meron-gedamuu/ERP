@@ -725,7 +725,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const disableDiscountCalculation = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Disable Discount Calculation')?.currentValue === 'True'
   const defaultDocumentUom = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'DEFAULT_UOM')?.currentValue
   const setDefaultPriceValueSilently = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Set Default Price Value Silently')?.currentValue === 'True'
-
+  const enableSets = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Enable Sets On Transactions')?.currentValue === 'True'
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     '72.62.21.78', '153.92.209.128', 'app.endurancealuminum.cloud',
     'test.4loopes.com',
@@ -2016,7 +2016,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       // consignee: (enableUomConversion && consignee) ? consignee?.code : undefined,
       branch: isEmbaskuDomain ? undefined : activeBranch,
     }),
-    enabled: Boolean(item) || ((mode === 'EDIT' || mode === 'REFERENCE') ? ((enableSerialNumber || useOnlyAvailableArticle || allowUomBasedQtyEntry) && (mode === 'REFERENCE' ? referenceLineitemsSuccess : true) && lineItemRows?.every(item => Boolean(item?.itemCode))) : (itemsAreFromReference && !ignoreReferenceValueData && referredQtyRule !== 'Exceed') ? false : (valueType !== 'NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0))
+    enabled: Boolean(item) || ((mode === 'EDIT' || mode === 'REFERENCE') ? ((enableSets || enableSerialNumber || useOnlyAvailableArticle || allowUomBasedQtyEntry) && (mode === 'REFERENCE' ? referenceLineitemsSuccess : true) && lineItemRows?.every(item => Boolean(item?.itemCode))) : (itemsAreFromReference && !ignoreReferenceValueData && referredQtyRule !== 'Exceed') ? false : (valueType !== 'NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0))
   })
   const [lineItemStockDetails, setlineItemStockDetails] = React.useState<ItemStockBalanceDetail[]>([])
   // const { data: stockBalances, isLoading: stockBalanceLoading } = useQuery({
