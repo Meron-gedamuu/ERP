@@ -64,6 +64,8 @@ import { ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import PlanASalesImport from '../../components/V/planASalesImport';
 import ConsumptionAnomalies from '../../components/V/consumptionAnomalies';
 import DocumentCardView from '../../components/V/documentCardView';
+import formatToBirr from '../../Utils/formatInBirr';
+import { formatCurrency, formatNumber } from '../../Utils/formatNumber';
 // Module augmentation for Custom Toolbar props
 declare module '@mui/x-data-grid' {
   interface ToolbarPropsOverrides {
@@ -572,6 +574,9 @@ export default function DocumentBrowser() {
         cell: ({ getValue }) => {
           if (format?.fieldComponent === 'IssuedDate') {
             return dayjs(getValue<string>()).utc().format(dateFormatTemplate || 'YYYY-MM-DD HH:mm:ss')
+          }
+          if (format?.dataType === 'Number') {
+            return formatNumber(getValue<number>())
           }
           if (format?.fieldComponent === 'referring' || format?.fieldComponent === 'referenced') {
             const codes = getValue()?.map((r: any) => r?.code) as string[]

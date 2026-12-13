@@ -399,24 +399,21 @@ function calculateAmounts(lineItems: ROW[], discountedAmount: number, calculateW
   }, 0)
   let total = 0
   let discountedSubTotal = 0;
-  // only for indurance
-  if (setDiscountAmountToTotal) {
-    if (discountedAmount && discountedAmount < (subTotal + taxAmnt)) {
+  if (discountedAmount && discountedAmount > 0 && discountedAmount < (subTotal + taxAmnt)) {
+    if (setDiscountAmountToTotal) {
+      // for endurance only
       total = discountedAmount
       discountedSubTotal = discountedAmount / (1 + (taxValue / 100))
       taxAmnt = discountedSubTotal * (taxValue / 100)
     }
-
-  }
-  else {
-    if (discountedAmount && discountedAmount < (subTotal + taxAmnt)) {
+    else {
       total = (subTotal + taxAmnt) - discountedAmount
       taxAmnt = total * (taxValue / 100)
       subTotal = total - taxAmnt
     }
-    else {
-      total = subTotal + taxAmnt
-    }
+  }
+  else {
+    total = subTotal + taxAmnt
   }
   const subTotalForWithHolding = discountedSubTotal > 0 ? discountedSubTotal : subTotal
   if (subTotalForWithHolding >= 20000 && calculateWithholding) {
@@ -718,8 +715,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const userHasNotConsigneeSlectionPermission = documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'YOURS ONLY')
   const maxNoOfLineitem = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Max Line Item')
   const setDiscountedAmountToTotal = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Set Discounted Amount to Total')?.currentValue === 'True'
-  const variantsAreMutualyExclusive = true
-  // documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Set Variant Groups Are Mutually Exclusive')?.currentValue === 'True'
+  const variantsAreMutualyExclusive = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Set Variant Groups Are Mutually Exclusive')?.currentValue === 'True'
   const showVariantsGroupsInTabs = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Show Variant Groups In Tabs')?.currentValue === 'True'
   const associatedProductsMandatory = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Associated Product Is Mandatory')?.currentValue === 'True'
   const disableDiscountCalculation = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Disable Discount Calculation')?.currentValue === 'True'
@@ -1074,6 +1070,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     setSelectedLineitemSubstitute([])
   }
   const [selectedSetVariants, setSelectedSetVariants] = React.useState<ISelectedVariants[]>([])
+  console.log('selectedSetVariants', selectedSetVariants)
   const handleSetVariantItemSelection = (lineItemId: string, variantData: { groupId: string, groupDescription: string, itemCode: string, itemName: string, quantity: number, price?: number, totalCost?: number }[]) => {
     if (associatedProductsMandatory && variantData.length > 0) {
       const computedUnitAmnt = variantData.reduce(
@@ -1958,9 +1955,12 @@ export default function MainDocumentForm(props: DocumentProps) {
     setLineItemRows(rowsCopy)
   }
   const resetRow = (rowId: string,) => {
+    console.log('are we here', rowId)
+    console.log('if we are', selectedSetLineitem)
     const rowsCopy = [...lineItemRows]
     const rowIndexToUpdate = lineItemRows?.findIndex((row) => row?.id === rowId)
     const rowToUpdate = lineItemRows?.find((row) => row?.id === rowId)
+    setSelectedSetVariants(selectedSetVariants.filter((ssv) => ssv.lineItemId !== rowId))
     let updatedRow: any = {}
     if (rowIndexToUpdate !== -1 && rowToUpdate) {
       updatedRow = {
@@ -3061,7 +3061,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         const referedItemsSubtotal = rferedLineItemDetails?.filter((s: any) => s?.has_access)?.reduce((acc: any, cv: any) => acc + cv?.totalAmount, 0)
         const referedItemsTaxAmount = rferedLineItemDetails?.filter((s: any) => s?.has_access)?.reduce((acc: any, cv: any) => acc + cv?.taxAmount, 0)
         if (customProvidedDiscount) {
-          setTransactionLevelDiscount((referedItemsSubtotal + referedItemsTaxAmount - customProvidedDiscount).toFixed(3))
+          setTransactionLevelDiscount(setDiscountedAmountToTotal ? (referedItemsSubtotal + referedItemsTaxAmount - customProvidedDiscount).toFixed(3) : customProvidedDiscount?.toFixed(3))
         }
         const providedSelectedVariants = rferedLineItemDetails?.filter((s: any) => s?.has_access)?.map((ltData: any) => (
           {
@@ -3144,6 +3144,15 @@ export default function MainDocumentForm(props: DocumentProps) {
       }
     }
   }, [rferedLineItemDetails, mode, documentCode, documentInfo, documentSettingFetching, documentSettingSuccess, referredQtyRule])
+
+  React.useEffect(() => {
+    if (Number(transactionLevelDiscount) > 0 && setDiscountedAmountToTotal) {
+      const lineItemTotal = lineItemRows.reduce((acc, cv) => acc + cv?.totalAmount!, 0)
+      if (lineItemTotal !== total) {
+        setTransactionLevelDiscount('0')
+      }
+    }
+  }, [lineItemRows])
   // Optimized validation logic with useMemo and useCallback
   // Improvements: 
   // - Fixed typos (zeroPircedItemIndex -> zeroPricedItemIndex, insuffcient -> insufficient)
@@ -3574,7 +3583,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       const subTotal = providedLineItems?.reduce((acc: number, cv: any) => acc + cv?.totalAmount, 0)
 
       if (discount > 0 && !customProvidedDiscount) {
-        setTransactionLevelDiscount((subTotal + totalTaxAmount - discount).toFixed(3))
+        setTransactionLevelDiscount(setDiscountedAmountToTotal ? (subTotal + totalTaxAmount - discount).toFixed(3) : discount?.toFixed(3))
       }
       if (mode === 'EDIT' || mode === 'CLONE' || (mode === 'REFERENCE' && useSourceDocumentDateOnReference)) {
         setIssueDate(prodIdedIssueDate)
@@ -5104,6 +5113,13 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                               )
                                                             }
                                                             {
+                                                              !selectedSetVariants?.find(selected => row?.id === selected.lineItemId) && row?.setInfo && row?.setInfo?.variantItems?.length > 0 && (
+                                                                <Typography color={(theme) => theme.palette.warning.main} sx={{ mt: 1 }}>
+                                                                  Warning! Variant item is not selected for this set
+                                                                </Typography>
+                                                              )
+                                                            }
+                                                            {
                                                               row.productBaseFormulation && (
                                                                 <Tooltip title="Configure Formulation">
                                                                   <IconButton
@@ -5819,9 +5835,6 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                               )
                                                                             }
                                                                           </Stack>
-
-
-
                                                                         </Stack>
                                                                         {
                                                                           selectedSetVariants?.find(selected => row?.id === selected.lineItemId) && (
@@ -5837,6 +5850,13 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                                 ))
                                                                               }
                                                                             </Stack>
+                                                                          )
+                                                                        }
+                                                                        {
+                                                                          !selectedSetVariants?.find(selected => row?.id === selected.lineItemId) && row?.setInfo && row?.setInfo?.variantItems?.length > 0 && (
+                                                                            <Typography color={(theme) => theme.palette.warning.main} sx={{ mt: 1 }}>
+                                                                              Warning! Variant item is not selected for this set
+                                                                            </Typography>
                                                                           )
                                                                         }
                                                                         {
