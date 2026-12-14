@@ -69,6 +69,7 @@ export const hasCategorizedByDocumentSummerizedByItemAccess = access?.find((acc:
 export const hasSummerizedByPaymentMethodAccess = access?.find((acc: any) => acc.description === 'Summerized By Payment Method')
 export const hasParentAndSubcategorySummaryAccess = access?.find((acc: any) => acc.description === 'Parent and Subcategory Summary')
 export const hasDailySalesReportAccess = access?.find((acc: any) => acc.description === 'Daily Sales Report')
+export const hasSummerizedDailySalesReportAccess = access?.find((acc: any) => acc.description === 'Summerized Daily Sales Report')
 
 // Stock Reports
 export const hasStockBalanceReportAccess = access?.find((acc: any) => acc.description === 'Stock Balance Report')
@@ -291,8 +292,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Payment Report',
         createdBy: 'System Generated',
         reportPath: '/paymentReport',
-        // hidden: !hasPaymentTrackingAccess,
-        hidden: false,
+        hidden: !hasPaymentTrackingAccess,
         reportUi: () => <PaymentTrackingReport />
     },
     {
@@ -383,7 +383,7 @@ export const reportTypes: ReportTypeList[] = [
         createdBy: 'System Generated',
         reportPath: '/summerizedByUser',
         reportUi: () => <NewDocumentReport />,
-        hidden: false,
+        hidden: !hasSummerizedByUserAccess,
     },
     {
         id: 23,
@@ -392,7 +392,7 @@ export const reportTypes: ReportTypeList[] = [
         createdBy: 'System Generated',
         reportPath: '/categorizedByUserAndSummerizedByItem',
         reportUi: () => <NewDocumentReport />,
-        hidden: false,
+        hidden: !hasCategorizedByUserSummerizedByItem,
     },
     {
         id: 27,
@@ -400,7 +400,7 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Document Report',
         createdBy: 'System Generated',
         reportPath: '/summarizedDailySalesReport',
-        hidden: false,
+        hidden: !hasSummerizedDailySalesReportAccess,
         reportUi: () => <NewDocumentReport />
     },
 
