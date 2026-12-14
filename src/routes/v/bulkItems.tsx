@@ -123,6 +123,7 @@ interface BulkItemsProps {
   handleWarantyModalOpen?: (id: string, warantyEndDate?: string | undefined) => void,
   showCodeColumn?: boolean
   allowUomBasedQtyEntry?: boolean
+  placeLastSelectedItemAtTheTop?: boolean
 }
 
 export default function BulkItems(props: BulkItemsProps) {
@@ -143,7 +144,8 @@ export default function BulkItems(props: BulkItemsProps) {
     enableWarrantyDate,
     handleWarantyModalOpen,
     showCodeColumn,
-    allowUomBasedQtyEntry
+    allowUomBasedQtyEntry,
+    placeLastSelectedItemAtTheTop,
   } = props
   const { activeBranch } = useContext(BranchContext)
   const columns: GridColDef[] = [
@@ -890,8 +892,12 @@ export default function BulkItems(props: BulkItemsProps) {
         serialData: itemSerialDetail
       }
     })
-    setSelectedItems(prev => [...newItemDetails, ...prev])
-    // setSelectedItems([...selectedItems, ...newItemDetails])
+    if (placeLastSelectedItemAtTheTop) {
+      setSelectedItems(prev => [...newItemDetails, ...prev])
+    }
+    else {
+      setSelectedItems([...selectedItems, ...newItemDetails])
+    }
     if (addLineItemWithValues && newItemDetails?.length > 0) {
       const values = newItemDetails?.map((itemDetail: any) => {
         const calculatedUnitPrice = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(itemDetail?.defaultPriceValue || 0) / (1 + itemDetail?.taxTypeValue / 100)) : Number(itemDetail?.defaultPriceValue || 0)

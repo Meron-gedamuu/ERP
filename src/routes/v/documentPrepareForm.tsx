@@ -722,6 +722,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const defaultDocumentUom = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'DEFAULT_UOM')?.currentValue
   const setDefaultPriceValueSilently = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Set Default Price Value Silently')?.currentValue === 'True'
   const enableSets = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Enable Sets On Transactions')?.currentValue === 'True'
+  const placeLastSelectedItemAtTheTop = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Place The Last Selected Item At The Top')?.currentValue === 'True'
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     '72.62.21.78', '153.92.209.128', 'app.endurancealuminum.cloud',
     'test.4loopes.com',
@@ -4896,6 +4897,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                             unitAdjSignal={unitAdjSignal}
                                             unitAdjClearSignal={unitAdjClearSignal}
                                             enableUomConversion={enableUomConversion}
+                                            placeLastSelectedItemAtTheTop={placeLastSelectedItemAtTheTop}
                                             handleEmptyLineItemAdd={() => setLineItemRows([
                                               {
                                                 id: randomId(),
@@ -8151,6 +8153,7 @@ export default function MainDocumentForm(props: DocumentProps) {
               userHasAdditionOnLineitemPrevillage={userHasAdditionOnLineitemPrevillage}
               userHasPriceUpdatePrevilage={userHasPriceUpdatePrevilage}
               enableUomConversion={enableUomConversion}
+              placeLastSelectedItemAtTheTop={placeLastSelectedItemAtTheTop}
             />
           </Box>
         </Modal>
