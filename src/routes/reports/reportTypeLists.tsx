@@ -10,6 +10,7 @@ import NewDocumentReport from "./documentReport/documentReportPage"
 import DetailedSalesReport from "./planASalesReport/detailedSalesReport"
 import SummerizedSalesReport from "./planASalesReport/summerizedSalesReport"
 import SalesChannelReconciliationReport from "./planASalesReport/salesChannelReconciliation"
+import ChangeHistoryReport from "./auditReport/changeHistoryReport"
 import AgingSummaryReport from "./receivableReports/receivableAgingSummary"
 import ReceivableDetailReport from "./receivableReports/receivableDetail"
 import CreditAndCollectionAgingReport from "./receivableReports/creditAndCollectionAgingReport"
@@ -295,6 +296,15 @@ export const reportTypes: ReportTypeList[] = [
         reportPath: '/salesChannelReconciliation',
         hidden: false,
         reportUi: () => <SalesChannelReconciliationReport />
+    },
+    {
+        id: 30,
+        name: 'Change History Report',
+        type: 'Audit Report',
+        createdBy: 'System Generated',
+        reportPath: '/changeHistoryReport',
+        hidden: false,
+        reportUi: () => <ChangeHistoryReport />
     },
     {
         id: 20,
