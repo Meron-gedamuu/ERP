@@ -9,6 +9,7 @@ import ExpiredItemsReport from "./stockReport/reports/expairedItemsReport"
 import NewDocumentReport from "./documentReport/documentReportPage"
 import DetailedSalesReport from "./planASalesReport/detailedSalesReport"
 import SummerizedSalesReport from "./planASalesReport/summerizedSalesReport"
+import SalesChannelReconciliationReport from "./planASalesReport/salesChannelReconciliation"
 import AgingSummaryReport from "./receivableReports/receivableAgingSummary"
 import ReceivableDetailReport from "./receivableReports/receivableDetail"
 import CreditAndCollectionAgingReport from "./receivableReports/creditAndCollectionAgingReport"
@@ -285,6 +286,15 @@ export const reportTypes: ReportTypeList[] = [
         reportPath: '/detailedSalesReport',
         hidden: !hasDetailedSalesReportAccess,
         reportUi: () => <DetailedSalesReport />
+    },
+    {
+        id: 29,
+        name: 'Sales Channel Reconciliation',
+        type: 'Genearl Sales Report',
+        createdBy: 'System Generated',
+        reportPath: '/salesChannelReconciliation',
+        hidden: false,
+        reportUi: () => <SalesChannelReconciliationReport />
     },
     {
         id: 20,
