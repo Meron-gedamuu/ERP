@@ -29,6 +29,7 @@ import { StyledTableCell, NotBoldRow } from '../../../../components/common/table
 import NoReportDataFound from '../noReportData';
 import DocumentPreview3 from '../../../../components/V/preview/documentPreview3';
 import { BranchContext } from '../../../../components/context/branchContext';
+import { userDocuments } from '../../../../Utils/sampleDocuments';
 
 // ---------------------------------------------------------------------------
 // TypeScript Interfaces (matching backend response property names exactly)
@@ -106,6 +107,7 @@ export interface DailySalesReportProps {
     selectedColumns?: unknown;
     columnCount?: number;
     documentDef?: any[];
+    defaultSelectedDocuments?: string | string[];
 }
 
 export interface DocumentTypeItem {
@@ -863,6 +865,66 @@ function normalizeDailySalesData(
 // Main Component
 // ---------------------------------------------------------------------------
 
+/**
+ * Parses a comma-separated string or string array of document names into trimmed non-empty names.
+ */
+export function parseDefaultSelectedDocumentNames(value: unknown): string[] {
+    if (Array.isArray(value)) {
+        return value.map((v) => String(v ?? '').trim()).filter(Boolean);
+    }
+    if (typeof value === 'string') {
+        return value
+            .split(',')
+            .map((name) => name.trim())
+            .filter(Boolean);
+    }
+    return [];
+}
+
+function getAvailableUserDocuments(): any[] {
+    if (Array.isArray(userDocuments)) {
+        return userDocuments;
+    }
+    try {
+        const parsed = JSON.parse(localStorage.getItem('userDocuments') || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+/**
+ * Matches configured document names against available user documents (case-insensitive, preserving order).
+ */
+export function matchDocumentsByNames(names: string[], availableDocs?: any[]): any[] {
+    if (!Array.isArray(names) || names.length === 0) return [];
+    const docsList = Array.isArray(availableDocs) ? availableDocs : getAvailableUserDocuments();
+    if (docsList.length === 0) return [];
+
+    const matched: any[] = [];
+    const seenKeys = new Set<string>();
+
+    names.forEach((rawName) => {
+        const targetName = rawName.trim().toLowerCase();
+        if (!targetName) return;
+
+        const found = docsList.find((doc: any) => {
+            const docName = String(doc?.name ?? doc?.label ?? doc?.apiName ?? '').trim().toLowerCase();
+            return docName === targetName;
+        });
+
+        if (found) {
+            const key = `${found?.voucherDefinition ?? ''}_${String(found?.name ?? '').trim().toLowerCase()}`;
+            if (!seenKeys.has(key)) {
+                seenKeys.add(key);
+                matched.push(found);
+            }
+        }
+    });
+
+    return matched;
+}
+
 export default function DailySalesReport({
     data,
     tableId = 'dailySalesReport',
@@ -872,6 +934,7 @@ export default function DailySalesReport({
     selectedColumn: selectedColumnProp,
     selectedColumns: selectedColumnsProp,
     documentDef: documentDefProp,
+    defaultSelectedDocuments: defaultSelectedDocumentsProp,
 }: DailySalesReportProps) {
     // Document Preview State
     const [previewVoucher, setPreviewVoucher] = useState<{
@@ -1004,8 +1067,11 @@ export default function DailySalesReport({
             additionalInfo?.documentDef ??
             additionalInfo?.selectedDocuments;
 
-        // Explicit document selection from filters
-        if (Array.isArray(rawDocs) && rawDocs.length > 0) {
+        // Explicit document selection from filters (preserve empty array if manually cleared)
+        if (Array.isArray(rawDocs)) {
+            if (rawDocs.length === 0) {
+                return [];
+            }
             return rawDocs.map((doc: any, idx: number) => {
                 const vDef = doc?.voucherDefinition ?? doc?.voucherDef ?? doc?.id ?? doc?.code;
                 const name = String(doc?.name ?? doc?.label ?? doc?.moduleDescription ?? `Document ${idx + 1}`).trim();
@@ -1018,8 +1084,26 @@ export default function DailySalesReport({
             });
         }
 
+        // Fallback to configured default selected documents only when no explicit documentDef array is provided
+        const defaultNames = parseDefaultSelectedDocumentNames(
+            defaultSelectedDocumentsProp ?? additionalInfo?.defaultSelectedDocuments
+        );
+        if (defaultNames.length > 0) {
+            const matchedDocs = matchDocumentsByNames(defaultNames);
+            return matchedDocs.map((doc: any, idx: number) => {
+                const vDef = doc?.voucherDefinition ?? doc?.voucherDef ?? doc?.id ?? doc?.code;
+                const name = String(doc?.name ?? doc?.label ?? doc?.moduleDescription ?? `Document ${idx + 1}`).trim();
+                return {
+                    id: String(vDef ?? `doc_${idx}`),
+                    voucherDefinition: vDef,
+                    name: name,
+                    label: name,
+                };
+            });
+        }
+
         return [];
-    }, [documentDefProp, additionalInfo]);
+    }, [documentDefProp, additionalInfo, defaultSelectedDocumentsProp]);
 
     const handleItemClick = useCallback((item: DailySalesApiRecord, vDef?: string | number) => {
         if (item.voucherCode && item.voucherCode !== '-') {

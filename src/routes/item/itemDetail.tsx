@@ -26,6 +26,7 @@ import ProductFormulation from "./productFormulation";
 import { randomId } from "@mui/x-data-grid-generator";
 import Substitutes from "./substitutes";
 import ItemLocation from "./location";
+import ChangeHistoryPanel from "../../components/common/changeHistory/ChangeHistoryPanel";
 dayjs.extend(utc)
 const date = dayjs.utc()
 export const StyledTableCell = styled(TableCell)(({ theme }) => ({
@@ -837,7 +838,13 @@ export default function ItemDetail(props: ItemDetailProps) {
                   <ItemLocation gslType={reference} />
                 </CustomTabPanel>
                 <CustomTabPanel value={value} index={6}>
-                  History
+                  <ChangeHistoryPanel
+                    scope="article"
+                    code={itemCode}
+                    showTabs
+                    enabled={value === 6 && Boolean(itemCode)}
+                    emptyMessage="No change details found for this item."
+                  />
                 </CustomTabPanel>
               </Box>
             </Stack>

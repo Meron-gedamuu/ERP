@@ -297,6 +297,9 @@ export default function Index() {
                     </Grid>
                   )
                 }
+                <Grid item xs={12} sm={6}>
+                  <TransactionSummary store={store?.code as string} branch={activeBranch} dDef='106,108,264' title='Additional Sales Report' transactionType='sales' />
+                </Grid>
                 {
                   (receivedAccess || orderDelivered || orderExpected || remainingSettled || advanceCollected) && (
                     <Grid
