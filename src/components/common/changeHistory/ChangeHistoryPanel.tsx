@@ -38,6 +38,8 @@ import { ChangeEntryShell, LegacyHistoryFallback } from './ChangeHistoryPrimitiv
 import OrganizationHistoryViewer from './OrganizationHistoryViewer';
 import PersonHistoryViewer from './PersonHistoryViewer';
 import ArticleHistoryViewer from './ArticleHistoryViewer';
+import VoucherHistoryViewer from './VoucherHistoryViewer';
+import { UnifiedVoucherPayload } from '../../../api/document/getVoucherHistory';
 
 dayjs.extend(utc);
 
@@ -66,8 +68,28 @@ export function ChangeHistoryRow({
   const category = item.category || defaultCategory;
 
   const renderBody = () => {
+    const isVoucherEntry =
+      category === 'VOUCHER' ||
+      Boolean(item.changes?.headerChanges || item.changes?.lineItemChanges);
+
+    if (isVoucherEntry && (item.data || item.changes)) {
+      return (
+        <VoucherHistoryViewer
+          data={item.data as UnifiedVoucherPayload}
+          changes={item.changes}
+          summary={item.summary}
+        />
+      );
+    }
+
     if (item.schemaVersion !== '2.0' || !item.data) {
-      return <LegacyHistoryFallback summary={item.summary} changes={item.changes} />;
+      return (
+        <LegacyHistoryFallback
+          summary={item.summary}
+          changes={item.changes}
+          data={item.data}
+        />
+      );
     }
 
     switch (category) {
@@ -77,8 +99,22 @@ export function ChangeHistoryRow({
         return <PersonHistoryViewer data={item.data as UnifiedPersonPayload} />;
       case 'ARTICLE':
         return <ArticleHistoryViewer data={item.data as UnifiedArticlePayload} />;
+      case 'VOUCHER':
+        return (
+          <VoucherHistoryViewer
+            data={item.data as UnifiedVoucherPayload}
+            changes={item.changes}
+            summary={item.summary}
+          />
+        );
       default:
-        return <LegacyHistoryFallback summary={item.summary} changes={item.changes} />;
+        return (
+          <LegacyHistoryFallback
+            summary={item.summary}
+            changes={item.changes}
+            data={item.data}
+          />
+        );
     }
   };
 
