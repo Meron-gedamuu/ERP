@@ -76,5 +76,5 @@ export function getDocumentTemplate(templateId?: string | null): DocumentTemplat
   if (templateId && TEMPLATE_MAP[templateId]) {
     return TEMPLATE_MAP[templateId]
   }
-  return DOCUMENT_TEMPLATES[1]
+  return DOCUMENT_TEMPLATES[2]
 }
