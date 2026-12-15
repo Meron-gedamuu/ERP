@@ -33,6 +33,7 @@ import MainDocumentForm, { groupByTaxId, PaymentRow, SetBaseItem, SetVariant, St
 import CustomAlert from '../../common/alert';
 import uploadAttachment from '../../../api/common/uploadAttachment';
 import HideSourceIcon from '@mui/icons-material/HideSource';
+import FilterListIcon from '@mui/icons-material/FilterList';
 import PreviewBody from './previewBody';
 import { DocumentPrintPdf, downloadDocumentPdf, getDefaultDocumentLogoUrl, isMobileEnvironment, isValidDocumentNumber, openOrShareDocumentPdf, printDocumentPdf, resolveDocumentPrintImages } from './documentPrintPdf';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
@@ -438,6 +439,7 @@ const DocumentPreview3 = (props: previewProps) => {
   const mainContentRef = React.useRef<null | HTMLElement>(null)
   const footerRef = React.useRef<null | HTMLElement>(null)
   const [showAmountInfo, setShowAmountInfo] = React.useState(true);
+  const [showConvertedQty, setShowConvertedQty] = React.useState(false);
   const [showSubstitutionModal, setShowSubstitutionModal] = React.useState(false);
   const [filteredActivities, setFilteredActiviteis] = React.useState<any[]>([])
   const [attachmentHovered, setAttachmentHovered] = useState(true)
@@ -584,6 +586,8 @@ const DocumentPreview3 = (props: previewProps) => {
   const enableShipmentDetail = configuration?.find((conf: any) => conf?.attribute == 'Allow Account Merge')?.currentValue === 'True' // if it is true refered tax value can be changed
   const showItemCodeInsteadOfName = configuration?.find((conf: any) => conf?.attribute == 'Print Article Volume')?.currentValue === 'True'
   const showStamp = configuration?.find((conf: any) => conf?.attribute == 'Sync in as Not-Issued')?.currentValue === 'True'
+  const printDefaultUomOnly = String(configuration?.find((conf: any) => conf?.attribute === 'PRINT_DEFAULT_UOM_ONLY')?.currentValue ?? '').trim().toLowerCase() === 'true'
+  const effectiveShowConvertedQty = !printDefaultUomOnly && showConvertedQty
   const effectivePrintValues: 'None' | 'UnitAmountOnly' | 'SubtotalOnly' = userHasViewWorkFlow ? 'None' : showAmountInfo ? printValues : 'None'
   const referenceEditSetting = configuration?.find((conf: any) => conf?.attribute == 'IGNORED_EDIT_CHECK_RELATIONS')?.currentValue
   console.log('eidt config', referenceEditSetting)
@@ -629,6 +633,7 @@ const DocumentPreview3 = (props: previewProps) => {
     footerImageSrc: printImages?.footerImageSrc || brandingDetails?.footerImageUrl || undefined,
     documentStates,
     showStamp,
+    showConvertedQty: effectiveShowConvertedQty,
   }
   const isMobile = Boolean(smallScreen || isMobileEnvironment())
   const [isGeneratingPdf, setIsGeneratingPdf] = React.useState(false)
@@ -1943,6 +1948,21 @@ const DocumentPreview3 = (props: previewProps) => {
                           )
                         }
                         {
+                          !printDefaultUomOnly && (
+                            <>
+                              <Tooltip title={showConvertedQty ? 'Hide Converted Quantity' : 'Show Converted Quantity'}>
+                                <IconButton
+                                  onClick={() => setShowConvertedQty((prev) => !prev)}
+                                  aria-label="Filter converted quantity"
+                                >
+                                  <FilterListIcon color={showConvertedQty ? 'primary' : 'inherit'} />
+                                </IconButton>
+                              </Tooltip>
+                              <Divider orientation="vertical" variant="middle" flexItem />
+                            </>
+                          )
+                        }
+                        {
                           targetCharacterToHideItemSpecification && (
                             <>
                               <Tooltip title="Hide Item Specification">
@@ -2272,7 +2292,7 @@ const DocumentPreview3 = (props: previewProps) => {
                           </Box>
                         ) : documentAttachmentInfo ? (
                           <PDFViewer
-                            key={`${documentPrintProps.logoSrc ? 'logo' : 'no-logo'}-${documentPrintProps.stampSrc ? 'stamp' : 'no-stamp'}-${documentPrintProps.headerImageSrc ? 'header' : 'no-header'}-${documentPrintProps.footerImageSrc ? 'footer' : 'no-footer'}-${Boolean(printImages)}-${Boolean(resolvedPrintAttachment)}`}
+                            key={`${documentPrintProps.logoSrc ? 'logo' : 'no-logo'}-${documentPrintProps.stampSrc ? 'stamp' : 'no-stamp'}-${documentPrintProps.headerImageSrc ? 'header' : 'no-header'}-${documentPrintProps.footerImageSrc ? 'footer' : 'no-footer'}-${Boolean(printImages)}-${Boolean(resolvedPrintAttachment)}-${effectiveShowConvertedQty}`}
                             width='100%'
                             height='100%'
                             showToolbar
@@ -2342,6 +2362,7 @@ const DocumentPreview3 = (props: previewProps) => {
                             hideItemSpecification={hideItemSpecification}
                             targetCharacterToHideItemSpecification={targetCharacterToHideItemSpecification}
                             printArticleCode={printArticleCode}
+                            showConvertedQty={effectiveShowConvertedQty}
                             totalItems={
                               showTotalNumberOfItems ? documentAttachmentInfo?.line_item_data?.filter((lt: any) => category.length === 0 ? true : categoryCodes?.includes(lt?.preference))?.reduce((acc: number, cv: any) => acc + cv?.quantity, 0) : undefined
                             }

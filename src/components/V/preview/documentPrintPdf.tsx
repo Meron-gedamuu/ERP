@@ -546,6 +546,7 @@ export interface DocumentPrintPdfProps {
   footerImageSrc?: string
   documentStates?: any[],
   showStamp?: boolean
+  showConvertedQty?: boolean
 }
 
 function resolvePageSize(paperSize?: string): 'A4' | 'LETTER' | 'A5' {
@@ -826,11 +827,21 @@ function money(value: number | undefined | null) {
   return formatToBirr(Number(value))
 }
 
-function qtyLabel(item: any) {
-  if (Array.isArray(item?.lineitemConversions) && item.lineitemConversions.length > 0) {
+function qtyLabel(item: any, showConvertedQty?: boolean) {
+  if (showConvertedQty && Array.isArray(item?.lineitemConversions) && item.lineitemConversions.length > 0) {
     return `${item.lineitemConversions.map((q: any) => `${q.quantity} ${String(q.uomDescription || '').toLowerCase()}`).join(', ')} [${item.quantity} ${String(item.unit || '').toLowerCase()}]`
   }
   return `${item?.quantity ?? ''} ${String(item?.unit || '').toLowerCase()}`.trim()
+}
+
+function formatConversionSuffix(item: any, showConvertedQty?: boolean): string {
+  if (!showConvertedQty || !item?.conversion) return ''
+  const balance = item.conversion?.balance
+  const defaultUom = item.conversion?.defaultUomDescription
+  if (balance === undefined || balance === null || balance === '' || !defaultUom) {
+    return ''
+  }
+  return `[${balance} ${String(defaultUom).toLowerCase()}]`
 }
 
 function itemDescription(item: any, showItemCodeInsteadOfName?: boolean) {
@@ -904,6 +915,7 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
     footerImageSrc,
     documentStates = [],
     showStamp,
+    showConvertedQty = false,
   } = props
 
   const palette = getDocumentPalette(brandingDetails)
@@ -1185,9 +1197,17 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
                     )}
                   </View>
                 )}
-                {showQty && (
-                  <Text style={[styles.td, { width: '14%', textAlign: 'right' }]}>{qtyLabel(item)}</Text>
-                )}
+                {showQty && (() => {
+                  const conversionText = formatConversionSuffix(item, showConvertedQty)
+                  return (
+                    <View style={[styles.td, { width: '14%', alignItems: 'flex-end' }]}>
+                      <Text style={{ fontSize: 9, color: palette.text, textAlign: 'right' }}>{qtyLabel(item, showConvertedQty)}</Text>
+                      {conversionText ? (
+                        <Text style={{ fontSize: 8, color: palette.muted, textAlign: 'right' }}>{conversionText}</Text>
+                      ) : null}
+                    </View>
+                  )
+                })()}
                 {showAmounts && !showOnlyGrandTotal && (
                   <Text style={[styles.td, { width: '16%', textAlign: 'right' }]}>
                     {new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format(item?.unitAmt || 0)}
