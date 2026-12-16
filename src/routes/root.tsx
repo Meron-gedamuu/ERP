@@ -1271,7 +1271,7 @@ export default function Root() {
             {drawerContent}
           </Drawer>
         )}
-        <Box component="main" sx={{ flexGrow: 1 }}>
+        <Box component="main" sx={{ flexGrow: 1, minWidth: 0 }}>
           <DrawerHeader />
           <drawerStateContext.Provider value={{ open, setOpen }}>
             <Box

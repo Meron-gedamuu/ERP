@@ -18,6 +18,34 @@ dayjs.extend(utc);
 const ISO_DATE_PATTERN =
   /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
 
+const HIDDEN_METADATA_KEYS = new Set([
+  'customercode',
+  'branch',
+  'branchcode',
+  'branchname',
+  'usercode',
+  'vouchercode',
+  'entitycode',
+  'entitytype',
+  'voucherdefinition',
+  'voucherdefinitioncode',
+  'voucherdefinitionname',
+  'voucherdefn',
+  'schemaversion',
+  'organizationcode',
+  'personcode',
+  'articlecode',
+  'metadata',
+  'category',
+  'organizationunit',
+  'organizationunitdefn',
+  'organizationunitdefndesc',
+]);
+
+export function isHiddenMetadataKey(key: string): boolean {
+  return HIDDEN_METADATA_KEYS.has(key.replace(/[\s_-]/g, '').toLowerCase());
+}
+
 const COMMON_FIELD_LABELS: Record<string, string> = {
   objectState: 'Status',
   lastObjectState: 'Status',
@@ -62,7 +90,7 @@ export function formatHistoryValue(value: unknown): string {
       return formatHistoryValue(preferred);
     }
     const entries = Object.entries(record).filter(
-      ([, v]) => v !== undefined && v !== null && v !== ''
+      ([k, v]) => !isHiddenMetadataKey(k) && v !== undefined && v !== null && v !== ''
     );
     if (entries.length === 0) return '—';
     return entries
@@ -232,6 +260,7 @@ export function ScalarSection({
   if (!record || typeof record !== 'object') return null;
   const entries = Object.entries(record).filter(
     ([key, val]) =>
+      !isHiddenMetadataKey(key) &&
       (!skipKeys || !skipKeys.has(key)) &&
       val !== undefined &&
       val !== null &&
@@ -301,14 +330,9 @@ export function ChangeEntryShell({
     entry.user?.name ??
     entry.userName ??
     entry.user_name;
-  const branchName =
-    metadata?.branchName ??
-    entry.branchName ??
-    entry.organizationUnitDefnDesc;
   const actionLabel = entry.action || 'UPDATE';
   const summaryText = entry.summary || entry.description || entry.remark || '';
-  const entityTag = metadata?.entityCode || entry.entityCode;
-  const actorLine = [userName, branchName].filter(Boolean).join(' • ');
+  const actorLine = userName || '';
 
   return (
     <Box
@@ -336,11 +360,6 @@ export function ChangeEntryShell({
               color={getActionChipColor(actionLabel)}
               sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }}
             />
-            {entityTag && (
-              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                {entityTag}
-              </Typography>
-            )}
             <Typography variant="caption" color="text.secondary">
               {timestamp ? dayjs.utc(timestamp).format('ddd DD MMM YYYY HH:mm:ss') : '—'}
             </Typography>
@@ -399,7 +418,7 @@ function formatCollectionItemSummary(item: unknown): string {
   if (typeof item !== 'object') return formatHistoryValue(item);
   const record = item as Record<string, unknown>;
   const entries = Object.entries(record).filter(
-    ([, val]) => val !== undefined && val !== null && val !== ''
+    ([key, val]) => !isHiddenMetadataKey(key) && val !== undefined && val !== null && val !== ''
   );
   if (entries.length === 0) return '—';
   return entries
@@ -412,6 +431,7 @@ function renderStructuredEntries(
   depth = 0
 ): React.ReactNode {
   return entries.map(([key, value]) => {
+    if (isHiddenMetadataKey(key)) return null;
     if (value === undefined || value === null || value === '') return null;
 
     if (isDiffRecord(value)) {
@@ -482,7 +502,10 @@ function renderStructuredEntries(
               `Item ${idx + 1}`;
             const childEntries = Object.entries(nestedChanges).filter(
               ([childKey, childVal]) =>
-                childKey !== 'changes' && childVal !== undefined && childVal !== null
+                childKey !== 'changes' &&
+                !isHiddenMetadataKey(childKey) &&
+                childVal !== undefined &&
+                childVal !== null
             );
             return (
               <Box key={`${key}-mod-${idx}`} sx={{ pl: 1, py: 0.25 }}>
@@ -529,7 +552,7 @@ function renderStructuredEntries(
               );
             }
             const itemEntries = Object.entries(item as Record<string, unknown>).filter(
-              ([, v]) => v !== undefined && v !== null && v !== ''
+              ([k, v]) => !isHiddenMetadataKey(k) && v !== undefined && v !== null && v !== ''
             );
             return (
               <Box
@@ -546,7 +569,7 @@ function renderStructuredEntries(
 
     if (typeof value === 'object') {
       const childEntries = Object.entries(value as Record<string, unknown>).filter(
-        ([, v]) => v !== undefined && v !== null && v !== ''
+        ([k, v]) => !isHiddenMetadataKey(k) && v !== undefined && v !== null && v !== ''
       );
       if (childEntries.length === 0) return null;
       if (depth === 0) {
@@ -600,7 +623,10 @@ export function LegacyHistoryFallback({
 
   const entries =
     source && typeof source === 'object'
-      ? Object.entries(source).filter(([, value]) => value !== undefined && value !== null && value !== '')
+      ? Object.entries(source).filter(
+          ([key, value]) =>
+            !isHiddenMetadataKey(key) && value !== undefined && value !== null && value !== ''
+        )
       : [];
 
   if (entries.length === 0) {

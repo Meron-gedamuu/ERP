@@ -129,8 +129,6 @@ function ActivityTimelineList({ items }: { items: FormattedHistoryItem[] }) {
           item.metadata?.timestamp ?? item.timestamp ?? item.createdAt ?? item.startTimStamp;
         const actor =
           item.metadata?.userName ?? item.user?.name ?? item.userName ?? item.user_name ?? 'System';
-        const branch =
-          item.metadata?.branchName ?? item.branchName ?? item.organizationUnitDefnDesc ?? '';
         const actionText = item.action ? item.action.replace(/_/g, ' ').toLowerCase() : 'updated';
 
         return (
@@ -162,11 +160,6 @@ function ActivityTimelineList({ items }: { items: FormattedHistoryItem[] }) {
                 {item.summary && (
                   <Typography variant="caption" color="text.secondary" display="block">
                     {item.summary}
-                  </Typography>
-                )}
-                {(item.entityCode || branch) && (
-                  <Typography variant="caption" color="primary" display="block">
-                    {[item.entityCode, branch].filter(Boolean).join(' @ ')}
                   </Typography>
                 )}
               </TimelineContent>

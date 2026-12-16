@@ -686,8 +686,8 @@ export default function ChangeHistoryReport() {
 
           {/* Charts */}
           <Grid container spacing={1.5} sx={{ mb: 1.5 }}>
-            <Grid item xs={12} md={4}>
-              <Paper sx={{ p: 1.5, height: 270 }}>
+            <Grid item xs={12} md={4} sx={{ minWidth: 0 }}>
+              <Paper sx={{ p: 1.5, height: 270, minWidth: 0 }}>
                 <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>
                   Changes by Entity Type
                 </Typography>
@@ -721,8 +721,8 @@ export default function ChangeHistoryReport() {
               </Paper>
             </Grid>
 
-            <Grid item xs={12} md={4}>
-              <Paper sx={{ p: 1.5, height: 270 }}>
+            <Grid item xs={12} md={4} sx={{ minWidth: 0 }}>
+              <Paper sx={{ p: 1.5, height: 270, minWidth: 0 }}>
                 <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>
                   Changes by Action
                 </Typography>
@@ -744,8 +744,8 @@ export default function ChangeHistoryReport() {
               </Paper>
             </Grid>
 
-            <Grid item xs={12} md={4}>
-              <Paper sx={{ p: 1.5, height: 270 }}>
+            <Grid item xs={12} md={4} sx={{ minWidth: 0 }}>
+              <Paper sx={{ p: 1.5, height: 270, minWidth: 0 }}>
                 <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>
                   Changes by Branch
                 </Typography>
@@ -767,8 +767,8 @@ export default function ChangeHistoryReport() {
               </Paper>
             </Grid>
 
-            <Grid item xs={12} md={6}>
-              <Paper sx={{ p: 1.5, height: 270 }}>
+            <Grid item xs={12} md={6} sx={{ minWidth: 0 }}>
+              <Paper sx={{ p: 1.5, height: 270, minWidth: 0 }}>
                 <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>
                   Changes by User
                 </Typography>
@@ -790,8 +790,8 @@ export default function ChangeHistoryReport() {
               </Paper>
             </Grid>
 
-            <Grid item xs={12} md={6}>
-              <Paper sx={{ p: 1.5, height: 270 }}>
+            <Grid item xs={12} md={6} sx={{ minWidth: 0 }}>
+              <Paper sx={{ p: 1.5, height: 270, minWidth: 0 }}>
                 <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>
                   Daily Trend
                 </Typography>
@@ -882,7 +882,7 @@ export default function ChangeHistoryReport() {
                           key={String(row.id)}
                           hover
                           sx={{ cursor: appliedFilters.includeDetails ? 'pointer' : 'default' }}
-                          onClick={() => {
+                          onDoubleClick={() => {
                             if (appliedFilters.includeDetails) setSelectedRow(row);
                           }}
                         >
@@ -935,7 +935,11 @@ export default function ChangeHistoryReport() {
                             </Stack>
                           </TableCell>
                           {appliedFilters.includeDetails && (
-                            <TableCell align="center" onClick={(e) => e.stopPropagation()}>
+                            <TableCell
+                              align="center"
+                              onClick={(e) => e.stopPropagation()}
+                              onDoubleClick={(e) => e.stopPropagation()}
+                            >
                               <Tooltip title="View Change Details">
                                 <IconButton size="small" onClick={() => setSelectedRow(row)}>
                                   <VisibilityOutlinedIcon fontSize="small" />
@@ -977,7 +981,6 @@ export default function ChangeHistoryReport() {
               </Typography>
               {selectedRow && (
                 <Typography variant="caption" color="text.secondary">
-                  {selectedRow.entityType} • {selectedRow.entityCode} •{' '}
                   {formatDateTime(selectedRow.timestamp)}
                 </Typography>
               )}
@@ -997,7 +1000,6 @@ export default function ChangeHistoryReport() {
                 />
                 <Typography variant="caption" color="text.secondary">
                   {selectedRow.userName || 'System'}
-                  {selectedRow.branchName ? ` • ${selectedRow.branchName}` : ''}
                 </Typography>
               </Stack>
               {selectedRow.summary && (

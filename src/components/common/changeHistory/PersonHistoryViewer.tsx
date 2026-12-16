@@ -123,13 +123,7 @@ export default function PersonHistoryViewer({
       )}
 
       {hasUserAccount && userAccount && (
-        <SectionBlock
-          title={
-            userAccount.userCode
-              ? `Login Account (${userAccount.userCode})`
-              : 'Login Account'
-          }
-        >
+        <SectionBlock title="Login Account">
           {userAccount.username && (
             <ChangeDiffRow
               label={USER_ACCOUNT_LABELS.username}
@@ -164,14 +158,14 @@ export default function PersonHistoryViewer({
       <SimpleSetSection
         title="Assigned Branches"
         collection={branches}
-        renderItem={(b) => (b.name ? `${b.name} (${b.code})` : b.code)}
+        renderItem={(b) => b.name || b.code}
         getKey={(b, idx, prefix) => `${b.code}-${prefix}-${idx}`}
       />
 
       <SimpleSetSection
         title="Object States"
         collection={objectStates}
-        renderItem={(s) => (s.name ? `${s.name} (${s.code})` : s.code)}
+        renderItem={(s) => s.name || s.code}
         getKey={(s, idx, prefix) => `${s.code}-${prefix}-${idx}`}
       />
 

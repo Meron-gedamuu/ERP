@@ -5,6 +5,7 @@ import {
   formatFieldLabel,
   hasCollectionChanges,
   hasScalarChanges,
+  isHiddenMetadataKey,
   resolveChangeValue,
   ScalarSection,
   SectionBlock,
@@ -60,7 +61,7 @@ export default function OrganizationHistoryViewer({
       {hasProfile && profile && (
         <SectionBlock title="Profile">
           {Object.entries(profile).map(([field, change]) => {
-            if (!change || typeof change !== 'object') return null;
+            if (isHiddenMetadataKey(field) || !change || typeof change !== 'object') return null;
             const rawOld = resolveChangeValue(change, 'old');
             const rawNew = resolveChangeValue(change, 'new');
             const oldVal =

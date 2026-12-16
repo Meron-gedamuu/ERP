@@ -10,6 +10,7 @@ import {
   ChangeDiffRow,
   formatFieldLabel,
   formatHistoryValue,
+  isHiddenMetadataKey,
   LegacyHistoryFallback,
   resolveChangeValue,
   SectionBlock,
@@ -94,6 +95,8 @@ export default function VoucherHistoryViewer({
             ([key, val]) =>
               key !== 'headerChanges' &&
               key !== 'lineItemChanges' &&
+              key !== 'data' &&
+              !isHiddenMetadataKey(key) &&
               val !== undefined &&
               val !== null &&
               val !== ''
@@ -103,7 +106,9 @@ export default function VoucherHistoryViewer({
 
   const headerEntries =
     header && typeof header === 'object'
-      ? Object.entries(header).filter(([, value]) => value !== undefined && value !== null)
+      ? Object.entries(header).filter(
+          ([key, value]) => !isHiddenMetadataKey(key) && value !== undefined && value !== null
+        )
       : [];
 
   const hasHeaderChanges = headerEntries.length > 0;

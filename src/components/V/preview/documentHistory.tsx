@@ -53,10 +53,9 @@ function ChangeEntryCard({ entry }: { entry: VoucherHistoryEntry }) {
 
   const timestamp = metadata?.timestamp ?? entry.timestamp ?? entry.createdAt ?? entry.startTimStamp;
   const userName = metadata?.userName ?? entry.userName ?? entry.user_name ?? entry.user;
-  const branchName = metadata?.branchName ?? entry.branchName ?? entry.organizationUnitDefnDesc;
   const actionLabel = entry.action || 'UPDATE';
   const summaryText = entry.summary || entry.description || entry.remark || '';
-  const actorLine = [userName, branchName].filter(Boolean).join(' • ');
+  const actorLine = userName || '';
 
   return (
     <Box

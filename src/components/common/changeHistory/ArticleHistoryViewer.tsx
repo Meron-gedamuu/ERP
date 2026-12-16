@@ -6,6 +6,7 @@ import {
   formatHistoryValue,
   hasCollectionChanges,
   hasScalarChanges,
+  isHiddenMetadataKey,
   resolveChangeValue,
   ScalarSection,
   SectionBlock,
@@ -150,7 +151,7 @@ export default function ArticleHistoryViewer({
       {hasProfile && profile && (
         <SectionBlock title="Profile">
           {Object.entries(profile).map(([field, change]) => {
-            if (!change || typeof change !== 'object') return null;
+            if (isHiddenMetadataKey(field) || !change || typeof change !== 'object') return null;
             const rawOld = resolveChangeValue(change, 'old');
             const rawNew = resolveChangeValue(change, 'new');
             const oldVal =
@@ -172,7 +173,7 @@ export default function ArticleHistoryViewer({
       <SimpleSetSection
         title="Branch Assignments"
         collection={branches}
-        renderItem={(b) => (b.name ? `${b.name} (${b.code})` : b.code)}
+        renderItem={(b) => b.name || b.code}
         getKey={(b, idx, prefix) => `${b.code}-${prefix}-${idx}`}
       />
 
@@ -186,7 +187,7 @@ export default function ArticleHistoryViewer({
       <SimpleSetSection
         title="Object States"
         collection={objectStates}
-        renderItem={(s) => (s.name ? `${s.name} (${s.code})` : s.code)}
+        renderItem={(s) => s.name || s.code}
         getKey={(s, idx, prefix) => `${s.code}-${prefix}-${idx}`}
       />
 
