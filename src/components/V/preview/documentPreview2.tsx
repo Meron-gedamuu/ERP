@@ -32,6 +32,8 @@ import getDocumentStates from '../../../api/document/getDocumentStateList';
 import { BranchContext } from '../../context/branchContext';
 import useSmallScreen from '../../../Utils/hooks/useSmallScreen';
 import getConfiguration from '../../../api/common/getConfigurationSetting';
+import FilterListIcon from '@mui/icons-material/FilterList';
+import { formatLineItemQuantity, formatUomConversionHistory } from './uomConversionUtils';
 import { Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
 import PaidIcon from '@mui/icons-material/Paid';
 import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
@@ -178,6 +180,14 @@ interface previewProps {
      enabled:Boolean(activeBranch)
     })
     const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = configuration?.at(0)?.currentValue
+    const { data: uomPrintConfig } = useQuery({
+      queryKey: ['configuration_settings', dId, 'PRINT_DEFAULT_UOM_ONLY'],
+      queryFn: () => getConfiguration({ reference: String(dId), attribute: 'PRINT_DEFAULT_UOM_ONLY' }),
+      enabled: Boolean(activeBranch && dId),
+    })
+    const printDefaultUomOnly = String(uomPrintConfig?.at(0)?.currentValue ?? '').trim().toLowerCase() === 'true'
+    const [showConvertedQty, setShowConvertedQty] = useState(false)
+    const effectiveShowConvertedQty = !printDefaultUomOnly && showConvertedQty
 
     // for credit settlement of credit goods recieving
 
@@ -518,6 +528,20 @@ else {
               </Typography>
             </Button>
             <Divider orientation="vertical" variant="middle" flexItem />
+            {!printDefaultUomOnly && (
+              <>
+                <Tooltip title={showConvertedQty ? 'Hide Converted Quantity' : 'Show Converted Quantity'}>
+                  <IconButton
+                    onClick={() => setShowConvertedQty((prev) => !prev)}
+                    aria-label="Filter converted quantity"
+                    size="small"
+                  >
+                    <FilterListIcon color={showConvertedQty ? 'primary' : 'inherit'} fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+                <Divider orientation="vertical" variant="middle" flexItem />
+              </>
+            )}
               {
                 dId === '127' && paymentDue > 0  && (
                   <Button
@@ -597,6 +621,7 @@ else {
                isFromPreparation={origin === 'documentCreation'}
                providedDocumentCode={providedDocumentCode}
                printValues={printValues}
+               showConvertedQty={effectiveShowConvertedQty}
                />
               </Box>
               </Paper>
@@ -873,6 +898,7 @@ function PreviewBoddy(
     printValues,
     isFromPreparation,
     providedDocumentCode,
+    showConvertedQty = false,
   }
   :
   ({
@@ -880,7 +906,8 @@ function PreviewBoddy(
     documentAttachment:any,
     companyInfo:any,
     isFromPreparation:boolean,
-    providedDocumentCode?:string
+    providedDocumentCode?:string,
+    showConvertedQty?: boolean,
   })){
   const theme = useTheme()
   const Zamount =       documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Z')?.number
@@ -1280,17 +1307,15 @@ size='small'
           <Typography
           variant='body2'
           >
-          {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
+          {formatLineItemQuantity(lt, showConvertedQty)}
           </Typography>
            {
-            lt?.conversion && (
+            formatUomConversionHistory(lt?.uomConversionHistory, showConvertedQty) && (
               <Typography
               variant='body2'
               textTransform={'lowercase'}
             >
-              {
-                `[${lt?.conversion?.balance} ${lt?.conversion?.defaultUomDescription}]`
-              }
+              {formatUomConversionHistory(lt?.uomConversionHistory, showConvertedQty)}
             </Typography>
             )
            }

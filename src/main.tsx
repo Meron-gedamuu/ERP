@@ -16,6 +16,7 @@ import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-qu
 import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import AuthLayout from './components/layout/authLayout';
+import LandingPageRedirect from './components/common/LandingPageRedirect';
 import Loading from './components/common/loading';
 import NonLineItemDocumentForm from './routes/v/nonLIneItemDocumentPrepareForm';
 import registerServiceWorker from './registerServiceWorker';
@@ -120,7 +121,7 @@ const router = createBrowserRouter(
       children: [
         {
           index: true,
-          element: <Index />,
+          element: <LandingPageRedirect><Index /></LandingPageRedirect>,
         },
 
         {

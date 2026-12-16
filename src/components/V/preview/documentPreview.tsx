@@ -33,6 +33,9 @@ import getDocumentStates from '../../../api/document/getDocumentStateList';
 import InitializeDocument from '../../../api/document/initializeDocument';
 import { BranchContext } from '../../context/branchContext';
 import useSmallScreen from '../../../Utils/hooks/useSmallScreen';
+import FilterListIcon from '@mui/icons-material/FilterList';
+import getConfiguration from '../../../api/common/getConfigurationSetting';
+import { formatLineItemQuantity, formatUomConversionHistory } from './uomConversionUtils';
 // import Html2Pdf from 'js-html2pdf';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
@@ -135,6 +138,16 @@ const DocumentPreview = (props: previewProps) => {
   };
   const isVoid = documentAttachmentInfo?.voucher_data?.isVoid
   const isIssued = documentAttachmentInfo?.voucher_data?.isIssued
+  const { activeBranch } = React.useContext(BranchContext)
+  const dId = providedDocumentCode || documentAttachmentInfo?.voucher_data?.voucherDefinition || sampleDocuments?.find((sample: any) => sample.name === documentTitle?.replace(/-/g, ' '))?.voucherDef
+  const { data: uomPrintConfig } = useQuery({
+    queryKey: ['configuration_settings', dId, 'PRINT_DEFAULT_UOM_ONLY'],
+    queryFn: () => getConfiguration({ reference: String(dId), attribute: 'PRINT_DEFAULT_UOM_ONLY' }),
+    enabled: Boolean(activeBranch && dId),
+  })
+  const printDefaultUomOnly = String(uomPrintConfig?.at(0)?.currentValue ?? '').trim().toLowerCase() === 'true'
+  const [showConvertedQty, setShowConvertedQty] = useState(false)
+  const effectiveShowConvertedQty = !printDefaultUomOnly && showConvertedQty
   return (
     <Box
       sx={{
@@ -328,6 +341,20 @@ const DocumentPreview = (props: previewProps) => {
                   </Typography>
                 </Button>
                 <Divider orientation="vertical" variant="middle" flexItem />
+                {!printDefaultUomOnly && (
+                  <>
+                    <Tooltip title={showConvertedQty ? 'Hide Converted Quantity' : 'Show Converted Quantity'}>
+                      <IconButton
+                        onClick={() => setShowConvertedQty((prev) => !prev)}
+                        aria-label="Filter converted quantity"
+                        size="small"
+                      >
+                        <FilterListIcon color={showConvertedQty ? 'primary' : 'inherit'} fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                    <Divider orientation="vertical" variant="middle" flexItem />
+                  </>
+                )}
               </Box>
               <Divider />
               <Box
@@ -376,6 +403,7 @@ const DocumentPreview = (props: previewProps) => {
                       isFromPreparation={origin === 'documentCreation'}
                       providedDocumentCode={providedDocumentCode}
                       printValues={printValues}
+                      showConvertedQty={effectiveShowConvertedQty}
                     />
                   </Box>
                 </Paper>
@@ -405,6 +433,7 @@ function PreviewBoddy(
     isFromPreparation,
     providedDocumentCode,
     printValues,
+    showConvertedQty = false,
   }
     :
     ({
@@ -413,7 +442,8 @@ function PreviewBoddy(
       companyInfo: any,
       isFromPreparation: boolean,
       providedDocumentCode?: string,
-      printValues: 'None' | 'UnitAmountOnly' | 'SubtotalOnly'
+      printValues: 'None' | 'UnitAmountOnly' | 'SubtotalOnly',
+      showConvertedQty?: boolean,
 
     })) {
   const theme = useTheme()
@@ -778,17 +808,15 @@ function PreviewBoddy(
                         <Typography
                           variant='body2'
                         >
-                          {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
+                          {formatLineItemQuantity(lt, showConvertedQty)}
                         </Typography>
                         {
-                          lt?.conversion && (
+                          formatUomConversionHistory(lt?.uomConversionHistory, showConvertedQty) && (
                             <Typography
                               variant='body2'
                               textTransform={'lowercase'}
                             >
-                              {
-                                `[${lt?.conversion?.balance} ${lt?.conversion?.defaultUomDescription}]`
-                              }
+                              {formatUomConversionHistory(lt?.uomConversionHistory, showConvertedQty)}
                             </Typography>
                           )
                         }

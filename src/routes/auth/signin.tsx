@@ -13,7 +13,8 @@ import CustomAlert from '../../components/common/alert';
 import { FadingBalls } from "react-cssfx-loading";
 import { useTheme } from '@mui/material/styles';
 import Stack from '@mui/material/Stack';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { getConfiguredLandingPage } from '../../Utils/landingPage';
 function Copyright(props: any) {
   return (
     <Typography variant="body2" sx={{ color: 'white' }} align="center" {...props}>
@@ -63,7 +64,7 @@ export default function Signin() {
   const mutation = useMutation({
     mutationFn: loginUser,
     //networkMode:'always',
-    onSuccess: (response: any) => {
+    onSuccess: async (response: any) => {
       localStorage.setItem('token', response?.data?.token)
       localStorage.setItem('code', response?.data?.user?.code)
       localStorage.setItem('userName', response?.data?.user?.userName)
@@ -72,8 +73,17 @@ export default function Signin() {
       localStorage.setItem('userDocuments', JSON.stringify(response?.data?.user_privilage))
       const params = new URLSearchParams(location.search)
       const redirect = params.get('redirect')
-      window.location.href = redirect || '/'
-      // navigate('/');
+      if (redirect && redirect !== '/' && redirect.startsWith('/') && !redirect.startsWith('//')) {
+        window.location.href = redirect
+        return
+      }
+      const userRole = response?.data?.user?.role
+      const roleCode = typeof userRole === 'string' ? userRole : userRole?.code
+      const landingPage = await getConfiguredLandingPage({
+        userCode: response?.data?.user?.code,
+        roleCode: roleCode ?? null,
+      })
+      window.location.href = landingPage || '/'
     },
     onError: () => {
       setNotificationSnackbarOpen(true)

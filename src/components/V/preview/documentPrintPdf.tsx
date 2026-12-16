@@ -6,6 +6,7 @@ import TaxEnums from '../../../Utils/taxEnums'
 import convertToWords from '../../../Utils/towords'
 import groupByName from '../../../Utils/groupDocumentExtns'
 import { getDocumentPalette } from './documentBrandColors'
+import { formatLineItemQuantity, formatUomConversionHistory } from './uomConversionUtils'
 
 Font.registerHyphenationCallback((word) => [word])
 dayjs.extend(utc)
@@ -828,20 +829,11 @@ function money(value: number | undefined | null) {
 }
 
 function qtyLabel(item: any, showConvertedQty?: boolean) {
-  if (showConvertedQty && Array.isArray(item?.lineitemConversions) && item.lineitemConversions.length > 0) {
-    return `${item.lineitemConversions.map((q: any) => `${q.quantity} ${String(q.uomDescription || '').toLowerCase()}`).join(', ')} [${item.quantity} ${String(item.unit || '').toLowerCase()}]`
-  }
-  return `${item?.quantity ?? ''} ${String(item?.unit || '').toLowerCase()}`.trim()
+  return formatLineItemQuantity(item, showConvertedQty)
 }
 
 function formatConversionSuffix(item: any, showConvertedQty?: boolean): string {
-  if (!showConvertedQty || !item?.conversion) return ''
-  const balance = item.conversion?.balance
-  const defaultUom = item.conversion?.defaultUomDescription
-  if (balance === undefined || balance === null || balance === '' || !defaultUom) {
-    return ''
-  }
-  return `[${balance} ${String(defaultUom).toLowerCase()}]`
+  return formatUomConversionHistory(item?.uomConversionHistory, showConvertedQty) || ''
 }
 
 function itemDescription(item: any, showItemCodeInsteadOfName?: boolean) {
