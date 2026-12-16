@@ -12,7 +12,7 @@ import Logout from '@mui/icons-material/Logout';
 import sideNavs from '../Utils/sideNavigations';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import Collapse from '@mui/material/Collapse';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import getConsigneesForDocumentBrowser from '../api/consignees/getConsigneesForDocumentBrowser';
 import { Autocomplete, Avatar, Divider, List, ListItemButton, ListItemText, Modal, Paper, Popover, Skeleton, Stack, TextField, Tooltip } from '@mui/material';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
@@ -81,6 +81,7 @@ const SidebarNavItem: React.FC<SidebarNavItemProps> = ({
   closeExpanded
 }) => {
   const theme = useTheme();
+  const queryClient = useQueryClient();
   const [isHovered, setIsHovered] = React.useState(false);
 
   if (item.hidden) return null;
@@ -294,6 +295,7 @@ const NotificationBadge = styled(Badge)`
 export default function Root() {
   const { setActiveBranch, setCompanyDetail, setUserDetail, userDetail: userDetailContext, companyDetail, activeBranch } = useContext(BranchContext)
   const theme = useTheme();
+  const queryClient = useQueryClient();
   const userLoggedIn = localStorage.getItem('code')
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const { smallScreen } = useSmallScreen()
@@ -677,7 +679,16 @@ export default function Root() {
   }, [companyInfo])
 
   React.useEffect(() => {
+    const registerSocketUser = () => {
+      const userCode = userDetail?.at(0)?.usercode
+      if (userCode) {
+        socket.emit('register', userCode)
+      }
+    }
+
     socket.connect();
+    socket.on('connect', registerSocketUser);
+    registerSocketUser();
     if (typeof Notification !== 'undefined') {
       if (Notification.permission !== 'granted' && Notification.permission !== 'denied') {
         Notification.requestPermission()
@@ -688,6 +699,18 @@ export default function Root() {
     }
     socket.on('notification', (message) => {
       console.log('message recieved', message)
+
+      if (message && message.code) {
+        queryClient.setQueryData(['get_notifications'], (prev: any) => {
+          const existing = Array.isArray(prev) ? prev : [];
+          if (existing.some((item: any) => String(item?.code) === String(message.code))) {
+            return existing;
+          }
+          return [message, ...existing];
+        });
+      } else {
+        queryClient.invalidateQueries({ queryKey: ['get_notifications'] });
+      }
 
       // Play notification sound
       const playNotificationSound = () => {
@@ -716,7 +739,7 @@ export default function Root() {
 
       const documentDetail = sampleDocuments?.find((sample: any) => sample?.voucherDef == message?.reference)
       const date = message?.createdAt
-      if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+      if (documentDetail?.name && "serviceWorker" in navigator && navigator.serviceWorker.controller) {
         navigator.serviceWorker.controller.postMessage({
           type: "NEW_MESSAGE",
           payload: {
@@ -728,6 +751,7 @@ export default function Root() {
       }
     })
     return () => {
+      socket.off('connect')
       socket.off('notification')
       socket.disconnect();
     }

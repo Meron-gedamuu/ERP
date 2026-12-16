@@ -64,6 +64,7 @@ import { ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import PlanASalesImport from '../../components/V/planASalesImport';
 import ConsumptionAnomalies from '../../components/V/consumptionAnomalies';
 import DocumentCardView from '../../components/V/documentCardView';
+import { markDocumentNotificationsAsSeen } from '../../api/notification/updateSeen';
 import formatToBirr from '../../Utils/formatInBirr';
 import { formatCurrency, formatNumber } from '../../Utils/formatNumber';
 // Module augmentation for Custom Toolbar props
@@ -591,6 +592,7 @@ export default function DocumentBrowser() {
                         setShowDocumentDetail(true)
                         addSearchParam('detailOpen', 'true')
                         addSearchParam('selectedDocument', code.trim())
+                        markDocumentNotificationsAsSeen(queryClient, code.trim())
                       }}
                       style={{
                         color: 'inherit',
@@ -1089,6 +1091,7 @@ export default function DocumentBrowser() {
                     addSearchParam('selectedDocument', `${params.row.voucherCode}`)
                     setDocumentToPreview(params.row.voucherCode)
                     setDocumentIdToPreview(params.row.voucherDefinition)
+                    markDocumentNotificationsAsSeen(queryClient, params.row.voucherCode)
                   }}
                   slotProps={
                     {
@@ -1179,6 +1182,7 @@ export default function DocumentBrowser() {
                     addSearchParam('detailOpen', `${true}`)
                     addSearchParam('selectedDocument', `${row.voucherCode}`)
                     setDocumentIdToPreview(row.voucherDefinition)
+                    markDocumentNotificationsAsSeen(queryClient, row.voucherCode)
                   }}
                   getRowSx={(row: any) => ({
                     color: row?.color ? row?.color?.toLowerCase() : 'inherit',
@@ -1208,6 +1212,7 @@ export default function DocumentBrowser() {
                     addSearchParam('detailOpen', `${true}`);
                     addSearchParam('selectedDocument', `${row.voucherCode}`);
                     setDocumentIdToPreview(row.voucherDefinition);
+                    markDocumentNotificationsAsSeen(queryClient, row.voucherCode);
                   }}
                   getRowSx={(row: any) => ({
                     color: row?.color ? row?.color?.toLowerCase() : 'inherit',
@@ -1263,6 +1268,7 @@ export default function DocumentBrowser() {
                     setShowDocumentDetail(true);
                     addSearchParam('detailOpen', 'true');
                     addSearchParam('selectedDocument', code.trim());
+                    markDocumentNotificationsAsSeen(queryClient, code.trim());
                   }}
                 />
               )}

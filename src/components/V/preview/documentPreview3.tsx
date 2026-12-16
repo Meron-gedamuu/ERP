@@ -59,6 +59,7 @@ import ReadyMixBatchReport from '../../common/readyMixBatchReport';
 import { TransitionProps } from '@mui/material/transitions';
 import { motion, AnimatePresence } from 'framer-motion'
 import DeliveryDetailsModal, { StoreAssignment } from '../../DeliveryDetailsModal';
+import { markDocumentNotificationsAsSeen } from '../../../api/notification/updateSeen';
 import { i } from 'framer-motion/dist/types.d-BJcRxCew';
 import groupByVariationDescription from '../../../Utils/groupSeLineitemVariations';
 const Transition = React.forwardRef(function Transition(
@@ -1201,6 +1202,11 @@ const DocumentPreview3 = (props: previewProps) => {
       }
     }
   }, [documentAttachmentInfo])
+  useEffect(() => {
+    if (documentCode) {
+      markDocumentNotificationsAsSeen(queryClient, documentCode)
+    }
+  }, [documentCode, queryClient])
   useEffect(() => {
     if (documentAttachmentInfo?.voucher_data?.voucherDefinition) {
       setDId(String(documentAttachmentInfo?.voucher_data?.voucherDefinition))
