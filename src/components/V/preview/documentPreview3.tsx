@@ -35,7 +35,7 @@ import uploadAttachment from '../../../api/common/uploadAttachment';
 import HideSourceIcon from '@mui/icons-material/HideSource';
 import PreviewBody from './previewBody';
 import { DocumentPrintPdf, downloadDocumentPdf, getDefaultDocumentLogoUrl, isMobileEnvironment, isValidDocumentNumber, openOrShareDocumentPdf, printDocumentPdf, resolveDocumentPrintImages } from './documentPrintPdf';
-import { getDocumentTemplate } from './templates/registry';
+import { resolveDocumentTemplate } from './templates/registry';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import DownloadIcon from '@mui/icons-material/Download';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
@@ -184,10 +184,6 @@ const DocumentPreview3 = (props: previewProps) => {
     enabled: Boolean(localStorage.getItem('code'))
   })
   const documentPalette = getDocumentPalette(brandingDetails)
-  const activeTemplate = getDocumentTemplate(brandingDetails?.documentTemplate)
-  const ActivePreviewBody = activeTemplate.Body
-  const ActivePreviewFooter = activeTemplate.Footer
-  const ActiveDocumentPdf = activeTemplate.Pdf
   const { data: printImages } = useQuery({
     queryKey: ['document_print_images_v8', brandingDetails?.documentLogoUrl, brandingDetails?.headerImageUrl, brandingDetails?.stampUrl, brandingDetails?.footerImageUrl, isEmbasku, isEmbaskuDomain],
     queryFn: () => resolveDocumentPrintImages({
@@ -227,6 +223,25 @@ const DocumentPreview3 = (props: previewProps) => {
     queryFn: () => getConfiguration({ reference: String(documentAttachmentInfo?.voucher_data?.voucherDefinition) }),
     enabled: Boolean(activeBranch) && documentAttachmentInfoSuccess
   })
+  const currentVoucherDef = documentAttachmentInfo?.voucher_data?.voucherDefinition
+    ? String(documentAttachmentInfo.voucher_data.voucherDefinition)
+    : (providedDocumentDef ? String(providedDocumentDef) : dId)
+  const { data: documentTemplateConfig } = useQuery({
+    queryKey: ['default_template_config', currentVoucherDef],
+    queryFn: () => getConfiguration({ reference: 'default_template', attribute: String(currentVoucherDef) }),
+    enabled: Boolean(currentVoucherDef),
+  })
+  const assignedTemplateValue = Array.isArray(documentTemplateConfig)
+    ? (
+        documentTemplateConfig.find(
+          (conf: any) => String(conf?.attribute ?? conf?.attributeDefinition ?? '') === String(currentVoucherDef)
+        ) ?? documentTemplateConfig[0]
+      )?.currentValue
+    : undefined
+  const activeTemplate = resolveDocumentTemplate(assignedTemplateValue, brandingDetails?.documentTemplate)
+  const ActivePreviewBody = activeTemplate.Body
+  const ActivePreviewFooter = activeTemplate.Footer
+  const ActiveDocumentPdf = activeTemplate.Pdf
   const { data: attachmentFolders, isLoading: atachmentFoldersLoading } = useQuery({
     queryKey: ['get_Attachment_folders',],
     queryFn: () => getLookups('Attachment Folder', 'CoMP000000003'),

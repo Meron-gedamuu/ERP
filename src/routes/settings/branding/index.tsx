@@ -17,7 +17,19 @@ import {
     Card,
     CardContent,
     Switch,
-    FormControlLabel
+    FormControlLabel,
+    Autocomplete,
+    Chip,
+    MenuItem,
+    Select,
+    FormControl,
+    InputLabel,
+    Table,
+    TableBody,
+    TableCell,
+    TableContainer,
+    TableHead,
+    TableRow
 } from '@mui/material';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useDropzone } from 'react-dropzone';
@@ -37,7 +49,10 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 // APIs
 import getBrandingDetails from '../../../api/settings/branding/getBrandingDetails';
 import updateBrandingDetails from '../../../api/settings/branding/updateBrandingDetails';
-import { DOCUMENT_TEMPLATES } from '../../../components/V/preview/templates/registry';
+import getActiveDocumentDefinitions from '../../../api/common/getActiveDocumentDefinitions';
+import getConfiguration from '../../../api/common/getConfigurationSetting';
+import setConfiguraton from '../../../api/configuration/setConfiguration';
+import { DOCUMENT_TEMPLATES, resolveDocumentTemplateIndex } from '../../../components/V/preview/templates/registry';
 import type { DocumentTemplateId } from '../../../components/V/preview/templates/shared/types';
 
 // Types
@@ -342,6 +357,103 @@ export default function Branding() {
         queryFn: () => getBrandingDetails(),
         enabled: Boolean(userLoggedIn),
     });
+
+    const { data: voucherDefinitionsData = [], isLoading: isDocDefsLoading } = useQuery({
+        queryKey: ['voucherDefinitions'],
+        queryFn: () => getActiveDocumentDefinitions(),
+        staleTime: Infinity,
+        enabled: Boolean(userLoggedIn),
+    });
+
+    const { data: defaultTemplateConfigs = [], isLoading: isDocTemplateConfigLoading } = useQuery({
+        queryKey: ['default_template_config'],
+        queryFn: () => getConfiguration({ reference: 'default_template' }),
+        enabled: Boolean(userLoggedIn),
+    });
+
+    const documentTypeOptions = React.useMemo(() => {
+        if (!Array.isArray(voucherDefinitionsData)) return [];
+        return voucherDefinitionsData
+            .flatMap((group: any) =>
+                (group?.voucherDefinitions || []).map((vDef: any) => ({
+                    code: String(vDef?.code ?? ''),
+                    name: String(vDef?.name ?? ''),
+                    group: String(group?.description ?? 'Documents'),
+                }))
+            )
+            .filter((item: any) => item.code && item.name);
+    }, [voucherDefinitionsData]);
+
+    const savedDocumentTemplates = React.useMemo(() => {
+        if (!Array.isArray(defaultTemplateConfigs)) return [];
+        return defaultTemplateConfigs
+            .map((conf: any) => {
+                const docCode = String(conf?.attribute ?? conf?.attributeDefinition ?? '').trim();
+                const rawValue = conf?.currentValue;
+                const tplIndex = resolveDocumentTemplateIndex(rawValue);
+                const matchedTemplate = tplIndex >= 0 ? DOCUMENT_TEMPLATES[tplIndex] : null;
+                const matchedDoc = documentTypeOptions.find((d: any) => d.code === docCode);
+                return {
+                    docCode,
+                    docName: matchedDoc?.name || docCode,
+                    docGroup: matchedDoc?.group || '',
+                    templateId: matchedTemplate?.id || '',
+                    templateName: matchedTemplate?.name || String(rawValue || ''),
+                };
+            })
+            .filter((item: any) => item.docCode && item.templateId);
+    }, [defaultTemplateConfigs, documentTypeOptions]);
+
+    const [selectedDocType, setSelectedDocType] = useState<{ code: string; name: string; group: string } | null>(null);
+    const [selectedDocTemplateId, setSelectedDocTemplateId] = useState<DocumentTemplateId | ''>('');
+
+    useEffect(() => {
+        if (!selectedDocType) {
+            setSelectedDocTemplateId('');
+            return;
+        }
+        const existing = savedDocumentTemplates.find((item: any) => item.docCode === selectedDocType.code);
+        setSelectedDocTemplateId((existing?.templateId as DocumentTemplateId) || '');
+    }, [selectedDocType, savedDocumentTemplates]);
+
+    const saveDocTemplateMutation = useMutation({
+        mutationFn: setConfiguraton,
+        onSuccess: () => {
+            toast.success('Document template assignment saved');
+            queryClient.invalidateQueries({ queryKey: ['default_template_config'] });
+        },
+        onError: (error: any) => {
+            toast.error(error?.message || 'Failed to save document template assignment');
+        },
+    });
+
+    const handleSaveDocTemplate = () => {
+        if (!selectedDocType || !selectedDocTemplateId) {
+            toast.error('Please select both a document type and a template');
+            return;
+        }
+        saveDocTemplateMutation.mutate([
+            {
+                reference: 'default_template',
+                remark: `Document template assignment for ${selectedDocType.name}`,
+                branch: '',
+                attributeDefinition: String(selectedDocType.code),
+                currentValue: selectedDocTemplateId,
+            },
+        ]);
+    };
+
+    const handleResetDocTemplate = (docCode: string, docName: string) => {
+        saveDocTemplateMutation.mutate([
+            {
+                reference: 'default_template',
+                remark: `Reset document template assignment for ${docName}`,
+                branch: '',
+                attributeDefinition: String(docCode),
+                currentValue: '',
+            },
+        ]);
+    };
 
     // Form States
     const [primaryColor, setPrimaryColor] = useState('#239B56');
@@ -778,6 +890,150 @@ export default function Branding() {
                                         );
                                     })}
                                 </Grid>
+                            </CardContent>
+                        </Card>
+
+                        {/* DOCUMENT-SPECIFIC TEMPLATE SETTINGS SECTION */}
+                        <Card variant="outlined" sx={{ borderRadius: '12px', borderColor: '#E5E7EB', overflow: 'visible' }}>
+                            <CardContent sx={{ p: 3 }}>
+                                <Typography variant="h6" sx={{ fontWeight: 650, color: '#1F2937', display: 'flex', alignItems: 'center', gap: 1, mb: 0.75 }}>
+                                    <ReceiptLongIcon color="primary" />
+                                    Document Template Settings
+                                </Typography>
+                                <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
+                                    Assign a specific template per document type across your company. Documents without an assignment use the organization default template.
+                                </Typography>
+
+                                <Grid container spacing={2} alignItems="flex-start">
+                                    <Grid item xs={12} sm={6}>
+                                        <Autocomplete
+                                            size="small"
+                                            options={documentTypeOptions}
+                                            loading={isDocDefsLoading}
+                                            groupBy={(option) => option.group}
+                                            getOptionLabel={(option) => option.name}
+                                            isOptionEqualToValue={(option, value) => option.code === value.code}
+                                            value={selectedDocType}
+                                            onChange={(_, newValue) => setSelectedDocType(newValue)}
+                                            renderInput={(params) => (
+                                                <TextField
+                                                    {...params}
+                                                    label="Document Type"
+                                                    placeholder="Select a document type..."
+                                                />
+                                            )}
+                                        />
+                                    </Grid>
+                                    <Grid item xs={12} sm={6}>
+                                        <FormControl fullWidth size="small" disabled={!selectedDocType}>
+                                            <InputLabel id="doc-specific-template-label">Assigned Template</InputLabel>
+                                            <Select
+                                                labelId="doc-specific-template-label"
+                                                value={selectedDocTemplateId}
+                                                label="Assigned Template"
+                                                onChange={(e) => setSelectedDocTemplateId(e.target.value as DocumentTemplateId)}
+                                            >
+                                                {DOCUMENT_TEMPLATES.map((tpl) => (
+                                                    <MenuItem key={tpl.id} value={tpl.id}>
+                                                        {tpl.name}
+                                                    </MenuItem>
+                                                ))}
+                                            </Select>
+                                        </FormControl>
+                                    </Grid>
+                                </Grid>
+
+                                <Stack direction="row" spacing={1.5} justifyContent="flex-end" sx={{ mt: 2 }}>
+                                    {selectedDocType && savedDocumentTemplates.some((item: any) => item.docCode === selectedDocType.code) && (
+                                        <Button
+                                            size="small"
+                                            variant="outlined"
+                                            color="inherit"
+                                            disabled={saveDocTemplateMutation.isPending}
+                                            onClick={() => handleResetDocTemplate(selectedDocType.code, selectedDocType.name)}
+                                            sx={{ textTransform: 'none', borderRadius: '8px' }}
+                                        >
+                                            Use Default
+                                        </Button>
+                                    )}
+                                    <Button
+                                        size="small"
+                                        variant="contained"
+                                        color="primary"
+                                        disabled={!selectedDocType || !selectedDocTemplateId || saveDocTemplateMutation.isPending}
+                                        startIcon={saveDocTemplateMutation.isPending ? <CircularProgress size={16} color="inherit" /> : <SaveIcon />}
+                                        onClick={handleSaveDocTemplate}
+                                        sx={{ textTransform: 'none', borderRadius: '8px', px: 2.5 }}
+                                    >
+                                        Save Assignment
+                                    </Button>
+                                </Stack>
+
+                                <Divider sx={{ my: 2.5 }} />
+
+                                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#111827', mb: 1.5 }}>
+                                    Configured Document Templates
+                                </Typography>
+
+                                {isDocTemplateConfigLoading ? (
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 2 }}>
+                                        <CircularProgress size={18} />
+                                        <Typography variant="caption" color="text.secondary">
+                                            Loading saved template assignments...
+                                        </Typography>
+                                    </Box>
+                                ) : savedDocumentTemplates.length === 0 ? (
+                                    <Typography variant="caption" color="text.secondary">
+                                        No document-specific template assignments configured yet.
+                                    </Typography>
+                                ) : (
+                                    <TableContainer sx={{ border: '1px solid #E5E7EB', borderRadius: '8px' }}>
+                                        <Table size="small">
+                                            <TableHead>
+                                                <TableRow sx={{ bgcolor: '#F9FAFB' }}>
+                                                    <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>Document Type</TableCell>
+                                                    <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>Assigned Template</TableCell>
+                                                    <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12 }}>Actions</TableCell>
+                                                </TableRow>
+                                            </TableHead>
+                                            <TableBody>
+                                                {savedDocumentTemplates.map((row: any) => (
+                                                    <TableRow
+                                                        key={row.docCode}
+                                                        hover
+                                                        sx={{ cursor: 'pointer' }}
+                                                        onClick={() => {
+                                                            const matched = documentTypeOptions.find((d: any) => d.code === row.docCode);
+                                                            setSelectedDocType(
+                                                                matched || { code: row.docCode, name: row.docName, group: row.docGroup || 'Documents' }
+                                                            );
+                                                            setSelectedDocTemplateId(row.templateId as DocumentTemplateId);
+                                                        }}
+                                                    >
+                                                        <TableCell sx={{ fontSize: 12.5 }}>
+                                                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                                                {row.docName}
+                                                            </Typography>
+                                                        </TableCell>
+                                                        <TableCell sx={{ fontSize: 12.5 }}>
+                                                            <Chip label={row.templateName} size="small" color="primary" variant="outlined" />
+                                                        </TableCell>
+                                                        <TableCell align="right" onClick={(e) => e.stopPropagation()}>
+                                                            <IconButton
+                                                                size="small"
+                                                                color="error"
+                                                                disabled={saveDocTemplateMutation.isPending}
+                                                                onClick={() => handleResetDocTemplate(row.docCode, row.docName)}
+                                                            >
+                                                                <DeleteIcon fontSize="small" />
+                                                            </IconButton>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </TableContainer>
+                                )}
                             </CardContent>
                         </Card>
                     </Stack>

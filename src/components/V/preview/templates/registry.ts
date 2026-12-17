@@ -68,13 +68,46 @@ export const DOCUMENT_TEMPLATES: DocumentTemplateEntry[] = [
   },
 ]
 
-const TEMPLATE_MAP: Record<string, DocumentTemplateEntry> = Object.fromEntries(
-  DOCUMENT_TEMPLATES.map((entry) => [entry.id, entry]),
-)
+export function resolveDocumentTemplateIndex(templateValue?: string | number | null): number {
+  if (templateValue === undefined || templateValue === null) {
+    return -1
+  }
+  const normalized = String(templateValue).trim()
+  if (!normalized) {
+    return -1
+  }
+  const byIdIndex = DOCUMENT_TEMPLATES.findIndex((entry) => entry.id === normalized)
+  if (byIdIndex >= 0) {
+    return byIdIndex
+  }
+  if (/^\d+$/.test(normalized)) {
+    const numericIndex = Number(normalized)
+    if (numericIndex >= 0 && numericIndex < DOCUMENT_TEMPLATES.length) {
+      return numericIndex
+    }
+  }
+  return -1
+}
 
 export function getDocumentTemplate(templateId?: string | null): DocumentTemplateEntry {
-  if (templateId && TEMPLATE_MAP[templateId]) {
-    return TEMPLATE_MAP[templateId]
+  const index = resolveDocumentTemplateIndex(templateId)
+  if (index >= 0) {
+    return DOCUMENT_TEMPLATES[index]
   }
   return DOCUMENT_TEMPLATES[2]
+}
+
+export function resolveDocumentTemplate(
+  assignedTemplate?: string | number | null,
+  fallbackTemplate?: string | number | null,
+): DocumentTemplateEntry {
+  const assignedIndex = resolveDocumentTemplateIndex(assignedTemplate)
+  if (assignedIndex >= 0) {
+    return DOCUMENT_TEMPLATES[assignedIndex]
+  }
+  const fallbackIndex = resolveDocumentTemplateIndex(fallbackTemplate)
+  if (fallbackIndex >= 0) {
+    return DOCUMENT_TEMPLATES[fallbackIndex]
+  }
+  return getDocumentTemplate()
 }
