@@ -67,6 +67,7 @@ import getStudentPaymentReport, {
 import NoReportDataFound from "../documentReport/noReportData";
 import DocumentPreview3 from "../../../components/V/preview/documentPreview3";
 import { DrawerHeader, drawerStateContext, drawerWidth } from "../../root";
+import { BranchContext } from "../../../components/context/branchContext";
 
 // Format helper functions
 function formatCurrency(amount?: number | null): string {
@@ -245,7 +246,14 @@ export default function StudentPaymentReport() {
     const theme = useTheme();
     const componentRef = useRef<HTMLDivElement | null>(null);
     const { open: navDrawerOpened } = useContext(drawerStateContext);
+    const { userDetail } = useContext(BranchContext);
     const isSmallScreen = useMediaQuery(theme.breakpoints.down("md"));
+
+    const userGslType = Number(userDetail?.gslType ?? userDetail?.person?.gslType);
+    const isVehicleLocked = userGslType === 15;
+    const assignedUserCode = String(
+        userDetail?.usercode ?? userDetail?.code ?? localStorage.getItem("code") ?? ""
+    ).trim();
 
     // Filter states
     const [month, setMonth] = useState<string>("ALL");
@@ -254,7 +262,9 @@ export default function StudentPaymentReport() {
     const [studentSearch, setStudentSearch] = useState<string>("");
     const [grade, setGrade] = useState<string>("");
     const [section, setSection] = useState<string>("");
-    const [vehicleCode, setVehicleCode] = useState<string>("");
+    const [vehicleCode, setVehicleCode] = useState<string>(() =>
+        isVehicleLocked ? assignedUserCode : ""
+    );
     const [paymentStatus, setPaymentStatus] = useState<PaymentStatusFilter>("ALL");
     const [detail, setDetail] = useState<boolean>(true);
 
@@ -273,6 +283,14 @@ export default function StudentPaymentReport() {
 
     // Fullscreen state
     const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+
+    // Auto-populate and lock Vehicle Code when gslType is 15
+    useEffect(() => {
+        if (isVehicleLocked && assignedUserCode) {
+            setVehicleCode(assignedUserCode);
+            setPage(0);
+        }
+    }, [isVehicleLocked, assignedUserCode]);
 
     // Allow Escape key to minimize/exit fullscreen mode
     useEffect(() => {
@@ -438,7 +456,7 @@ export default function StudentPaymentReport() {
         setStudentSearch("");
         setGrade("");
         setSection("");
-        setVehicleCode("");
+        setVehicleCode(isVehicleLocked ? assignedUserCode : "");
         setPaymentStatus("ALL");
         setDetail(true);
         setPage(0);
@@ -650,9 +668,22 @@ export default function StudentPaymentReport() {
                             placeholder="e.g. CAR-001"
                             value={vehicleCode}
                             onChange={(e) => {
+                                if (isVehicleLocked) return;
                                 setVehicleCode(e.target.value);
                                 setPage(0);
                             }}
+                            InputProps={{
+                                readOnly: isVehicleLocked,
+                            }}
+                            sx={
+                                isVehicleLocked
+                                    ? {
+                                          "& .MuiInputBase-root": {
+                                              bgcolor: "action.hover",
+                                          },
+                                      }
+                                    : undefined
+                            }
                         />
                     </Grid>
 

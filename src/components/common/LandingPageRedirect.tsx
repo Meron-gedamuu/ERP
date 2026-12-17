@@ -12,13 +12,17 @@ interface LandingPageRedirectProps {
 export default function LandingPageRedirect({ children }: LandingPageRedirectProps) {
   const { userDetail, companyDetail } = useContext(BranchContext);
   const userCode = localStorage.getItem('code');
+  const roleCode =
+    typeof userDetail?.role === 'string'
+      ? userDetail.role
+      : userDetail?.role?.code ?? null;
 
   const { data: landingPage, isLoading } = useQuery({
-    queryKey: ['landing_page_redirect', userCode, userDetail?.role?.code ?? null, companyDetail?.code ?? null],
+    queryKey: ['landing_page_redirect', userCode, roleCode, companyDetail?.code ?? null],
     queryFn: () =>
       getConfiguredLandingPage({
         userCode,
-        roleCode: userDetail?.role?.code ?? null,
+        roleCode,
         companyCode: companyDetail?.code ?? null,
       }),
     enabled: Boolean(userCode),

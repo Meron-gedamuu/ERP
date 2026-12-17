@@ -101,7 +101,18 @@ function normalizeLabel(value: string): string {
  */
 export function resolveLandingPageRoute(currentValue: unknown): string {
   if (typeof currentValue !== 'string') return '/';
-  const trimmed = currentValue.trim();
+  const rawTrimmed = currentValue.trim();
+  if (!rawTrimmed || rawTrimmed === '/') return '/';
+
+  let trimmed = rawTrimmed;
+  if (/^https?:\/\//i.test(rawTrimmed)) {
+    try {
+      const parsedUrl = new URL(rawTrimmed);
+      trimmed = `${parsedUrl.pathname || '/'}${parsedUrl.search || ''}`;
+    } catch {
+      return '/';
+    }
+  }
   if (!trimmed || trimmed === '/') return '/';
 
   const accessList = safeParseArray('access');
@@ -153,10 +164,11 @@ export function resolveLandingPageRoute(currentValue: unknown): string {
 
     // Allow nested known routes like /reports/:reportType if user has report access
     if (pathname.toLowerCase().startsWith('/reports/')) {
-      const hasReportAccess = hasAccessPermission(
-        ['Stock Management Report', 'Voucher Report'],
-        accessList
-      );
+      const requiredReportAccess =
+        pathname.toLowerCase() === '/reports/studentpaymentreport'
+          ? ['Student Payment Report', 'Stock Management Report', 'Voucher Report']
+          : ['Stock Management Report', 'Voucher Report'];
+      const hasReportAccess = hasAccessPermission(requiredReportAccess, accessList);
       return hasReportAccess ? `${pathname}${searchSuffix}` : '/';
     }
 
@@ -200,9 +212,22 @@ async function fetchLandingPageValueForReference(reference?: string | null): Pro
       reference: String(reference),
       attribute: 'Landing Page',
     });
-    if (Array.isArray(data) && data.length > 0) {
+    const configList = Array.isArray(data)
+      ? data
+      : Array.isArray(data?.configuration)
+        ? data.configuration
+        : data && typeof data === 'object' && data?.attribute === 'Landing Page'
+          ? [data]
+          : [];
+    if (configList.length > 0) {
       const entry =
-        data.find((item: any) => item?.attribute === 'Landing Page') ?? data[0];
+        configList.find(
+          (item: any) =>
+            item?.attribute === 'Landing Page' &&
+            (!item?.reference || String(item.reference) === String(reference))
+        ) ??
+        configList.find((item: any) => item?.attribute === 'Landing Page') ??
+        configList[0];
       const value = entry?.currentValue;
       if (typeof value === 'string' && value.trim().length > 0) {
         return value.trim();
@@ -241,7 +266,8 @@ export async function getConfiguredLandingPage(context?: LandingPageContext): Pr
     try {
       const detail = await getUserDetail({ userCode });
       const userObj = Array.isArray(detail) ? detail[0] : detail;
-      roleCode = userObj?.role?.code ?? null;
+      const rawRole = userObj?.role;
+      roleCode = typeof rawRole === 'string' ? rawRole : rawRole?.code ?? null;
     } catch {
       roleCode = null;
     }
