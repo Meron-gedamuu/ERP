@@ -330,7 +330,11 @@ export default function NewDocumentReport() {
         }
       } else if (isShowAll) {
         // Show All sends broad date coverage so backend validator is satisfied and all records return
-        if (selectedReportType?.key === 'summerizedByUser' || selectedReportType?.key === 'categorizedByUserAndSummerizedByItem') {
+        if (
+          selectedReportType?.key === 'summerizedByUser' ||
+          selectedReportType?.key === 'categorizedByUserAndSummerizedByItem' ||
+          isDailySales
+        ) {
           effectiveStartDate = '1970-01-01 00:00:00';
           effectiveEndDate = '2099-12-31 23:59:59';
         } else {
