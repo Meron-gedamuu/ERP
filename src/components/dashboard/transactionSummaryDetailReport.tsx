@@ -52,7 +52,7 @@ export default function TransactionSummaryDetailReport(props: ITransactionSummar
     })
 
     const { data: reportData, isFetching } = useQuery({
-        queryKey: ['documentReport'],
+        queryKey: ['documentReport', dDef, startDate, endDate],
         queryFn: () => getDocumentReports({
             voucherDefinition: dDef,
             path: 'categorizedAndSummarizedByArticle',

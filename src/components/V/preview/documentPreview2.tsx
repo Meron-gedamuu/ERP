@@ -1310,12 +1310,12 @@ size='small'
           {formatLineItemQuantity(lt, showConvertedQty)}
           </Typography>
            {
-            formatUomConversionHistory(lt?.uomConversionHistory, showConvertedQty) && (
+            formatUomConversionHistory(lt?.uomConversionHistory, showConvertedQty, lt) && (
               <Typography
               variant='body2'
               textTransform={'lowercase'}
             >
-              {formatUomConversionHistory(lt?.uomConversionHistory, showConvertedQty)}
+              {formatUomConversionHistory(lt?.uomConversionHistory, showConvertedQty, lt)}
             </Typography>
             )
            }

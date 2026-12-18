@@ -833,7 +833,7 @@ function qtyLabel(item: any, showConvertedQty?: boolean) {
 }
 
 function formatConversionSuffix(item: any, showConvertedQty?: boolean): string {
-  return formatUomConversionHistory(item?.uomConversionHistory, showConvertedQty) || ''
+  return formatUomConversionHistory(item?.uomConversionHistory, showConvertedQty, item) || ''
 }
 
 function itemDescription(item: any, showItemCodeInsteadOfName?: boolean) {

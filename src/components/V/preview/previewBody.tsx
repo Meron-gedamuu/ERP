@@ -200,8 +200,13 @@ function LineItemAmountCell({ label, value }: { label: string, value?: React.Rea
     </Box>
   )
 }
-function formatConversionLabel(uomConversionHistory: any, showConvertedQty?: boolean): string | undefined {
-  return formatUomConversionHistory(uomConversionHistory, showConvertedQty)
+function formatConversionLabel(
+  uomConversionHistory: any,
+  showConvertedQty?: boolean,
+  item?: any,
+  overrideQuantity?: unknown
+): string | undefined {
+  return formatUomConversionHistory(uomConversionHistory, showConvertedQty, item, overrideQuantity)
 }
 
 function formatQuantityLabel(item: any, showConvertedQty?: boolean, overrideQuantity?: unknown): string {
@@ -1222,7 +1227,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                     index={index + 1}
                                     item={lt}
                                     quantityLabel={formatQuantityLabel(lt, showConvertedQty, quantity)}
-                                    conversionLabel={formatConversionLabel(lt?.uomConversionHistory, showConvertedQty)}
+                                    conversionLabel={formatConversionLabel(lt?.uomConversionHistory, showConvertedQty, lt, quantity)}
                                     printArticleCode={printArticleCode}
                                     showItemCodeInsteadOfName={showItemCodeInsteadOfName}
                                     showOnlyGrandTotal={showOnlyGrandTotal}
@@ -1249,7 +1254,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                         index="sub"
                                         item={{ ...rLineitem, articleName: rLineitem?.name }}
                                         quantityLabel={formatQuantityLabel(rLineitem, showConvertedQty)}
-                                        conversionLabel={formatConversionLabel(rLineitem?.uomConversionHistory, showConvertedQty)}
+                                        conversionLabel={formatConversionLabel(rLineitem?.uomConversionHistory, showConvertedQty, rLineitem)}
                                         printValues={printValues}
                                         hideVatColumn={hideVatColumn}
                                         highlight="sub"
@@ -1272,7 +1277,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                               index={index + 1}
                               item={lt}
                               quantityLabel={formatQuantityLabel(lt, showConvertedQty)}
-                              conversionLabel={formatConversionLabel(lt?.uomConversionHistory, showConvertedQty)}
+                              conversionLabel={formatConversionLabel(lt?.uomConversionHistory, showConvertedQty, lt)}
                               printArticleCode={printArticleCode}
                               showItemCodeInsteadOfName={showItemCodeInsteadOfName}
                               showOnlyGrandTotal={showOnlyGrandTotal}
@@ -1315,7 +1320,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                   index="sub"
                                   item={{ ...rLineitem, articleName: rLineitem?.name }}
                                   quantityLabel={formatQuantityLabel(rLineitem, showConvertedQty)}
-                                  conversionLabel={formatConversionLabel(rLineitem?.uomConversionHistory, showConvertedQty)}
+                                  conversionLabel={formatConversionLabel(rLineitem?.uomConversionHistory, showConvertedQty, rLineitem)}
                                   printValues={printValues}
                                   hideVatColumn={hideVatColumn}
                                   highlight="sub"
@@ -1527,9 +1532,9 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                                   {formatQuantityLabel(lt, showConvertedQty, quantity)}
                                                 </Typography>
 
-                                                {formatConversionLabel(lt?.uomConversionHistory, showConvertedQty) && (
+                                                {formatConversionLabel(lt?.uomConversionHistory, showConvertedQty, lt, quantity) && (
                                                   <Typography variant='caption' textTransform={'lowercase'}>
-                                                    {formatConversionLabel(lt?.uomConversionHistory, showConvertedQty)}
+                                                    {formatConversionLabel(lt?.uomConversionHistory, showConvertedQty, lt, quantity)}
                                                   </Typography>
                                                 )}
                                               </Stack>
@@ -1779,13 +1784,13 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                                 {formatQuantityLabel(lt, showConvertedQty)}
                                               </Typography>
                                               {
-                                                formatConversionLabel(lt?.uomConversionHistory, showConvertedQty) && (
+                                                formatConversionLabel(lt?.uomConversionHistory, showConvertedQty, lt) && (
                                                   <Typography
                                                     variant='caption'
                                                     textTransform={'lowercase'}
                                                   >
                                                     {
-                                                      formatConversionLabel(lt?.uomConversionHistory, showConvertedQty)
+                                                      formatConversionLabel(lt?.uomConversionHistory, showConvertedQty, lt)
                                                     }
                                                   </Typography>
                                                 )
@@ -1958,13 +1963,13 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                                       {formatQuantityLabel(rLineitem, showConvertedQty)}
                                                     </Typography>
                                                     {
-                                                      formatConversionLabel(rLineitem?.uomConversionHistory, showConvertedQty) && (
+                                                      formatConversionLabel(rLineitem?.uomConversionHistory, showConvertedQty, rLineitem) && (
                                                         <Typography
                                                           variant='caption'
                                                           textTransform={'lowercase'}
                                                         >
                                                           {
-                                                            formatConversionLabel(rLineitem?.uomConversionHistory, showConvertedQty)
+                                                            formatConversionLabel(rLineitem?.uomConversionHistory, showConvertedQty, rLineitem)
                                                           }
                                                         </Typography>
                                                       )

@@ -5,7 +5,7 @@ import TransactionSummary from '../components/dashboard/transactionSummary';
 import MinStockItems from '../components/dashboard/miniStockItems';
 import { DatePicker } from '@mui/x-date-pickers';
 import dayjs from 'dayjs'
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Dayjs } from 'dayjs';
 import { useQuery } from '@tanstack/react-query';
 import inventorySummary from '../api/dashBoard/inventorySummary';
@@ -35,6 +35,7 @@ import getOrganizationDef from '../api/User/getOrganizationDef';
 import CategoryBalances from '../components/dashboard/categoryBalances';
 import getUsersSalesSummary from '../api/dashBoard/getUsersSalesSummary';
 import VtoVComparision from '../components/dashboard/vtovComparision';
+import getActiveDocumentDefinitions from '../api/common/getActiveDocumentDefinitions';
 export default function Index() {
   const date = dayjs()
   const theme = useTheme()
@@ -45,6 +46,9 @@ export default function Index() {
   const userBranches = userDetail?.organizationunitdefinition?.map((orgn: any) => orgn?.code)
   const [store, setStore] = useState<any>(null)
   const [storeInputValue, setStoreInputValue] = useState('')
+  const [selectedDocuments, setSelectedDocuments] = useState<Array<{ code: string; name: string; group?: string }>>([])
+  const [documentInputValue, setDocumentInputValue] = useState('')
+  const [appliedDocuments, setAppliedDocuments] = useState<Array<{ code: string; name: string; group?: string }>>([])
   const smallScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const handleStoreChange = (event: any, newValue: any) => {
     setStore(newValue)
@@ -57,6 +61,28 @@ export default function Index() {
     queryFn: () => getStores(activeBranch),
     enabled: Boolean(activeBranch)
   })
+  const { data: documentDefinitionsData } = useQuery({
+    queryKey: ['voucherDefinitions'],
+    queryFn: getActiveDocumentDefinitions,
+  })
+  const documentOptions = useMemo(() => {
+    if (!Array.isArray(documentDefinitionsData)) return []
+    const options: Array<{ code: string; name: string; group?: string }> = []
+    documentDefinitionsData.forEach((group: any) => {
+      if (Array.isArray(group?.voucherDefinitions)) {
+        group.voucherDefinitions.forEach((vd: any) => {
+          if (vd?.code !== undefined && vd?.code !== null) {
+            options.push({
+              code: String(vd.code),
+              name: vd?.name || String(vd.code),
+              group: group?.description || '',
+            })
+          }
+        })
+      }
+    })
+    return options
+  }, [documentDefinitionsData])
   const { data: branches } = useQuery({
     queryKey: ['branches'],
     queryFn: () => getOrganizationDef('LKUP000000491')
@@ -193,7 +219,10 @@ export default function Index() {
           Dashboard
         </Typography>
         <IconButton
-          onClick={() => setOpenFilter(true)}
+          onClick={() => {
+            setSelectedDocuments(appliedDocuments)
+            setOpenFilter(true)
+          }}
         >
           <FilterAltOutlinedIcon />
         </IconButton>
@@ -297,9 +326,19 @@ export default function Index() {
                     </Grid>
                   )
                 }
-                <Grid item xs={12} sm={6}>
-                  <TransactionSummary store={store?.code as string} branch={activeBranch} dDef='106,108,264' title='Additional Sales Report' transactionType='sales' />
-                </Grid>
+                {
+                  appliedDocuments.length > 0 && (
+                    <Grid item xs={12} sm={6}>
+                      <TransactionSummary
+                        store={store?.code as string}
+                        branch={activeBranch}
+                        dDef={appliedDocuments.map((doc) => doc.code).join(',')}
+                        title={appliedDocuments.map((doc) => doc.name).join(', ')}
+                        transactionType='sales'
+                      />
+                    </Grid>
+                  )
+                }
                 {
                   (receivedAccess || orderDelivered || orderExpected || remainingSettled || advanceCollected) && (
                     <Grid
@@ -408,6 +447,42 @@ export default function Index() {
             }}
           />
 
+          <Autocomplete
+            multiple
+            fullWidth
+            options={documentOptions}
+            value={selectedDocuments}
+            onChange={(_event: any, newValue: any) => setSelectedDocuments(newValue)}
+            inputValue={documentInputValue}
+            onInputChange={(_event: any, newInputValue: string) => setDocumentInputValue(newInputValue)}
+            isOptionEqualToValue={(option: any, value: any) => option?.code === value?.code}
+            getOptionLabel={(option: any) => option?.name || ''}
+            renderInput={(params) => <TextField {...params} label="Document" />}
+            renderOption={(props, option, { inputValue }) => {
+              const nameMatches = match(option.name, inputValue, { insideWords: true });
+              const nameParts = parse(option.name, nameMatches);
+              return (
+                <Box component='li' sx={{ display: "flex" }} {...props}>
+                  <li style={{ flexGrow: 1 }}>
+                    <div>
+                      {nameParts?.map((part: any, index: number) => (
+                        <span
+                          key={index}
+                          style={{
+                            fontWeight: part.highlight ? 700 : 400,
+                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                          }}
+                        >
+                          {part.text.toUpperCase()}
+                        </span>
+                      ))}
+                    </div>
+                  </li>
+                </Box>
+              );
+            }}
+          />
+
           <Stack direction={'row'} alignItems={'center'} spacing={1}>
             <DatePicker
               sx={{ width: '100%' }}
@@ -441,6 +516,7 @@ export default function Index() {
             <Button
               size='small'
               onClick={() => {
+                setAppliedDocuments(selectedDocuments)
                 refetch()
                 refetchSalesByCategory()
                 orderSummaryRefetch()
