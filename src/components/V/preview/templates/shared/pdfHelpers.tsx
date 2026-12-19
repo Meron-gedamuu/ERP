@@ -392,6 +392,34 @@ export function PdfTotalsAndExtrasBlock({
 }) {
   const { voucher, showAmounts, taxes, withhold, totalItems } = data
   const { documentAttachment, type, showOnlyGrandTotal, printValues } = props
+  const hasWords = Number(voucher?.grandTotal) > 0
+  const showTotals = type === 'L' && showAmounts
+  const validPaymentInfo = Array.isArray(documentAttachment?.payment_info)
+    ? documentAttachment.payment_info.filter(
+        (info: any) =>
+          String(info?.description ?? '').trim() !== '' ||
+          (info?.amount !== undefined && info?.amount !== null && String(info.amount).trim() !== ''),
+      )
+    : []
+  const validDateExtensions = Array.isArray(documentAttachment?.date_extension)
+    ? documentAttachment.date_extension.filter((ext: any) => {
+        const hasLabel = String(ext?.name ?? ext?.description ?? '').trim() !== ''
+        const hasSelection = String(ext?.selection_value ?? '').trim() !== ''
+        const hasDate = Boolean(ext?.date && dayjs(ext.date).isValid())
+        return hasLabel && (hasSelection || hasDate)
+      })
+    : []
+  const validUntilDate = documentAttachment?.date_extension?.find(
+    (dateValue: any) => dateValue?.description === 'Valid Untill' && dateValue?.date && dayjs(dateValue.date).isValid(),
+  )?.date
+  const validTerms = Array.isArray(documentAttachment?.voucher_term)
+    ? documentAttachment.voucher_term.filter(
+        (term: any) =>
+          String(term?.description ?? '').trim() !== '' &&
+          String(term?.value ?? '').trim() !== '',
+      )
+    : []
+  const hasNote = String(documentAttachment?.voucher_note_data?.note ?? '').trim().length > 0
 
   return (
     <>
@@ -399,10 +427,12 @@ export function PdfTotalsAndExtrasBlock({
         <Text style={{ marginTop: 8 }}>{`Sum of Birr : ${voucher.grandTotal}`}</Text>
       )}
 
-      {(showAmounts || type === 'NL') && (
+      {(hasWords || showTotals) && (showAmounts || type === 'NL') && (
         <View style={styles.totalsWrap} wrap={false}>
-          <Text style={styles.words}>{voucher?.grandTotal > 0 ? `${convertToWords(voucher.grandTotal)} only` : ''}</Text>
-          {type === 'L' && showAmounts && (
+          {hasWords ? (
+            <Text style={styles.words}>{`${convertToWords(voucher.grandTotal)} only`}</Text>
+          ) : null}
+          {showTotals && (
             <View style={styles.totals}>
               {!showOnlyGrandTotal && (
                 <View style={styles.totalRow}>
@@ -446,7 +476,7 @@ export function PdfTotalsAndExtrasBlock({
         </View>
       )}
 
-      {Array.isArray(documentAttachment?.payment_info) && documentAttachment.payment_info.length > 0 && (
+      {validPaymentInfo.length > 0 && (
         <View
           style={{
             marginTop: 10,
@@ -478,7 +508,7 @@ export function PdfTotalsAndExtrasBlock({
           >
             Payment Methods
           </Text>
-          {documentAttachment.payment_info.map((paymentInfo: any) => (
+          {validPaymentInfo.map((paymentInfo: any) => (
             <View
               key={paymentInfo?.description}
               style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}
@@ -494,9 +524,9 @@ export function PdfTotalsAndExtrasBlock({
         </View>
       )}
 
-      {Array.isArray(documentAttachment?.date_extension) && documentAttachment.date_extension.length > 0 && (
+      {validDateExtensions.length > 0 && (
         <View style={styles.extras} wrap={false}>
-          {documentAttachment.date_extension.map((dateExtension: any) => (
+          {validDateExtensions.map((dateExtension: any) => (
             <View key={dateExtension?.code} style={styles.extraItem}>
               <PdfMeta
                 styles={styles}
@@ -514,18 +544,15 @@ export function PdfTotalsAndExtrasBlock({
         </View>
       )}
 
-      {((Array.isArray(documentAttachment?.voucher_term) && documentAttachment.voucher_term.length > 0) ||
-        documentAttachment?.date_extension?.find((dateValue: any) => dateValue?.description === 'Valid Untill')?.date) && (
+      {(validTerms.length > 0 || Boolean(validUntilDate)) && (
         <View style={styles.terms} wrap={false}>
           <Text style={styles.sectionTitle}>Terms</Text>
-          {documentAttachment?.date_extension?.find((dateValue: any) => dateValue?.description === 'Valid Untill')?.date && (
+          {validUntilDate && (
             <Text>
-              {`Valid until : ${dayjs(
-                documentAttachment.date_extension.find((dateValue: any) => dateValue?.description === 'Valid Untill')?.date,
-              ).format('YYYY-MM-DD')}`}
+              {`Valid until : ${dayjs(validUntilDate).format('YYYY-MM-DD')}`}
             </Text>
           )}
-          {documentAttachment?.voucher_term?.map((term: any) => (
+          {validTerms.map((term: any) => (
             <Text key={term.description}>{`${term?.description} : ${term?.value}`}</Text>
           ))}
           <Text style={{ marginTop: 8, color: palette.muted, fontStyle: 'italic' }}>
@@ -534,7 +561,7 @@ export function PdfTotalsAndExtrasBlock({
         </View>
       )}
 
-      {documentAttachment?.voucher_note_data?.note && (
+      {hasNote && (
         <View style={styles.note} wrap={false}>
           <Text style={styles.sectionTitle}>Note</Text>
           <Text>{documentAttachment.voucher_note_data.note}</Text>

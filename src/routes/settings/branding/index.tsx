@@ -31,7 +31,7 @@ import {
     TableHead,
     TableRow
 } from '@mui/material';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useDropzone } from 'react-dropzone';
 import toast from 'react-hot-toast';
 
@@ -52,7 +52,7 @@ import updateBrandingDetails from '../../../api/settings/branding/updateBranding
 import getActiveDocumentDefinitions from '../../../api/common/getActiveDocumentDefinitions';
 import getConfiguration from '../../../api/common/getConfigurationSetting';
 import setConfiguraton from '../../../api/configuration/setConfiguration';
-import { DOCUMENT_TEMPLATES, resolveDocumentTemplateIndex } from '../../../components/V/preview/templates/registry';
+import { DOCUMENT_TEMPLATES, extractVoucherDefaultTemplate, resolveDocumentTemplateIndex } from '../../../components/V/preview/templates/registry';
 import type { DocumentTemplateId } from '../../../components/V/preview/templates/shared/types';
 
 // Types
@@ -365,12 +365,6 @@ export default function Branding() {
         enabled: Boolean(userLoggedIn),
     });
 
-    const { data: defaultTemplateConfigs = [], isLoading: isDocTemplateConfigLoading } = useQuery({
-        queryKey: ['default_template_config'],
-        queryFn: () => getConfiguration({ reference: 'default_template' }),
-        enabled: Boolean(userLoggedIn),
-    });
-
     const documentTypeOptions = React.useMemo(() => {
         if (!Array.isArray(voucherDefinitionsData)) return [];
         return voucherDefinitionsData
@@ -384,43 +378,56 @@ export default function Branding() {
             .filter((item: any) => item.code && item.name);
     }, [voucherDefinitionsData]);
 
+    const docTemplateQueries = useQueries({
+        queries: documentTypeOptions.map((doc: any) => ({
+            queryKey: ['default_template_config', doc.code],
+            queryFn: () => getConfiguration({ reference: String(doc.code), attribute: 'default_template' }),
+            enabled: Boolean(userLoggedIn) && Boolean(doc.code),
+        })),
+    });
+
+    const isDocTemplateConfigLoading = docTemplateQueries.some((q) => q.isLoading);
+
     const savedDocumentTemplates = React.useMemo(() => {
-        if (!Array.isArray(defaultTemplateConfigs)) return [];
-        return defaultTemplateConfigs
-            .map((conf: any) => {
-                const docCode = String(conf?.attribute ?? conf?.attributeDefinition ?? '').trim();
-                const rawValue = conf?.currentValue;
+        return documentTypeOptions
+            .map((doc: any, idx: number) => {
+                const rawValue = extractVoucherDefaultTemplate(docTemplateQueries[idx]?.data, doc.code);
                 const tplIndex = resolveDocumentTemplateIndex(rawValue);
                 const matchedTemplate = tplIndex >= 0 ? DOCUMENT_TEMPLATES[tplIndex] : null;
-                const matchedDoc = documentTypeOptions.find((d: any) => d.code === docCode);
                 return {
-                    docCode,
-                    docName: matchedDoc?.name || docCode,
-                    docGroup: matchedDoc?.group || '',
+                    docCode: doc.code,
+                    docName: doc.name,
+                    docGroup: doc.group,
                     templateId: matchedTemplate?.id || '',
                     templateName: matchedTemplate?.name || String(rawValue || ''),
                 };
             })
             .filter((item: any) => item.docCode && item.templateId);
-    }, [defaultTemplateConfigs, documentTypeOptions]);
+    }, [documentTypeOptions, docTemplateQueries]);
 
     const [selectedDocType, setSelectedDocType] = useState<{ code: string; name: string; group: string } | null>(null);
     const [selectedDocTemplateId, setSelectedDocTemplateId] = useState<DocumentTemplateId | ''>('');
+
+    const savedValueForSelectedDoc = selectedDocType
+        ? (savedDocumentTemplates.find((item: any) => item.docCode === selectedDocType.code)?.templateId || '')
+        : '';
 
     useEffect(() => {
         if (!selectedDocType) {
             setSelectedDocTemplateId('');
             return;
         }
-        const existing = savedDocumentTemplates.find((item: any) => item.docCode === selectedDocType.code);
-        setSelectedDocTemplateId((existing?.templateId as DocumentTemplateId) || '');
-    }, [selectedDocType, savedDocumentTemplates]);
+        setSelectedDocTemplateId(savedValueForSelectedDoc as DocumentTemplateId | '');
+    }, [selectedDocType?.code, savedValueForSelectedDoc]);
 
     const saveDocTemplateMutation = useMutation({
         mutationFn: setConfiguraton,
-        onSuccess: () => {
+        onSuccess: (_data, variables) => {
             toast.success('Document template assignment saved');
-            queryClient.invalidateQueries({ queryKey: ['default_template_config'] });
+            const updatedRef = variables?.[0]?.reference;
+            if (updatedRef) {
+                queryClient.invalidateQueries({ queryKey: ['default_template_config', String(updatedRef)] });
+            }
         },
         onError: (error: any) => {
             toast.error(error?.message || 'Failed to save document template assignment');
@@ -434,10 +441,10 @@ export default function Branding() {
         }
         saveDocTemplateMutation.mutate([
             {
-                reference: 'default_template',
+                reference: String(selectedDocType.code),
                 remark: `Document template assignment for ${selectedDocType.name}`,
                 branch: '',
-                attributeDefinition: String(selectedDocType.code),
+                attributeDefinition: 'default_template',
                 currentValue: selectedDocTemplateId,
             },
         ]);
@@ -446,10 +453,10 @@ export default function Branding() {
     const handleResetDocTemplate = (docCode: string, docName: string) => {
         saveDocTemplateMutation.mutate([
             {
-                reference: 'default_template',
+                reference: String(docCode),
                 remark: `Reset document template assignment for ${docName}`,
                 branch: '',
-                attributeDefinition: String(docCode),
+                attributeDefinition: 'default_template',
                 currentValue: '',
             },
         ]);

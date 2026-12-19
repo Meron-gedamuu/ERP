@@ -1215,11 +1215,13 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
           <Text style={{ marginTop: 8 }}>{`Sum of Birr : ${voucher.grandTotal}`}</Text>
         )}
 
-        {(showAmounts || type === 'NL') && (
+        {(Number(voucher?.grandTotal) > 0 || (type === 'L' && showAmounts)) && (showAmounts || type === 'NL') && (
           <View style={styles.totalsWrap} wrap={false}>
-            <Text style={styles.words}>
-              {voucher?.grandTotal > 0 ? `${convertToWords(voucher.grandTotal)} only` : ''}
-            </Text>
+            {Number(voucher?.grandTotal) > 0 ? (
+              <Text style={styles.words}>
+                {`${convertToWords(voucher.grandTotal)} only`}
+              </Text>
+            ) : null}
             {type === 'L' && showAmounts && (
               <View style={styles.totals}>
                 {!showOnlyGrandTotal && (
@@ -1263,7 +1265,16 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
           </View>
         )}
 
-        {Array.isArray(documentAttachment?.payment_info) && documentAttachment.payment_info.length > 0 && (
+        {(() => {
+          const validPaymentInfo = Array.isArray(documentAttachment?.payment_info)
+            ? documentAttachment.payment_info.filter(
+                (info: any) =>
+                  String(info?.description ?? '').trim() !== '' ||
+                  (info?.amount !== undefined && info?.amount !== null && String(info.amount).trim() !== ''),
+              )
+            : []
+          if (validPaymentInfo.length === 0) return null
+          return (
           <View
             style={{
               marginTop: 10,
@@ -1295,7 +1306,7 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
             >
               Payment Methods
             </Text>
-            {documentAttachment.payment_info.map((paymentInfo: any) => (
+            {validPaymentInfo.map((paymentInfo: any) => (
               <View
                 key={paymentInfo?.description}
                 style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}
@@ -1309,11 +1320,22 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
               </View>
             ))}
           </View>
-        )}
+          )
+        })()}
 
-        {Array.isArray(documentAttachment?.date_extension) && documentAttachment.date_extension.length > 0 && (
+        {(() => {
+          const validDateExtensions = Array.isArray(documentAttachment?.date_extension)
+            ? documentAttachment.date_extension.filter((ext: any) => {
+                const hasLabel = String(ext?.name ?? ext?.description ?? '').trim() !== ''
+                const hasSelection = String(ext?.selection_value ?? '').trim() !== ''
+                const hasDate = Boolean(ext?.date && dayjs(ext.date).isValid())
+                return hasLabel && (hasSelection || hasDate)
+              })
+            : []
+          if (validDateExtensions.length === 0) return null
+          return (
           <View style={styles.extras} wrap={false}>
-            {documentAttachment.date_extension.map((dateExtension: any) => (
+            {validDateExtensions.map((dateExtension: any) => (
               <View key={dateExtension?.code} style={styles.extraItem}>
                 <Meta styles={styles}
                   label={dateExtension?.name || dateExtension?.description}
@@ -1326,27 +1348,40 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
               </View>
             ))}
           </View>
-        )}
+          )
+        })()}
 
-        {((Array.isArray(documentAttachment?.voucher_term) && documentAttachment.voucher_term.length > 0) ||
-          documentAttachment?.date_extension?.find((dateValue: any) => dateValue?.description === 'Valid Untill')?.date) && (
+        {(() => {
+          const validUntilDate = documentAttachment?.date_extension?.find(
+            (dateValue: any) => dateValue?.description === 'Valid Untill' && dateValue?.date && dayjs(dateValue.date).isValid(),
+          )?.date
+          const validTerms = Array.isArray(documentAttachment?.voucher_term)
+            ? documentAttachment.voucher_term.filter(
+                (term: any) =>
+                  String(term?.description ?? '').trim() !== '' &&
+                  String(term?.value ?? '').trim() !== '',
+              )
+            : []
+          if (validTerms.length === 0 && !validUntilDate) return null
+          return (
             <View style={styles.terms} wrap={false}>
               <Text style={styles.sectionTitle}>Terms</Text>
-              {documentAttachment?.date_extension?.find((dateValue: any) => dateValue?.description === 'Valid Untill')?.date && (
+              {validUntilDate && (
                 <Text>
-                  {`Valid until : ${dayjs(documentAttachment.date_extension.find((dateValue: any) => dateValue?.description === 'Valid Untill')?.date).format('YYYY-MM-DD')}`}
+                  {`Valid until : ${dayjs(validUntilDate).format('YYYY-MM-DD')}`}
                 </Text>
               )}
-              {documentAttachment?.voucher_term?.map((term: any) => (
+              {validTerms.map((term: any) => (
                 <Text key={term.description}>{`${term?.description} : ${term?.value}`}</Text>
               ))}
               <Text style={{ marginTop: 8, color: palette.muted, fontStyle: 'italic' }}>
                 Please don't hesitate to contact us if you have any questions about the terms stated above.
               </Text>
             </View>
-          )}
+          )
+        })()}
 
-        {documentAttachment?.voucher_note_data?.note && (
+        {String(documentAttachment?.voucher_note_data?.note ?? '').trim().length > 0 && (
           <View style={styles.note} wrap={false}>
             <Text style={styles.sectionTitle}>Note</Text>
             <Text>{documentAttachment.voucher_note_data.note}</Text>

@@ -97,17 +97,36 @@ export function getDocumentTemplate(templateId?: string | null): DocumentTemplat
   return DOCUMENT_TEMPLATES[2]
 }
 
+export function extractVoucherDefaultTemplate(
+  configs: unknown,
+  expectedReference?: string | number | null,
+): string | undefined {
+  if (!configs) return undefined
+  const list = Array.isArray(configs) ? configs : [configs]
+  const normalizedRef = expectedReference !== undefined && expectedReference !== null
+    ? String(expectedReference).trim()
+    : ''
+
+  const matched = list.find((conf: any) => {
+    const attr = String(conf?.attribute ?? conf?.attributeDefinition ?? '').trim().toLowerCase()
+    if (attr !== 'default_template') return false
+    const ref = conf?.reference !== undefined && conf?.reference !== null ? String(conf.reference).trim() : ''
+    if (normalizedRef && ref && ref !== normalizedRef) return false
+    return true
+  })
+
+  const rawValue = (matched as any)?.currentValue
+  if (rawValue === undefined || rawValue === null) return undefined
+  const trimmed = String(rawValue).trim()
+  return trimmed || undefined
+}
+
 export function resolveDocumentTemplate(
   assignedTemplate?: string | number | null,
-  fallbackTemplate?: string | number | null,
 ): DocumentTemplateEntry {
   const assignedIndex = resolveDocumentTemplateIndex(assignedTemplate)
   if (assignedIndex >= 0) {
     return DOCUMENT_TEMPLATES[assignedIndex]
-  }
-  const fallbackIndex = resolveDocumentTemplateIndex(fallbackTemplate)
-  if (fallbackIndex >= 0) {
-    return DOCUMENT_TEMPLATES[fallbackIndex]
   }
   return getDocumentTemplate()
 }

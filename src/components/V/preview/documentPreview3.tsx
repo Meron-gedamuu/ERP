@@ -35,7 +35,7 @@ import uploadAttachment from '../../../api/common/uploadAttachment';
 import HideSourceIcon from '@mui/icons-material/HideSource';
 import PreviewBody from './previewBody';
 import { DocumentPrintPdf, downloadDocumentPdf, getDefaultDocumentLogoUrl, isMobileEnvironment, isValidDocumentNumber, openOrShareDocumentPdf, printDocumentPdf, resolveDocumentPrintImages } from './documentPrintPdf';
-import { resolveDocumentTemplate } from './templates/registry';
+import { extractVoucherDefaultTemplate, resolveDocumentTemplate } from './templates/registry';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import DownloadIcon from '@mui/icons-material/Download';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
@@ -226,19 +226,15 @@ const DocumentPreview3 = (props: previewProps) => {
   const currentVoucherDef = documentAttachmentInfo?.voucher_data?.voucherDefinition
     ? String(documentAttachmentInfo.voucher_data.voucherDefinition)
     : (providedDocumentDef ? String(providedDocumentDef) : dId)
-  const { data: documentTemplateConfig } = useQuery({
+  const { data: documentTemplateConfig, isFetching: templateConfigFetching } = useQuery({
     queryKey: ['default_template_config', currentVoucherDef],
-    queryFn: () => getConfiguration({ reference: 'default_template', attribute: String(currentVoucherDef) }),
+    queryFn: () => getConfiguration({ reference: String(currentVoucherDef), attribute: 'default_template' }),
     enabled: Boolean(currentVoucherDef),
   })
-  const assignedTemplateValue = Array.isArray(documentTemplateConfig)
-    ? (
-        documentTemplateConfig.find(
-          (conf: any) => String(conf?.attribute ?? conf?.attributeDefinition ?? '') === String(currentVoucherDef)
-        ) ?? documentTemplateConfig[0]
-      )?.currentValue
-    : undefined
-  const activeTemplate = resolveDocumentTemplate(assignedTemplateValue, brandingDetails?.documentTemplate)
+  const assignedTemplateValue =
+    extractVoucherDefaultTemplate(documentTemplateConfig, currentVoucherDef) ??
+    extractVoucherDefaultTemplate(configuration, currentVoucherDef)
+  const activeTemplate = resolveDocumentTemplate(assignedTemplateValue)
   const ActivePreviewBody = activeTemplate.Body
   const ActivePreviewFooter = activeTemplate.Footer
   const ActiveDocumentPdf = activeTemplate.Pdf
@@ -1230,7 +1226,7 @@ const DocumentPreview3 = (props: previewProps) => {
         }}
       >
         {
-          (isFetching || configurationFetching)
+          (isFetching || configurationFetching || templateConfigFetching)
             ?
             (
               <Box sx={{ alignSelf: 'center' }}>
@@ -2276,7 +2272,7 @@ const DocumentPreview3 = (props: previewProps) => {
                           </Box>
                         ) : documentAttachmentInfo ? (
                           <PDFViewer
-                            key={`${activeTemplate.id}-${documentPrintProps.logoSrc ? 'logo' : 'no-logo'}-${documentPrintProps.stampSrc ? 'stamp' : 'no-stamp'}-${documentPrintProps.headerImageSrc ? 'header' : 'no-header'}-${documentPrintProps.footerImageSrc ? 'footer' : 'no-footer'}-${Boolean(printImages)}-${Boolean(resolvedPrintAttachment)}`}
+                            key={`${currentVoucherDef}-${activeTemplate.id}-${documentPrintProps.logoSrc ? 'logo' : 'no-logo'}-${documentPrintProps.stampSrc ? 'stamp' : 'no-stamp'}-${documentPrintProps.headerImageSrc ? 'header' : 'no-header'}-${documentPrintProps.footerImageSrc ? 'footer' : 'no-footer'}-${Boolean(printImages)}-${Boolean(resolvedPrintAttachment)}`}
                             width='100%'
                             height='100%'
                             showToolbar
@@ -2324,6 +2320,7 @@ const DocumentPreview3 = (props: previewProps) => {
                             )
                           }
                           <ActivePreviewBody
+                            key={`body-${currentVoucherDef}-${activeTemplate.id}`}
                             companyInfo={companyDetail}
                             documentAttachment={documentAttachmentInfo}
                             isFromPreparation={false}
@@ -2353,6 +2350,7 @@ const DocumentPreview3 = (props: previewProps) => {
                         </Content>
                         <PrintFooter>
                           <ActivePreviewFooter
+                            key={`footer-${currentVoucherDef}-${activeTemplate.id}`}
                             activity_data={documentAttachmentInfo?.activity_data}
                             documentDef={documentAttachmentInfo?.voucher_data?.voucherDefinition}
                             ref={footerRef}

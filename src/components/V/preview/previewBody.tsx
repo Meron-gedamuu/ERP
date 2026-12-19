@@ -2249,7 +2249,16 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
               )
             }
             {
-              Array.isArray(documentAttachment?.payment_info) && documentAttachment?.payment_info?.length > 0 && (
+              (() => {
+                const validPaymentInfo = Array.isArray(documentAttachment?.payment_info)
+                  ? documentAttachment.payment_info.filter(
+                      (info: any) =>
+                        String(info?.description ?? '').trim() !== '' ||
+                        (info?.amount !== undefined && info?.amount !== null && String(info.amount).trim() !== ''),
+                    )
+                  : []
+                if (validPaymentInfo.length === 0) return null
+                return (
                 <Box
                   sx={{
                     alignSelf: { xs: 'stretch', sm: 'flex-end' },
@@ -2277,7 +2286,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                     Payment Methods
                   </Typography>
                   <Stack spacing={0.4}>
-                    {documentAttachment?.payment_info?.map((paymentInfo: any) => (
+                    {validPaymentInfo.map((paymentInfo: any) => (
                       <Stack
                         key={paymentInfo?.description}
                         direction='row'
@@ -2315,11 +2324,22 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                     </Typography>
                   )}
                 </Box>
-              )
+                )
+              })()
             }
           </Stack>
           {
-            Array.isArray(documentAttachment?.date_extension) && documentAttachment?.date_extension?.length > 0 && (
+            (() => {
+              const validDateExtensions = Array.isArray(documentAttachment?.date_extension)
+                ? documentAttachment.date_extension.filter((ext: any) => {
+                    const hasLabel = String(ext?.name ?? ext?.description ?? '').trim() !== ''
+                    const hasSelection = String(ext?.selection_value ?? '').trim() !== ''
+                    const hasDate = Boolean(ext?.date && dayjs(ext.date).isValid())
+                    return hasLabel && (hasSelection || hasDate)
+                  })
+                : []
+              if (validDateExtensions.length === 0) return null
+              return (
               <Box
                 sx={{
                   mt: 3,
@@ -2333,7 +2353,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                 }}
               >
                 {
-                  documentAttachment?.date_extension?.map((dateExtension: any) => (
+                  validDateExtensions.map((dateExtension: any) => (
                     <DocumentMetaRow key={dateExtension?.code} label={dateExtension?.name || dateExtension?.description}>
                       {
                         dateExtension?.selection_value
@@ -2344,11 +2364,21 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                   ))
                 }
               </Box>
-            )
+              )
+            })()
           }
           {
-            ((Array.isArray(documentAttachment?.voucher_term) && documentAttachment?.voucher_term?.length > 0) || Boolean(documentExpirationDate))
-            && (
+            (() => {
+              const validTerms = Array.isArray(documentAttachment?.voucher_term)
+                ? documentAttachment.voucher_term.filter(
+                    (term: any) =>
+                      String(term?.description ?? '').trim() !== '' &&
+                      String(term?.value ?? '').trim() !== '',
+                  )
+                : []
+              const hasValidExpiration = Boolean(documentExpirationDate?.date && dayjs(documentExpirationDate.date).isValid())
+              if (validTerms.length === 0 && !hasValidExpiration) return null
+              return (
               <Box sx={{
                 mt: 3,
                 pt: 2,
@@ -2369,7 +2399,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                 </Typography>
                 <Stack>
                   {
-                    documentExpirationDate?.date && (
+                    hasValidExpiration && (
                       <Typography variant='body2' sx={{ color: ink }}>
                         {
                           `Terms of Validity : ${dayjs(documentExpirationDate?.date).from(dayjs(documentAttachment?.voucher_data?.IssuedDate))}`
@@ -2378,7 +2408,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                     )
                   }
                   {
-                    documentAttachment?.voucher_term?.map((term: any) => (
+                    validTerms.map((term: any) => (
                       <Typography variant='body2' key={term.description} sx={{ color: ink }}>
                         {
                           `${term?.description} : ${term?.value}`
@@ -2398,10 +2428,11 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                   </Typography>
                 </Stack>
               </Box>
-            )
+              )
+            })()
           }
           {
-            documentAttachment?.voucher_note_data?.note && (
+            String(documentAttachment?.voucher_note_data?.note ?? '').trim().length > 0 && (
               <Box
                 sx={{
                   mt: 2.5,

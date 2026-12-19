@@ -1419,9 +1419,39 @@ export function PreviewTotalsAndExtras({
   const { printValues, documentAttachment, showGrandTotalInfo, type, showOnlyGrandTotal, totalItems } = props
   const { Zamount, DepositAmount, documentExpirationDate, paymentDate } = data
   const withholdRows = documentAttachment?.tax_transaction_data?.filter((ttd: any) => ttd?.taxType === 6) || []
+  const hasAmountInWords =
+    (printValues !== 'None' || showGrandTotalInfo) &&
+    Number(documentAttachment?.voucher_data?.grandTotal) > 0 &&
+    type === 'L'
+  const showTotalsTable = type === 'L'
+  const validPaymentInfo = Array.isArray(documentAttachment?.payment_info)
+    ? documentAttachment.payment_info.filter(
+        (info: any) =>
+          String(info?.description ?? '').trim() !== '' ||
+          (info?.amount !== undefined && info?.amount !== null && String(info.amount).trim() !== ''),
+      )
+    : []
+  const validDateExtensions = Array.isArray(documentAttachment?.date_extension)
+    ? documentAttachment.date_extension.filter((ext: any) => {
+        const hasLabel = String(ext?.name ?? ext?.description ?? '').trim() !== ''
+        const hasSelection = String(ext?.selection_value ?? '').trim() !== ''
+        const hasDate = Boolean(ext?.date && dayjs(ext.date).isValid())
+        return hasLabel && (hasSelection || hasDate)
+      })
+    : []
+  const validTerms = Array.isArray(documentAttachment?.voucher_term)
+    ? documentAttachment.voucher_term.filter(
+        (term: any) =>
+          String(term?.description ?? '').trim() !== '' &&
+          String(term?.value ?? '').trim() !== '',
+      )
+    : []
+  const hasValidExpiration = Boolean(documentExpirationDate?.date && dayjs(documentExpirationDate.date).isValid())
+  const hasNote = String(documentAttachment?.voucher_note_data?.note ?? '').trim().length > 0
 
   return (
     <>
+      {(hasAmountInWords || showTotalsTable) && (
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         alignItems={{ xs: 'stretch', sm: 'flex-start' }}
@@ -1434,10 +1464,8 @@ export function PreviewTotalsAndExtras({
           },
         }}
       >
+        {hasAmountInWords && (
         <Box sx={wordsBoxSx}>
-          {(printValues !== 'None' || showGrandTotalInfo) &&
-            documentAttachment?.voucher_data?.grandTotal > 0 &&
-            type === 'L' && (
               <Box sx={{ mt: 1, width: { xs: '100%', sm: 300 } }}>
                 <Typography
                   variant="caption"
@@ -1449,10 +1477,10 @@ export function PreviewTotalsAndExtras({
                   {convertToWords(documentAttachment?.voucher_data?.grandTotal)} only
                 </Typography>
               </Box>
-            )}
         </Box>
+        )}
 
-        {type === 'L' && (
+        {showTotalsTable && (
           <Box sx={{ mt: { xs: 0, sm: 1 }, width: { xs: '100%', sm: 'auto' }, alignSelf: { xs: 'stretch', sm: 'flex-end' } }}>
             <Stack spacing={compact ? 1 : 2}>
               <Table size="small" sx={{ width: { xs: '100%', sm: 'auto' } }}>
@@ -1552,6 +1580,7 @@ export function PreviewTotalsAndExtras({
           </Box>
         )}
       </Stack>
+      )}
 
       {Array.isArray(withholdRows) && withholdRows.length > 0 && printValues !== 'None' && (
         <Stack sx={{ my: compact ? 1 : 2, width: { xs: '100%', sm: 300 } }}>
@@ -1582,7 +1611,7 @@ export function PreviewTotalsAndExtras({
         </Stack>
       )}
 
-      {Array.isArray(documentAttachment?.payment_info) && documentAttachment?.payment_info?.length > 0 && (
+      {validPaymentInfo.length > 0 && (
         <Box
           sx={{
             alignSelf: { xs: 'stretch', sm: 'flex-end' },
@@ -1610,7 +1639,7 @@ export function PreviewTotalsAndExtras({
             Payment Methods
           </Typography>
           <Stack spacing={0.4}>
-            {documentAttachment.payment_info.map((paymentInfo: any) => (
+            {validPaymentInfo.map((paymentInfo: any) => (
               <Stack
                 key={paymentInfo?.description}
                 direction="row"
@@ -1650,7 +1679,7 @@ export function PreviewTotalsAndExtras({
         </Box>
       )}
 
-      {Array.isArray(documentAttachment?.date_extension) && documentAttachment?.date_extension?.length > 0 && (
+      {validDateExtensions.length > 0 && (
         <Box
           sx={{
             mt: compact ? 1 : 1.5,
@@ -1662,7 +1691,7 @@ export function PreviewTotalsAndExtras({
             ...(extrasContainerSx || {}),
           }}
         >
-          {documentAttachment.date_extension.map((dateExtension: any) => (
+          {validDateExtensions.map((dateExtension: any) => (
             <Box key={dateExtension?.code}>
               <DocumentMetaRow label={dateExtension?.name || dateExtension?.description} compact={compact}>
                 {dateExtension?.selection_value
@@ -1676,8 +1705,7 @@ export function PreviewTotalsAndExtras({
         </Box>
       )}
 
-      {((Array.isArray(documentAttachment?.voucher_term) && documentAttachment.voucher_term.length > 0) ||
-        documentExpirationDate?.date) && (
+      {(validTerms.length > 0 || hasValidExpiration) && (
         <Box
           sx={{
             mt: compact ? 1 : 1.5,
@@ -1698,12 +1726,12 @@ export function PreviewTotalsAndExtras({
           >
             Terms
           </Typography>
-          {documentExpirationDate?.date && (
+          {hasValidExpiration && (
             <Typography variant="body2" sx={{ fontSize: compact ? 11.5 : 13 }}>
               {`Valid until : ${dayjs(documentExpirationDate.date).format('YYYY-MM-DD')}`}
             </Typography>
           )}
-          {documentAttachment?.voucher_term?.map((term: any) => (
+          {validTerms.map((term: any) => (
             <Typography key={term.description} variant="body2" sx={{ fontSize: compact ? 11.5 : 13 }}>
               {`${term?.description} : ${term?.value}`}
             </Typography>
@@ -1714,7 +1742,7 @@ export function PreviewTotalsAndExtras({
         </Box>
       )}
 
-      {documentAttachment?.voucher_note_data?.note && (
+      {hasNote && (
         <Box
           sx={{
             mt: compact ? 1 : 1.5,
