@@ -1358,6 +1358,18 @@ export default function StudentPaymentReport() {
                                                                                     tx.voucherCode ||
                                                                                     tx.receiptNumber ||
                                                                                     String(tx.id || "");
+                                                                                const receiptVoucherCode =
+                                                                                    tx.documentCode ||
+                                                                                    tx.voucherCode ||
+                                                                                    tx.receiptNumber ||
+                                                                                    String(tx.id || "");
+                                                                                const parentReceiptCode = tx.parentReceiptCode?.trim() || "";
+                                                                                const displayReceiptVoucher =
+                                                                                    receiptVoucherCode &&
+                                                                                    parentReceiptCode &&
+                                                                                    receiptVoucherCode !== parentReceiptCode
+                                                                                        ? `${receiptVoucherCode} / ${parentReceiptCode}`
+                                                                                        : receiptVoucherCode || parentReceiptCode || "-";
                                                                                 const txDate = tx.date || tx.IssuedDate;
                                                                                 const pMethod = tx.paymentMethod || "-";
                                                                                 const pRef = tx.reference || tx.paymentReference || "-";
@@ -1366,7 +1378,7 @@ export default function StudentPaymentReport() {
                                                                                 return (
                                                                                     <TableRow key={txIdx} sx={{ bgcolor: "white" }}>
                                                                                         <TableCell>
-                                                                                            {vCode || "-"}
+                                                                                            {displayReceiptVoucher}
                                                                                         </TableCell>
                                                                                         <TableCell>
                                                                                             {formatDate(txDate)}
